@@ -158,6 +158,7 @@ export default function AdminDashboardPage() {
   const [newEditCatFeeUSD, setNewEditCatFeeUSD] = useState<number>(20);
   const [newEditCatLateFeeUSD, setNewEditCatLateFeeUSD] = useState<number>(5);
   const [newEditCatSubs, setNewEditCatSubs] = useState('');
+  const [editingCatIndex, setEditingCatIndex] = useState<number | null>(null);
 
   // Categories in Create Modal
   const [modalCategories, setModalCategories] = useState<
@@ -735,6 +736,7 @@ export default function AdminDashboardPage() {
 
     setEditCoverFile(null);
     setEditRuleBookPdfFile(null);
+    setEditingCatIndex(null);
     setNewEditCatName('');
     setNewEditCatFee(2000);
     setNewEditCatLateFee(500);
@@ -742,6 +744,55 @@ export default function AdminDashboardPage() {
     setNewEditCatLateFeeUSD(5);
     setNewEditCatSubs('');
     setShowEditEventModal(true);
+  };
+
+  const handleStartEditCategoryInModal = (index: number) => {
+    const cat = editCategories[index];
+    if (!cat) return;
+    setEditingCatIndex(index);
+    setNewEditCatName(cat.name || '');
+    setNewEditCatFee(cat.baseFee || 2000);
+    setNewEditCatLateFee(cat.lateFee || 0);
+    setNewEditCatFeeUSD(cat.baseFeeUSD ?? 20);
+    setNewEditCatLateFeeUSD(cat.lateFeeUSD ?? 5);
+    setNewEditCatSubs(cat.subcategories || '');
+  };
+
+  const handleSaveCategoryInEditModal = () => {
+    if (editingCatIndex === null || !editCategories[editingCatIndex]) return;
+    if (!newEditCatName.trim()) {
+      showNotice('Please enter a category name.', 'error');
+      return;
+    }
+    const updated = [...editCategories];
+    updated[editingCatIndex] = {
+      ...updated[editingCatIndex],
+      name: newEditCatName.trim(),
+      baseFee: Number(newEditCatFee) || 1000,
+      lateFee: Number(newEditCatLateFee) || 0,
+      baseFeeUSD: Number(newEditCatFeeUSD) || 20,
+      lateFeeUSD: Number(newEditCatLateFeeUSD) || 0,
+      subcategories: newEditCatSubs.trim() || 'Open Division',
+    };
+    setEditCategories(updated);
+    setEditingCatIndex(null);
+    setNewEditCatName('');
+    setNewEditCatFee(2000);
+    setNewEditCatLateFee(500);
+    setNewEditCatFeeUSD(20);
+    setNewEditCatLateFeeUSD(5);
+    setNewEditCatSubs('');
+    showNotice('Category updated.', 'success');
+  };
+
+  const handleCancelCategoryInEditModal = () => {
+    setEditingCatIndex(null);
+    setNewEditCatName('');
+    setNewEditCatFee(2000);
+    setNewEditCatLateFee(500);
+    setNewEditCatFeeUSD(20);
+    setNewEditCatLateFeeUSD(5);
+    setNewEditCatSubs('');
   };
 
   const handleAddCategoryInEditModal = () => {
@@ -769,6 +820,11 @@ export default function AdminDashboardPage() {
   };
 
   const handleRemoveCategoryInEditModal = (index: number) => {
+    if (editingCatIndex === index) {
+      handleCancelCategoryInEditModal();
+    } else if (editingCatIndex !== null && editingCatIndex > index) {
+      setEditingCatIndex(editingCatIndex - 1);
+    }
     setEditCategories(editCategories.filter((_, i) => i !== index));
   };
 
@@ -820,6 +876,7 @@ export default function AdminDashboardPage() {
       });
 
       setShowEditEventModal(false);
+      setEditingCatIndex(null);
       setEditingEventId(null);
       if (selectedEventStats && selectedEventStats._id === editingEventId) setSelectedEventStats(null);
       fetchAdminData();
@@ -2867,7 +2924,7 @@ export default function AdminDashboardPage() {
                           <th className="py-2.5 px-3">PKR Base/Late</th>
                           <th className="py-2.5 px-3">USD Base/Late</th>
                           <th className="py-2.5 px-3">Sub-Divisions</th>
-                          <th className="py-2.5 px-3 text-right">Action</th>
+                          <th className="py-2.5 px-3 text-right">Actions</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100 text-slate-700">
@@ -2938,7 +2995,7 @@ export default function AdminDashboardPage() {
                 <h3 className="text-xl font-black text-slate-900">Edit Tournament</h3>
                 <p className="text-xs text-slate-500 mt-0.5">Modify title, banner, rules, bank accounts, and dual-currency categories.</p>
               </div>
-              <button onClick={() => setShowEditEventModal(false)} className="p-1 text-slate-400 hover:text-slate-600 rounded-lg cursor-pointer"><X className="w-5 h-5" /></button>
+              <button onClick={() => { setShowEditEventModal(false); setEditingCatIndex(null); }} className="p-1 text-slate-400 hover:text-slate-600 rounded-lg cursor-pointer"><X className="w-5 h-5" /></button>
             </div>
             <form onSubmit={handleUpdateEvent} className="space-y-4 text-xs font-semibold">
               <div>
@@ -3107,7 +3164,7 @@ export default function AdminDashboardPage() {
                           <th className="py-2.5 px-3">PKR Base/Late</th>
                           <th className="py-2.5 px-3">USD Base/Late</th>
                           <th className="py-2.5 px-3">Sub-Divisions</th>
-                          <th className="py-2.5 px-3 text-right">Action</th>
+                          <th className="py-2.5 px-3 text-right">Actions</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100 text-slate-700">
@@ -3118,6 +3175,18 @@ export default function AdminDashboardPage() {
                             <td className="py-2.5 px-3 font-mono text-blue-700 font-bold">${c.baseFeeUSD || 20} / +${c.lateFeeUSD || 5}</td>
                             <td className="py-2.5 px-3 text-slate-500 truncate max-w-[150px]">{c.subcategories}</td>
                             <td className="py-2.5 px-3 text-right">
+                              <button
+                                type="button"
+                                onClick={() => handleStartEditCategoryInModal(idx)}
+                                className={`p-1.5 rounded-lg cursor-pointer transition mr-1.5 ${
+                                  editingCatIndex === idx
+                                    ? 'bg-blue-600 text-white shadow-xs'
+                                    : 'text-blue-600 hover:text-blue-800 hover:bg-blue-100/70'
+                                }`}
+                                title="Edit this category"
+                              >
+                                <Edit className="w-3.5 h-3.5" />
+                              </button>
                               <button
                                 type="button"
                                 onClick={() => handleRemoveCategoryInEditModal(idx)}
@@ -3135,7 +3204,29 @@ export default function AdminDashboardPage() {
                 )}
 
                 <div className="bg-white p-3.5 rounded-2xl border border-slate-200 space-y-2.5">
-                  <div className="font-bold text-slate-800 text-[11px] uppercase">Add Category:</div>
+                  <div className="flex items-center justify-between">
+                    <div className="font-bold text-slate-800 text-[11px] uppercase flex items-center gap-1.5">
+                      {editingCatIndex !== null ? (
+                        <>
+                          <span className="w-2 h-2 rounded-full bg-blue-600 animate-ping" />
+                          <span className="text-blue-900 font-black">
+                            Edit Category: &ldquo;{editCategories[editingCatIndex]?.name}&rdquo;
+                          </span>
+                        </>
+                      ) : (
+                        <span>+ Add Category:</span>
+                      )}
+                    </div>
+                    {editingCatIndex !== null && (
+                      <button
+                        type="button"
+                        onClick={handleCancelCategoryInEditModal}
+                        className="text-[11px] font-bold text-slate-500 hover:text-slate-800 underline cursor-pointer"
+                      >
+                        Cancel Edit
+                      </button>
+                    )}
+                  </div>
                   <div className="grid grid-cols-1 sm:grid-cols-5 gap-2">
                     <div className="sm:col-span-2">
                       <input type="text" placeholder="Category Name" value={newEditCatName} onChange={(e) => setNewEditCatName(e.target.value)} className="w-full px-3 py-2 text-xs border rounded-xl outline-none" />
@@ -3153,13 +3244,39 @@ export default function AdminDashboardPage() {
                   </div>
                   <div className="flex gap-2">
                     <input type="text" placeholder="Subcategories (Comma separated)" value={newEditCatSubs} onChange={(e) => setNewEditCatSubs(e.target.value)} className="flex-1 px-3 py-2 text-xs border rounded-xl outline-none" />
-                    <button type="button" onClick={handleAddCategoryInEditModal} className="px-4 py-2 bg-[#1E3A8A] text-white text-xs font-bold rounded-xl cursor-pointer hover:bg-blue-900 transition shrink-0">+ Add Category</button>
+                    {editingCatIndex !== null ? (
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={handleSaveCategoryInEditModal}
+                          className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl cursor-pointer transition flex items-center gap-1.5 shadow-sm"
+                        >
+                          <Check className="w-3.5 h-3.5" />
+                          <span>Update Category</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleCancelCategoryInEditModal}
+                          className="px-3 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold rounded-xl cursor-pointer transition"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={handleAddCategoryInEditModal}
+                        className="px-4 py-2 bg-[#1E3A8A] text-white text-xs font-bold rounded-xl cursor-pointer hover:bg-blue-900 transition shrink-0"
+                      >
+                        + Add Category
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>
 
               <div className="flex justify-end items-center gap-3 pt-3 border-t">
-                <button type="button" onClick={() => setShowEditEventModal(false)} className="px-5 py-2.5 text-xs font-bold text-slate-600 cursor-pointer">Cancel</button>
+                <button type="button" onClick={() => { setShowEditEventModal(false); setEditingCatIndex(null); }} className="px-5 py-2.5 text-xs font-bold text-slate-600 cursor-pointer">Cancel</button>
                 <button type="submit" disabled={editUpdating} className="px-6 py-2.5 bg-[#1E3A8A] text-white font-bold text-xs rounded-xl shadow cursor-pointer">
                   {editUpdating ? 'Saving...' : 'Save Changes'}
                 </button>

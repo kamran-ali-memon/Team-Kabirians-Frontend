@@ -5,14 +5,14 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import api from '@/lib/api';
 import {
-  Mail, Lock, Eye, EyeOff, Calendar, Trophy,
+  Mail, Phone, Lock, Eye, EyeOff, Calendar, Trophy,
   Award, AlertCircle
 } from 'lucide-react';
 
 export default function LoginPage() {
   const router = useRouter();
 
-  const [email, setEmail] = useState('');
+  const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
@@ -25,8 +25,11 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
+      const trimmed = identifier.trim();
       const res = await api.post('/auth/login', {
-        email: email.trim(),
+        identifier: trimmed,
+        email: trimmed,
+        phone: trimmed,
         password,
       });
 
@@ -49,7 +52,7 @@ export default function LoginPage() {
       }
     } catch (err: any) {
       setErrorMessage(
-        err.response?.data?.message || 'Invalid email or password. Please try again.'
+        err.response?.data?.message || 'Invalid email/phone or password. Please try again.'
       );
     } finally {
       setLoading(false);
@@ -140,19 +143,26 @@ export default function LoginPage() {
           {/* Form */}
           <form onSubmit={handleLogin} className="space-y-4">
             
-            {/* Email Field */}
+            {/* Email or Phone Field */}
             <div className="space-y-1.5">
               <label className="block text-xs font-bold text-slate-700">
-                Email Address
+                Email Address or Phone Number
               </label>
               <div className="relative">
-                <Mail className="w-4 h-4 absolute left-3.5 top-3.5 text-slate-400" />
+                <div className="absolute left-3.5 top-3.5 text-slate-400 flex items-center pointer-events-none">
+                  {identifier.replace(/[^0-9]/g, '').length >= 4 ? (
+                    <Phone className="w-4 h-4 text-[#1E3A8A]" />
+                  ) : (
+                    <Mail className="w-4 h-4 text-slate-400" />
+                  )}
+                </div>
                 <input
-                  type="email"
+                  type="text"
                   required
-                  placeholder="Enter your email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  autoComplete="username"
+                  placeholder="Enter your email or phone number"
+                  value={identifier}
+                  onChange={(e) => setIdentifier(e.target.value)}
                   className="w-full pl-10 pr-4 py-3 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:ring-2 focus:ring-[#1E3A8A] transition font-medium"
                 />
               </div>
