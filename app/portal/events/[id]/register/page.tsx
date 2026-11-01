@@ -720,7 +720,7 @@ export default function EventRegistrationPage() {
         paidAmount: 0,
         remainingBalance: Number(totalAmountDue) || 0,
         transactionId: 'DRAFT',
-        paymentDate: null,
+        paymentDate: new Date().toISOString(),
         paymentSlipUrl: '',
         slipUrl: '',
         paymentSlip: '',
@@ -733,7 +733,7 @@ export default function EventRegistrationPage() {
       }
     } catch (err: any) {
       console.error('Draft registration error:', err);
-      const msg = err.response?.data?.message || err.message || 'Failed to save draft.';
+      const msg = err.response?.data?.error || err.response?.data?.message || err.message || 'Failed to save draft.';
       alert(msg);
     } finally {
       setSubmitting(false);
