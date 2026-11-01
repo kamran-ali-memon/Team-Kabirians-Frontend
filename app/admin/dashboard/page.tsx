@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, Fragment } from 'react';
 import { useRouter } from 'next/navigation';
 import api from '@/lib/api';
 import { uploadDirectToCloudinary } from '@/lib/upload';
@@ -1609,6 +1609,8 @@ export default function AdminDashboardPage() {
                           const subList = Array.isArray(cat.subcategories) ? cat.subcategories : (cat.subcategories || '').split(',').map((s: string) => s.trim()).filter(Boolean);
 
                           return (
+
+
                             <div key={cat._id || idx} className="bg-white rounded-3xl p-6 border border-slate-200 shadow-2xs space-y-4">
                               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-3 border-b border-slate-100">
                                 <div className="flex items-center gap-3">
@@ -1659,6 +1661,7 @@ export default function AdminDashboardPage() {
                                     const subTitle = typeof subItem === 'string' ? subItem : subItem.name || subItem.title || 'Division';
                                     const subCount = getSubcategoryAthletesCount(selectedCatEvent._id, cat._id, cat.name, subTitle);
                                     return (
+          
                                       <div
                                         key={sIdx}
                                         onClick={() => {
@@ -1841,6 +1844,8 @@ export default function AdminDashboardPage() {
                             const beltOrDivision = p.subCategory || p.division || p.subDivision || p.belt || p.weightCategory || 'Standard Open';
 
                             return (
+
+  
                               <div key={idx} className="p-5 bg-slate-50/80 hover:bg-slate-50 rounded-2xl border border-slate-200 shadow-2xs space-y-3.5 transition">
                                 <div className="flex justify-between items-start gap-2">
                                   <div className="flex items-center gap-2.5">
@@ -2411,6 +2416,7 @@ export default function AdminDashboardPage() {
                                   getEntityEventId(rs) === String(selectedResultEvent._id || selectedResultEvent.id) &&
                                   rs.playerName === player.name
                               );
+    
                               return (
                                 <tr key={idx} className="hover:bg-slate-50 transition">
                                   <td className="py-3.5 px-5 font-bold text-slate-400">{idx + 1}</td>
@@ -3168,7 +3174,116 @@ export default function AdminDashboardPage() {
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100 text-slate-700">
-                        {editCategories.map((c, idx) => (
+                        {editCategories.map((c, idx) => editingCatIndex === idx ? (
+                          <tr key={`edit-${idx}`} className="bg-blue-50/70 border-y-2 border-blue-300">
+                            <td colSpan={5} className="p-3 sm:p-4">
+                              <div className="bg-white p-3.5 sm:p-4 rounded-xl border border-blue-300 shadow-md space-y-3 animate-in fade-in">
+                                <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+                                  <div className="text-[11px] font-black text-blue-900 uppercase flex items-center gap-2">
+                                    <span className="w-2 h-2 rounded-full bg-blue-600 animate-ping" />
+                                    <span>Editing Category #{idx + 1}: &ldquo;{c.name}&rdquo;</span>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={handleCancelCategoryInEditModal}
+                                    className="text-[11px] font-bold text-slate-500 hover:text-slate-800 underline cursor-pointer"
+                                  >
+                                    Cancel
+                                  </button>
+                                </div>
+                                <div className="grid grid-cols-1 sm:grid-cols-5 gap-2">
+                                  <div className="sm:col-span-2">
+                                    <label className="block text-[9px] font-black text-slate-500 uppercase mb-0.5">Category Name</label>
+                                    <input
+                                      type="text"
+                                      placeholder="Category Name"
+                                      value={newEditCatName}
+                                      onChange={(e) => setNewEditCatName(e.target.value)}
+                                      className="w-full px-3 py-1.5 text-xs border rounded-lg outline-none focus:border-blue-600 font-bold"
+                                      autoFocus
+                                    />
+                                  </div>
+                                  <div>
+                                    <label className="block text-[9px] font-black text-slate-500 uppercase mb-0.5">PKR Base Fee</label>
+                                    <input
+                                      type="number"
+                                      placeholder="PKR Base"
+                                      value={newEditCatFee || ''}
+                                      onChange={(e) => setNewEditCatFee(Number(e.target.value))}
+                                      className="w-full px-3 py-1.5 text-xs border rounded-lg outline-none font-mono"
+                                    />
+                                  </div>
+                                  <div>
+                                    <label className="block text-[9px] font-black text-red-600 uppercase mb-0.5">PKR Late Fee</label>
+                                    <input
+                                      type="number"
+                                      placeholder="PKR Late"
+                                      value={newEditCatLateFee || ''}
+                                      onChange={(e) => setNewEditCatLateFee(Number(e.target.value))}
+                                      className="w-full px-3 py-1.5 text-xs border border-red-200 text-red-700 rounded-lg outline-none font-mono"
+                                    />
+                                  </div>
+                                  <div className="grid grid-cols-2 gap-1">
+                                    <div>
+                                      <label className="block text-[9px] font-black text-blue-700 uppercase mb-0.5">$ USD</label>
+                                      <input
+                                        type="number"
+                                        placeholder="$"
+                                        value={newEditCatFeeUSD || ''}
+                                        onChange={(e) => setNewEditCatFeeUSD(Number(e.target.value))}
+                                        className="w-full px-2 py-1.5 text-xs border border-blue-200 text-blue-800 rounded-lg outline-none font-mono"
+                                        title="USD Base Fee"
+                                      />
+                                    </div>
+                                    <div>
+                                      <label className="block text-[9px] font-black text-red-600 uppercase mb-0.5">+$ Late</label>
+                                      <input
+                                        type="number"
+                                        placeholder="+$"
+                                        value={newEditCatLateFeeUSD || ''}
+                                        onChange={(e) => setNewEditCatLateFeeUSD(Number(e.target.value))}
+                                        className="w-full px-2 py-1.5 text-xs border border-red-200 text-red-700 rounded-lg outline-none font-mono"
+                                        title="USD Late Fee"
+                                      />
+                                    </div>
+                                  </div>
+                                </div>
+                                <div className="flex flex-col sm:flex-row gap-2 pt-1">
+                                  <div className="flex-1">
+                                    <label className="block text-[9px] font-black text-slate-500 uppercase mb-0.5">Subcategories (Comma separated)</label>
+                                    <input
+                                      type="text"
+                                      placeholder="e.g. Under 54 kg, Under 58 kg"
+                                      value={newEditCatSubs}
+                                      onChange={(e) => setNewEditCatSubs(e.target.value)}
+                                      className="w-full px-3 py-1.5 text-xs border rounded-lg outline-none"
+                                    />
+                                  </div>
+                                  <div className="flex items-end gap-2 shrink-0 pt-1 sm:pt-0">
+                                    <button
+                                      type="button"
+                                      onClick={handleSaveCategoryInEditModal}
+                                      className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg cursor-pointer transition flex items-center gap-1.5 shadow-sm"
+                                    >
+                                      <Check className="w-3.5 h-3.5" />
+                                      <span>Save Changes</span>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={handleCancelCategoryInEditModal}
+                                      className="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg cursor-pointer transition"
+                                    >
+                                      Cancel
+                                    </button>
+                                  </div>
+                                </div>
+                              </div>
+                            </td>
+                          </tr>
+                        ) : (
+
+
+
                           <tr key={idx} className="hover:bg-slate-50">
                             <td className="py-2.5 px-3 font-bold text-slate-900">{c.name}</td>
                             <td className="py-2.5 px-3 font-mono font-bold">Rs {c.baseFee} / +{c.lateFee}</td>
@@ -3210,7 +3325,7 @@ export default function AdminDashboardPage() {
                         <>
                           <span className="w-2 h-2 rounded-full bg-blue-600 animate-ping" />
                           <span className="text-blue-900 font-black">
-                            Edit Category: &ldquo;{editCategories[editingCatIndex]?.name}&rdquo;
+                            Inline Edit Active Above (&ldquo;{editCategories[editingCatIndex]?.name}&rdquo;)
                           </span>
                         </>
                       ) : (

@@ -569,6 +569,7 @@ export default function PortalVideosPage() {
                       const athletesList = getAthletes(reg);
                       const rawStatus = (reg.registrationStatus || reg.status || 'under_review').toLowerCase();
                       const isApproved = rawStatus === 'approved';
+                      const isDraft = rawStatus === 'draft' || (reg.paymentStatus || '').toLowerCase() === 'unpaid';
 
                       const localVideos = typeof window !== 'undefined'
                         ? JSON.parse(localStorage.getItem('portal_video_submissions') || '{}')
@@ -602,7 +603,7 @@ export default function PortalVideosPage() {
                                 ) : (
                                   <>
                                     <Clock className="w-3 h-3 text-amber-600" />
-                                    <span>Payment Under Review</span>
+                                    <span>{isDraft ? 'Draft (Payment Required • Locked)' : 'Payment Under Review'}</span>
                                   </>
                                 )}
                               </span>
@@ -617,7 +618,20 @@ export default function PortalVideosPage() {
                             <div className="p-3 rounded-2xl bg-amber-50/70 border border-amber-200 text-amber-900 text-xs flex items-center gap-2.5">
                               <ShieldAlert className="w-4 h-4 text-amber-600 flex-shrink-0" />
                               <span className="text-[11px] font-semibold">
-                                Is batch ki payment verification under review hai. Admin ki taraf se payment approve hone ke baad hi videos upload karne ka button enable hoga.
+                                {isDraft
+                                  ? 'Registration draft save hai. Video submission tab tak locked rahegi jab tak aap Payments section se slip attach karke payment submit nahi kartay aur admin approve nahi karta.'
+                                  : 'Is batch ki payment verification under review hai. Admin ki taraf se payment approve hone ke baad hi videos upload karne ka button enable hoga.'}
+                              </span>
+                              {isDraft && (
+                                <Link
+                                  href="/portal/payments"
+                                  className="ml-auto px-3.5 py-1.5 bg-[#E63946] hover:bg-red-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shrink-0 shadow-xs cursor-pointer"
+                                >
+                                  <CreditCard className="w-3.5 h-3.5" />
+                                  <span>Pay Now &amp; Attach Slip</span>
+                                </Link>
+                              )}
+                              <span style={{ display: 'none' }}>
                               </span>
                             </div>
                           )}

@@ -618,6 +618,128 @@ export default function EventRegistrationPage() {
     setStep(2);
   };
 
+  const handleSaveDraft = async () => {
+    setStepError(null);
+
+    if (athletes.length === 0) {
+      setStepError('Kripya kam se kam ek athlete add karein.');
+      return;
+    }
+
+    for (let i = 0; i < athletes.length; i++) {
+      const a = athletes[i];
+      const athleteNum = i + 1;
+
+      if (!a.name.trim()) {
+        setStepError(`Athlete #${athleteNum} ka Full Name likhna lazmi hai.`);
+        return;
+      }
+
+      if (!a.age.trim()) {
+        setStepError(`Athlete #${athleteNum} (${a.name || 'Athlete'}) ki Age enter karein.`);
+        return;
+      }
+
+      if (!a.cnic.trim()) {
+        setStepError(`Athlete #${athleteNum} (${a.name || 'Athlete'}) ka CNIC / B-Form number enter karein.`);
+        return;
+      }
+
+      if (!a.selectedCategories || a.selectedCategories.length === 0) {
+        setStepError(`Athlete #${athleteNum} (${a.name || 'Athlete'}) ke liye kam se kam ek Category add karein.`);
+        return;
+      }
+    }
+
+    try {
+      setSubmitting(true);
+      const isInt = registrationCurrency === 'USD';
+
+      const formattedAthletes = athletes.map((a) => {
+        const catList = (a.selectedCategories || []).map((c) => ({
+          categoryId: c.categoryId,
+          categoryName: c.categoryName,
+          name: c.categoryName,
+          subCategory: c.subCategory,
+          selectedSubcategory: c.subCategory,
+          division: c.subCategory,
+          fee: Number(c.fee) || 0,
+          lateFee: Number(c.lateFee) || 0,
+          currency: isInt ? 'USD' : 'PKR',
+        }));
+
+        const primaryCat = catList[0] || {
+          categoryName: a.categoryName || 'General',
+          subCategory: a.subCategory || 'Standard Open',
+          name: a.categoryName || 'General',
+          selectedSubcategory: a.subCategory || 'Standard Open',
+        };
+
+        return {
+          name: a.name.trim(),
+          age: Number(a.age) || 0,
+          gender: a.gender || 'Male',
+          cnic: a.cnic.trim(),
+          cnicOrBForm: a.cnic.trim(),
+          categoryName: primaryCat.categoryName,
+          subCategory: primaryCat.subCategory,
+          selectedSubcategory: primaryCat.subCategory,
+          subDivision: primaryCat.subCategory,
+          division: primaryCat.subCategory,
+          belt: primaryCat.subCategory,
+          beltColor: primaryCat.subCategory,
+          currency: isInt ? 'USD' : 'PKR',
+          paymentCurrency: isInt ? 'USD' : 'PKR',
+          isInternational: isInt,
+          categories: catList,
+          selectedCategories: catList,
+        };
+      });
+
+      const payload = {
+        event: eventId,
+        eventId: eventId,
+        athletes: formattedAthletes,
+        paymentOption: 'pay_later',
+        isDraft: true,
+        registrationStatus: 'draft',
+        status: 'draft',
+        paymentStatus: 'unpaid',
+        currency: isInt ? 'USD' : 'PKR',
+        paymentCurrency: isInt ? 'USD' : 'PKR',
+        regCurrency: isInt ? 'USD' : 'PKR',
+        isInternational: isInt,
+        isUSD: isInt,
+        country: isInt ? 'International' : 'Pakistan',
+        isLateRegistration: isLate,
+        baseAmount: Number(baseTotalAmount) || 0,
+        lateFee: Number(lateFeeAmount) || 0,
+        totalAmountDue: Number(totalAmountDue) || 0,
+        totalAmount: Number(totalAmountDue) || 0,
+        totalAmountPaid: 0,
+        paidAmount: 0,
+        remainingBalance: Number(totalAmountDue) || 0,
+        transactionId: 'DRAFT',
+        paymentDate: null,
+        paymentSlipUrl: '',
+        slipUrl: '',
+        paymentSlip: '',
+      };
+
+      const res = await api.post('/portal/registrations', payload);
+      if (res.data?.success || res.status === 200 || res.status === 201) {
+        alert('Registration draft successfully save ho gaya hai! Aap Payments section se kisi bhi waqt slip attach karke payment complete kar saktay hain.');
+        router.push('/portal/payments');
+      }
+    } catch (err: any) {
+      console.error('Draft registration error:', err);
+      const msg = err.response?.data?.message || err.message || 'Failed to save draft.';
+      alert(msg);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   const handleRegistrationSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -1216,6 +1338,15 @@ export default function EventRegistrationPage() {
                       <span>Proceed to Payment</span>
                       <ArrowRight className="w-4 h-4" />
                     </button>
+                    <button
+                      type="button"
+                      disabled={submitting}
+                      onClick={handleSaveDraft}
+                      className="w-full sm:w-auto px-5 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-2xl transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                    >
+                      <Clock className="w-4 h-4 text-slate-500" />
+                      <span>Save as Draft (Pay Later)</span>
+                    </button>
                   </div>
                 </div>
               </div>
@@ -1365,6 +1496,15 @@ export default function EventRegistrationPage() {
                   className="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition cursor-pointer"
                 >
                   Back
+                </button>
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={handleSaveDraft}
+                  className="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                >
+                  <Clock className="w-3.5 h-3.5 text-slate-500" />
+                  <span>Save Draft (Pay Later)</span>
                 </button>
                 <button
                   type="button"

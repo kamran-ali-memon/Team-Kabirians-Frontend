@@ -43,13 +43,13 @@ export default function Navbar() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 h-20 flex items-center justify-between">
         
         {/* Brand Logo */}
-        <Link href="/" className="flex items-center gap-3 group">
-          <div className="w-11 h-11 relative rounded-xl overflow-hidden bg-white flex items-center justify-center p-0.5 border border-slate-200 shadow-md">
+        <Link href="/" className="flex items-center gap-3 group shrink-0">
+          <div className="w-13 h-13 sm:w-15 sm:h-15 relative rounded-2xl overflow-hidden bg-white flex items-center justify-center p-1 border border-slate-200 shadow-sm shrink-0">
             <Image
               src="/assets/team kabirians.png"
               alt="Team Kabirians"
-              width={40}
-              height={40}
+              width={56}
+              height={56}
               className="object-contain"
               priority
             />
@@ -63,8 +63,10 @@ export default function Navbar() {
             </div>
           </div>
         </Link>
-        <div className="flex items-center gap-2 border-l border-slate-200 pl-2 sm:ml-3 sm:pl-4" aria-label="Associated organization">
-          <Image src="/assets/logo tlp.png" alt="Pakistan Taekwondo Lovers logo" width={34} height={34} className="h-8 w-8 object-contain" />
+        <div className="flex items-center gap-2.5 border-l border-slate-200 pl-2.5 sm:ml-3 sm:pl-4 shrink-0" aria-label="Associated organization">
+          <div className="w-11 h-11 sm:w-13 sm:h-13 relative rounded-2xl overflow-hidden bg-white flex items-center justify-center p-1 border border-slate-200 shadow-sm shrink-0">
+            <Image src="/assets/logo tlp.png" alt="Pakistan Taekwondo Lovers logo" width={48} height={48} className="object-contain" priority />
+          </div>
           <span className="hidden max-w-28 text-[9px] leading-tight font-bold uppercase tracking-wide text-slate-500 xl:block">Associated with Pakistan Taekwondo Lovers</span>
         </div>
 

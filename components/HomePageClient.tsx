@@ -54,7 +54,7 @@ export default function HomePage() {
     <PublicFrame>
       <section className="relative isolate min-h-[610px] overflow-hidden bg-[#101113] text-white sm:min-h-[680px]">
         <Image src="/assets/New Jersey Taekwondo Cup 2025/WhatsApp Image 2026-10-25 at 2.22.50 PM.jpeg" alt="Taekwondo athletes competing at the New Jersey Taekwondo Cup" fill priority sizes="100vw" className="-z-20 object-cover object-[center_20%]" />
-        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-black via-black/75 to-black/20" />
+        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-black/85 via-black/55 to-black/25" />
         <div className="mx-auto flex min-h-[610px] max-w-7xl items-center px-5 py-20 sm:min-h-[680px] sm:px-8">
           <div className="max-w-3xl">
             <p className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-[11px] font-bold uppercase tracking-[.2em] text-white/85">Proudly associated with Pakistan Taekwondo Lovers</p>
@@ -64,10 +64,25 @@ export default function HomePage() {
               <Link href="/about" className="inline-flex items-center gap-2 rounded-full bg-[#d51e2b] px-6 py-3.5 text-sm font-bold text-white transition hover:bg-red-700">Discover the team <ArrowRight className="h-4 w-4" /></Link>
               <Link href="/events" className="inline-flex items-center gap-2 rounded-full border border-white/40 px-6 py-3.5 text-sm font-bold text-white transition hover:bg-white/10">Public events</Link>
             </div>
-            <div className="mt-10 flex items-center gap-5">
-              <Image src="/assets/team kabirians.png" alt="Team Kabirians logo" width={56} height={56} className="h-14 w-14 rounded-full bg-white object-contain p-1.5" />
-              <span className="h-9 w-px bg-white/25" />
-              <Image src="/assets/logo tlp.png" alt="Pakistan Taekwondo Lovers logo" width={56} height={56} className="h-14 w-14 rounded-full bg-white object-contain p-1.5" />
+            <div className="mt-10 flex flex-wrap items-center gap-4 sm:gap-6">
+              <div className="flex items-center gap-3.5 rounded-2xl border border-white/25 bg-white/10 p-2.5 sm:p-3 backdrop-blur-md shadow-lg">
+                <div className="h-16 w-16 sm:h-20 sm:w-20 rounded-xl bg-white p-1.5 flex items-center justify-center shadow-md shrink-0">
+                  <Image src="/assets/team kabirians.png" alt="Team Kabirians logo" width={80} height={80} className="object-contain" priority />
+                </div>
+                <div className="pr-2">
+                  <p className="text-[10px] font-black uppercase tracking-wider text-red-400 leading-none">Club</p>
+                  <p className="text-sm font-black text-white mt-1 leading-tight">Team Kabirians</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-3.5 rounded-2xl border border-white/25 bg-white/10 p-2.5 sm:p-3 backdrop-blur-md shadow-lg">
+                <div className="h-16 w-16 sm:h-20 sm:w-20 rounded-xl bg-white p-1.5 flex items-center justify-center shadow-md shrink-0">
+                  <Image src="/assets/logo tlp.png" alt="Pakistan Taekwondo Lovers logo" width={80} height={80} className="object-contain" priority />
+                </div>
+                <div className="pr-2">
+                  <p className="text-[10px] font-black uppercase tracking-wider text-red-400 leading-none">Affiliation</p>
+                  <p className="text-sm font-black text-white mt-1 leading-tight">Taekwondo Lovers</p>
+                </div>
+              </div>
             </div>
           </div>
         </div>

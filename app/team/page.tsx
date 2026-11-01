@@ -53,6 +53,15 @@ const teamMembers: TeamMember[] = [
     highlight: '2x USA State Champion · Showtime Rumble NY Champion',
   },
   {
+    name: 'Wasif Ali',
+    image: '/assets/Team/Wasif Ali.jpeg',
+    role: 'Coach & Senior Athlete',
+    category: 'Coaches',
+    qualification: 'Certified Taekwondo Coach & National Competitor',
+    bio: 'Dedicated instructor and seasoned martial artist specializing in dynamic sparring techniques, forms excellence, tactical match preparation, and athletic mentoring.',
+    highlight: 'Taekwondo Coach · National Competitor · Athlete Mentor',
+  },
+  {
     name: 'Muhammad Meesam Mirali',
     image: '/assets/Team/Meesam mirali.jpeg',
     role: 'Trainer',

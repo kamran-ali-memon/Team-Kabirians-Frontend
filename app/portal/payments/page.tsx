@@ -44,6 +44,14 @@ export default function PortalPaymentsPage() {
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
   const [selectedZoomSlip, setSelectedZoomSlip] = useState<string | null>(null);
 
+  // Draft Registration Pay Later State
+  const [activeDraftPaymentReg, setActiveDraftPaymentReg] = useState<any | null>(null);
+  const [draftTxId, setDraftTxId] = useState('');
+  const [draftPayDate, setDraftPayDate] = useState(() => new Date().toISOString().split('T')[0]);
+  const [draftSlipFile, setDraftSlipFile] = useState<File | null>(null);
+  const [submittingDraftPayment, setSubmittingDraftPayment] = useState(false);
+  const [draftUploadProgress, setDraftUploadProgress] = useState(0);
+
   const [activeRemainingFormId, setActiveRemainingFormId] = useState<string | null>(null);
   const [secondTxId, setSecondTxId] = useState('');
   const [secondPayDate, setSecondPayDate] = useState(new Date().toISOString().split('T')[0]);
@@ -58,6 +66,59 @@ export default function PortalPaymentsPage() {
   const showNotice = (message: string, type: 'success' | 'error' = 'success') => {
     setNotice({ message, type });
     setTimeout(() => setNotice(null), 5000);
+  };
+
+  const handleSubmitDraftPayment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeDraftPaymentReg) return;
+    if (!draftTxId.trim()) {
+      showNotice('Please enter the Transaction ID / Reference.', 'error');
+      return;
+    }
+    if (!draftSlipFile) {
+      showNotice('Please select the payment proof slip file.', 'error');
+      return;
+    }
+
+    try {
+      setSubmittingDraftPayment(true);
+      setDraftUploadProgress(15);
+      const evId = String(activeDraftPaymentReg.eventId?._id || activeDraftPaymentReg.eventId || 'general');
+
+      const uploadRes: any = await uploadDirectToCloudinary({
+        file: draftSlipFile,
+        uploadType: 'Payment',
+        eventId: evId,
+        onProgress: (p: number) => setDraftUploadProgress(p),
+      });
+
+      const slipUrl = uploadRes?.secure_url || uploadRes?.url;
+      if (!slipUrl) {
+        throw new Error('Failed to upload slip to Cloudinary.');
+      }
+
+      const res = await api.post('/portal/registrations/' + activeDraftPaymentReg._id + '/pay', {
+        transactionId: draftTxId.trim(),
+        paymentDate: draftPayDate,
+        paymentSlipUrl: slipUrl,
+        slipUrl,
+      });
+
+      if (res.data?.success || res.status === 200) {
+        showNotice('Payment attached successfully! Details sent to admin for verification.', 'success');
+        setActiveDraftPaymentReg(null);
+        setDraftTxId('');
+        setDraftSlipFile(null);
+        fetchPaymentsData(userProfile);
+      }
+    } catch (err: any) {
+      console.error('Attach payment error:', err);
+      const msg = err.response?.data?.message || err.message || 'Payment submission failed.';
+      showNotice(msg, 'error');
+    } finally {
+      setSubmittingDraftPayment(false);
+      setDraftUploadProgress(0);
+    }
   };
 
   // Helper function to extract effective amount adjusted by Admin
@@ -609,7 +670,7 @@ export default function PortalPaymentsPage() {
                                 {group.totalDueUSD > 0 && (
                                   <div className="flex justify-between items-center">
                                     <span className="text-slate-500 font-semibold">Total Fee (USD):</span>
-                                    <span className="font-mono font-black text-blue-700">\${group.totalDueUSD.toLocaleString()} USD</span>
+                                    <span className="font-mono font-black text-blue-700">${group.totalDueUSD.toLocaleString()} USD</span>
                                   </div>
                                 )}
                                 <div className="flex justify-between items-center pt-1 border-t border-slate-200/60">
@@ -681,7 +742,7 @@ export default function PortalPaymentsPage() {
                             Total Fee (USD)
                           </span>
                           <span className="text-2xl font-black text-blue-600 font-mono mt-1 block">
-                            \${activeEventGroup.totalDueUSD.toLocaleString()} USD
+                            ${activeEventGroup.totalDueUSD.toLocaleString()} USD
                           </span>
                           <span className="text-[11px] font-bold text-blue-600 mt-2 block">
                             {activeEventGroup.regs.filter((r: any) => isInternationalReg(r)).length} International Batches
@@ -730,6 +791,7 @@ export default function PortalPaymentsPage() {
                       const isRegUSD = isInternationalReg(reg);
                       const rawStatus = (reg.registrationStatus || reg.status || 'under_review').toLowerCase();
                       const isApproved = rawStatus === 'approved';
+                      const isDraft = rawStatus === 'draft' || (reg.paymentStatus || '').toLowerCase() === 'unpaid';
                       const officialSlip = reg.paymentSlipUrl || reg.paymentProofUrl || reg.slipUrl || reg.receiptUrl;
 
                       const athletesList = Array.isArray(reg.athletes) && reg.athletes.length > 0
@@ -797,9 +859,9 @@ export default function PortalPaymentsPage() {
                                 </span>
                               )}
                               <span className={`px-3 py-1 rounded-full text-[10px] font-black uppercase border ${
-                                isApproved ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-blue-50 text-blue-700 border-blue-200'
+                                isApproved ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : isDraft ? 'bg-amber-50 text-amber-800 border-amber-300' : 'bg-blue-50 text-blue-700 border-blue-200'
                               }`}>
-                                {isApproved ? '✓ Verified & Cleared' : 'Under Review'}
+                                {isApproved ? '✓ Verified & Cleared' : isDraft ? 'Draft (Payment Pending)' : 'Under Review'}
                               </span>
                             </div>
                           </div>
@@ -841,7 +903,26 @@ export default function PortalPaymentsPage() {
                               ) : (
                                 <div className="h-52 rounded-xl bg-slate-200 flex flex-col items-center justify-center text-xs text-slate-400 font-bold gap-1">
                                   <CreditCard className="w-6 h-6 text-slate-400" />
-                                  <span>No slip uploaded</span>
+                                  {isDraft ? (
+                                    <div className="flex flex-col items-center gap-2 p-2">
+                                      <span className="font-black text-amber-900 text-xs">Draft Registration (Unpaid)</span>
+                                      <span className="text-[10px] text-amber-700">Attach bank slip to submit to admin</span>
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setActiveDraftPaymentReg(reg);
+                                          setDraftTxId('');
+                                          setDraftSlipFile(null);
+                                        }}
+                                        className="mt-1 px-4 py-2 bg-[#E63946] hover:bg-red-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-xs cursor-pointer"
+                                      >
+                                        <CreditCard className="w-3.5 h-3.5" />
+                                        <span>Attach Payment Slip (Pay Now)</span>
+                                      </button>
+                                    </div>
+                                  ) : (
+                                    <span>No slip uploaded</span>
+                                  )}
                                 </div>
                               )}
                             </div>
@@ -951,6 +1032,253 @@ export default function PortalPaymentsPage() {
                   </div>
                 </div>
               )}
+
+              {/* Draft Payment Slip Submission Modal with Dynamic Late Fee Check */}
+              {activeDraftPaymentReg && (() => {
+                const event = getEventFromReg(activeDraftPaymentReg);
+                let isLateNow = false;
+                if (event) {
+                  if (event.isLateRegistration === true || event.isLateFeeActive === true || event.isLate === true) {
+                    isLateNow = true;
+                  }
+                  const lateStartDateStr = event.lateRegistrationStartDate || event.lateFeeStartDate || event.lateStartDate;
+                  if (lateStartDateStr) {
+                    const lateStart = new Date(lateStartDateStr);
+                    if (!isNaN(lateStart.getTime()) && new Date() >= lateStart) {
+                      isLateNow = true;
+                    }
+                  }
+                  const standardDeadlineStr = event.standardDeadline || event.regularDeadline || event.registrationDeadline;
+                  if (standardDeadlineStr) {
+                    const standardDeadline = new Date(standardDeadlineStr);
+                    if (!isNaN(standardDeadline.getTime()) && new Date() > standardDeadline) {
+                      isLateNow = true;
+                    }
+                  }
+                }
+
+                const isUSD = isInternationalReg(activeDraftPaymentReg);
+                const perCategoryLateRate = isUSD
+                  ? Number(event?.lateFeeUSD || 5)
+                  : Number(event?.lateFee || event?.lateRegistrationFee || 500);
+
+                let totalCatsCount = 0;
+                (activeDraftPaymentReg.athletes || []).forEach((ath: any) => {
+                  const cLen = (ath.selectedCategories || ath.categories || []).length;
+                  totalCatsCount += cLen > 0 ? cLen : 1;
+                });
+                if (totalCatsCount === 0) totalCatsCount = (activeDraftPaymentReg.athletes || []).length || 1;
+
+                const calculatedLateFee = isLateNow ? totalCatsCount * perCategoryLateRate : 0;
+                const baseAmount = Number(activeDraftPaymentReg.baseAmount) || Number(activeDraftPaymentReg.totalAmountDue) || 0;
+                const finalAmountDue = isLateNow ? (baseAmount + calculatedLateFee) : (Number(activeDraftPaymentReg.totalAmountDue) || baseAmount);
+
+                return (
+                  <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in duration-200">
+                    <div className="bg-white rounded-3xl max-w-xl w-full p-6 sm:p-8 space-y-5 shadow-2xl border border-slate-200 max-h-[92vh] overflow-y-auto">
+                      <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+                        <div>
+                          <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">Complete Registration</span>
+                          <h3 className="text-lg font-black text-slate-900">
+                            Pay Now &amp; Attach Bank Slip
+                          </h3>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (!submittingDraftPayment) {
+                              setActiveDraftPaymentReg(null);
+                            }
+                          }}
+                          className="p-2 text-slate-400 hover:text-slate-600 rounded-xl hover:bg-slate-100 transition cursor-pointer"
+                        >
+                          <X className="w-5 h-5" />
+                        </button>
+                      </div>
+
+                      {/* Event & Team Info */}
+                      <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                        <div>
+                          <div className="font-black text-slate-900 text-sm">{event?.title || 'Tournament Event'}</div>
+                          <div className="text-slate-500 mt-0.5">
+                            {(activeDraftPaymentReg.athletes || []).length} Athletes &bull; {totalCatsCount} Category {totalCatsCount === 1 ? 'Entry' : 'Entries'}
+                          </div>
+                        </div>
+                        <span className="self-start sm:self-auto px-3 py-1 rounded-full text-[10px] font-black uppercase bg-amber-50 text-amber-800 border border-amber-200">
+                          Draft (Unpaid)
+                        </span>
+                      </div>
+
+                      {/* Dynamic Late Fee Notice */}
+                      {isLateNow ? (
+                        <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 space-y-1.5 text-xs">
+                          <div className="flex items-center gap-2 font-black text-amber-950">
+                            <Clock className="w-4 h-4 text-amber-600 shrink-0" />
+                            <span>Late Registration Window Active</span>
+                          </div>
+                          <p className="text-[11px] text-amber-800 leading-relaxed">
+                            Aap nay registration draft standard deadline mein save ki thi, lekin payment late fee deadline ke doran ho rahi hai. Tournament rules ke mutabiq <strong>{isUSD ? '$' + perCategoryLateRate : 'PKR ' + perCategoryLateRate.toLocaleString()}</strong> fi category late surcharge dynamically shamil kar diya gaya hai.
+                          </p>
+                        </div>
+                      ) : (
+                        <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs flex items-center gap-2">
+                          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                          <span>Standard Fee Window Active &bull; No late surcharge applied.</span>
+                        </div>
+                      )}
+
+                      {/* Official Bank Account Information */}
+                      <div className="p-4 rounded-2xl bg-blue-50/70 border border-blue-100 space-y-3 text-xs">
+                        <div className="flex items-center justify-between pb-2 border-b border-blue-200/60">
+                          <span className="text-[11px] font-black uppercase tracking-wider text-blue-900">
+                            Official Bank Account Details
+                          </span>
+                          <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800 border border-blue-200">
+                            {isUSD ? 'International USD' : 'Local PKR'}
+                          </span>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-2 text-xs">
+                          <div className="p-2.5 rounded-xl bg-white/80 border border-blue-100">
+                            <span className="text-[10px] font-bold uppercase text-slate-400 block">Bank Name</span>
+                            <strong className="text-slate-900">{event?.bankDetails?.bankName || event?.bankName || 'Organizer Bank'}</strong>
+                          </div>
+                          <div className="p-2.5 rounded-xl bg-white/80 border border-blue-100">
+                            <span className="text-[10px] font-bold uppercase text-slate-400 block">Account Title</span>
+                            <strong className="text-slate-900">{event?.bankDetails?.accountTitle || event?.accountTitle || 'Event Organizer'}</strong>
+                          </div>
+                          <div className="p-2.5 rounded-xl bg-white/80 border border-blue-100">
+                            <span className="text-[10px] font-bold uppercase text-slate-400 block">Account No.</span>
+                            <strong className="text-slate-900 font-mono">{event?.bankDetails?.accountNumber || event?.accountNumber || '—'}</strong>
+                          </div>
+                          <div className="p-2.5 rounded-xl bg-white/80 border border-blue-100">
+                            <span className="text-[10px] font-bold uppercase text-slate-400 block">IBAN / Swift</span>
+                            <strong className="text-slate-900 font-mono">{event?.bankDetails?.iban || event?.iban || '—'}</strong>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Fee Calculation Breakdown */}
+                      <div className="p-4 rounded-2xl bg-slate-900 text-white space-y-2 text-xs">
+                        <div className="flex justify-between items-center text-slate-300">
+                          <span>Base Registration Fee:</span>
+                          <span className="font-mono font-bold">{isUSD ? '$' + baseAmount : 'PKR ' + baseAmount.toLocaleString()}</span>
+                        </div>
+                        {isLateNow && (
+                          <div className="flex justify-between items-center text-amber-300">
+                            <span>Late Surcharge ({totalCatsCount} × {isUSD ? '$' + perCategoryLateRate : 'PKR ' + perCategoryLateRate}):</span>
+                            <span className="font-mono font-bold">+{isUSD ? '$' + calculatedLateFee : 'PKR ' + calculatedLateFee.toLocaleString()}</span>
+                          </div>
+                        )}
+                        <div className="pt-2 border-t border-slate-800 flex justify-between items-center text-base">
+                          <span className="font-bold text-white">Total Amount to Transfer:</span>
+                          <span className="font-mono font-black text-amber-400">
+                            {isUSD ? '$' + finalAmountDue.toLocaleString() + ' USD' : 'PKR ' + finalAmountDue.toLocaleString()}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Payment Slip Upload Form */}
+                      <form onSubmit={handleSubmitDraftPayment} className="space-y-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div>
+                            <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
+                              Transaction ID / Ref # <span className="text-red-500">*</span>
+                            </label>
+                            <input
+                              type="text"
+                              value={draftTxId}
+                              onChange={(e) => setDraftTxId(e.target.value)}
+                              placeholder="e.g. TXN-982348"
+                              required
+                              className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono focus:outline-hidden focus:ring-2 focus:ring-[#1E3A8A]"
+                            />
+                          </div>
+
+                          <div>
+                            <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
+                              Payment Date <span className="text-red-500">*</span>
+                            </label>
+                            <input
+                              type="date"
+                              value={draftPayDate}
+                              onChange={(e) => setDraftPayDate(e.target.value)}
+                              required
+                              className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-hidden focus:ring-2 focus:ring-[#1E3A8A]"
+                            />
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
+                            Attach Payment Slip / Receipt <span className="text-red-500">*</span>
+                          </label>
+                          <input
+                            type="file"
+                            accept="image/*,application/pdf"
+                            onChange={(e) => {
+                              const file = e.target.files?.[0] || null;
+                              setDraftSlipFile(file);
+                            }}
+                            required
+                            className="w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-[#1E3A8A] hover:file:bg-blue-100 cursor-pointer"
+                          />
+                          <p className="text-[10px] text-slate-400 mt-1">
+                            Accepted formats: JPEG, PNG, PDF. Max file size: 10MB.
+                          </p>
+                        </div>
+
+                        {draftUploadProgress > 0 && (
+                          <div className="space-y-1">
+                            <div className="flex justify-between text-[11px] font-bold text-slate-600">
+                              <span>Uploading Slip...</span>
+                              <span>{draftUploadProgress}%</span>
+                            </div>
+                            <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                              <div
+                                className="bg-[#1E3A8A] h-full transition-all duration-300"
+                                style={{ width: draftUploadProgress + '%' }}
+                              />
+                            </div>
+                          </div>
+                        )}
+
+                        <div className="pt-2 flex justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (!submittingDraftPayment) {
+                                setActiveDraftPaymentReg(null);
+                              }
+                            }}
+                            disabled={submittingDraftPayment}
+                            className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-100 transition cursor-pointer"
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            type="submit"
+                            disabled={submittingDraftPayment || !draftTxId.trim() || !draftSlipFile}
+                            className="px-5 py-2.5 bg-[#E63946] hover:bg-red-700 disabled:opacity-50 text-white text-xs font-bold rounded-xl transition flex items-center gap-2 shadow-xs cursor-pointer"
+                          >
+                            {submittingDraftPayment ? (
+                              <>
+                                <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                                <span>Submitting Payment...</span>
+                              </>
+                            ) : (
+                              <>
+                                <Upload className="w-3.5 h-3.5" />
+                                <span>Submit Slip to Admin</span>
+                              </>
+                            )}
+                          </button>
+                        </div>
+                      </form>
+                    </div>
+                  </div>
+                );
+              })()}
             </>
           )}
         </main>

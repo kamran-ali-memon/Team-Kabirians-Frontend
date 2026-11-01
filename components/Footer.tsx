@@ -17,12 +17,16 @@ export default function Footer() {
       <div className="mx-auto grid max-w-7xl gap-10 px-5 py-12 sm:px-8 md:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr]">
         <div>
           <div className="flex items-center gap-4">
-            <Image src="/assets/team kabirians.png" alt="Team Kabirians logo" width={52} height={52} className="h-13 w-13 object-contain rounded bg-white p-1" />
-            <div>
-              <p className="font-black tracking-wide">TEAM KABIRIANS TAEKWONDO</p>
-              <p className="mt-1 text-xs text-white/60">Proudly associated with Pakistan Taekwondo Lovers</p>
+            <div className="w-16 h-16 sm:w-18 sm:h-18 rounded-2xl bg-white p-1.5 flex items-center justify-center shadow-md shrink-0">
+              <Image src="/assets/team kabirians.png" alt="Team Kabirians logo" width={64} height={64} className="object-contain" />
             </div>
-            <Image src="/assets/logo tlp.png" alt="Pakistan Taekwondo Lovers logo" width={44} height={44} className="ml-auto h-11 w-11 object-contain rounded bg-white p-1" />
+            <div>
+              <p className="font-black tracking-wide text-base">TEAM KABIRIANS TAEKWONDO</p>
+              <p className="mt-1 text-xs text-white/70">Proudly associated with Pakistan Taekwondo Lovers</p>
+            </div>
+            <div className="ml-auto w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-white p-1.5 flex items-center justify-center shadow-md shrink-0">
+              <Image src="/assets/logo tlp.png" alt="Pakistan Taekwondo Lovers logo" width={56} height={56} className="object-contain" />
+            </div>
           </div>
           <p className="mt-5 max-w-md text-sm leading-6 text-white/60">Explore the team archive, public events and published competition results.</p>
         </div>

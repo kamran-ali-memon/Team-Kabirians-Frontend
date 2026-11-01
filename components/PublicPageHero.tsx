@@ -11,8 +11,8 @@ type PublicPageHeroProps = {
 export default function PublicPageHero({ eyebrow, title, description, image, imageAlt }: PublicPageHeroProps) {
   return (
     <section className="relative isolate overflow-hidden bg-[#111214] text-white">
-      <Image src={image} alt={imageAlt} fill sizes="100vw" className="-z-20 object-cover object-center" />
-      <div className="absolute inset-0 -z-10 bg-gradient-to-r from-black via-black/85 to-black/35" />
+      <Image src={image} alt={imageAlt} fill priority sizes="100vw" className="-z-20 object-cover object-[center_30%]" />
+      <div className="absolute inset-0 -z-10 bg-gradient-to-r from-black/85 via-black/55 to-black/25" />
       <div className="mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-16 lg:py-[4.5rem]">
         <div className="max-w-3xl">
           <p className="inline-flex rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[.2em] text-red-300 backdrop-blur-sm">{eyebrow}</p>
