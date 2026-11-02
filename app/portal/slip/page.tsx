@@ -160,7 +160,7 @@ export default function RegistrationsAndSlipsPage() {
       return {
         _id: id,
         title: rawEv.title || eventsMap[id]?.title || reg.eventTitle || 'Tournament Event',
-        eventType: rawEv.eventType || eventsMap[id]?.eventType || 'physical',
+        eventType: rawEv.eventType || eventsMap[id]?.eventType || 'online',
         eventDate: rawEv.eventDate || eventsMap[id]?.eventDate || reg.createdAt,
       };
     }
@@ -169,7 +169,7 @@ export default function RegistrationsAndSlipsPage() {
     return {
       _id: idStr,
       title: reg.eventTitle || 'Tournament Event',
-      eventType: 'physical',
+      eventType: 'online',
       eventDate: reg.createdAt,
     };
   };
@@ -390,8 +390,10 @@ export default function RegistrationsAndSlipsPage() {
                             const totalPaid = Number(reg.totalAmountPaid ?? reg.paidAmount ?? 0);
                             const remBalance = Number(reg.remainingBalance ?? Math.max(0, totalDue - totalPaid));
                             const rawStatus = (reg.registrationStatus || reg.status || 'under_review').toLowerCase();
-                            const isApproved = rawStatus === 'approved';
-                            const isRejected = rawStatus === 'rejected';
+                            const paymentStatus = (reg.paymentStatus || '').toLowerCase();
+                            const isDraft = rawStatus === 'draft' || paymentStatus === 'unpaid';
+                            const isApproved = (rawStatus === 'approved' || paymentStatus === 'paid' || paymentStatus === 'approved') && !isDraft;
+                            const isRejected = rawStatus === 'rejected' || paymentStatus === 'rejected';
 
                             return (
                               <tr key={reg._id || idx} className="hover:bg-slate-50/80 transition">
@@ -425,33 +427,60 @@ export default function RegistrationsAndSlipsPage() {
                                   )}
                                 </td>
                                 <td className="py-4 px-4 whitespace-nowrap">
-                                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
-                                    <CheckCircle2 className="w-3 h-3 text-emerald-600 flex-shrink-0" />
-                                    <span>100% Full Paid</span>
-                                  </span>
+                                  {isDraft ? (
+                                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-black uppercase bg-amber-50 text-amber-800 border border-amber-300 whitespace-nowrap">
+                                      <Clock className="w-3 h-3 text-amber-600 flex-shrink-0" />
+                                      <span>Payment Pending (Draft)</span>
+                                    </span>
+                                  ) : (
+                                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
+                                      <CheckCircle2 className="w-3 h-3 text-emerald-600 flex-shrink-0" />
+                                      <span>100% Full Paid</span>
+                                    </span>
+                                  )}
                                 </td>
                                 <td className="py-4 px-4 whitespace-nowrap">
                                   <span
                                     className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-[10px] font-black uppercase border whitespace-nowrap ${
                                       isApproved
                                         ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                        : isDraft
+                                        ? 'bg-amber-50 text-amber-800 border-amber-300'
                                         : isRejected
                                         ? 'bg-red-50 text-red-700 border-red-200'
                                         : 'bg-blue-50 text-blue-700 border-blue-200'
                                     }`}
                                   >
-                                    {isApproved ? '✓ Approved' : isRejected ? '✕ Rejected' : '● Under Review'}
+                                    {isApproved ? '✓ Approved' : isDraft ? 'Draft (Unpaid)' : isRejected ? '✕ Rejected' : '● Under Review'}
                                   </span>
                                 </td>
                                 <td className="py-4 pl-4 pr-6 text-right whitespace-nowrap">
-                                  <button
-                                    type="button"
-                                    onClick={() => setPrintablePassReg(reg)}
-                                    className="px-4 py-2.5 bg-[#0A1128] hover:bg-slate-900 text-white rounded-xl font-bold text-xs inline-flex items-center gap-2 shadow-xs transition hover:scale-[1.02] cursor-pointer whitespace-nowrap"
-                                  >
-                                    <Printer className="w-3.5 h-3.5 flex-shrink-0" />
-                                    <span>View / Print Slip</span>
-                                  </button>
+                                  {isApproved ? (
+                                    <button
+                                      type="button"
+                                      onClick={() => setPrintablePassReg(reg)}
+                                      className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-xs inline-flex items-center gap-2 shadow-xs transition hover:scale-[1.02] cursor-pointer whitespace-nowrap"
+                                    >
+                                      <Printer className="w-3.5 h-3.5 flex-shrink-0" />
+                                      <span>Download / Print Slip</span>
+                                    </button>
+                                  ) : isDraft ? (
+                                    <Link
+                                      href="/portal/payments"
+                                      className="px-3.5 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl font-bold text-xs inline-flex items-center gap-1.5 shadow-xs transition hover:scale-[1.02] cursor-pointer whitespace-nowrap"
+                                    >
+                                      <CreditCard className="w-3.5 h-3.5 flex-shrink-0" />
+                                      <span>Pay &amp; Submit</span>
+                                    </Link>
+                                  ) : (
+                                    <span
+                                      className="px-3 py-2 bg-slate-100 text-slate-400 rounded-xl font-bold text-[11px] inline-flex items-center gap-1.5 border border-slate-200 cursor-not-allowed whitespace-nowrap select-none"
+                                      title="Official slip will become available immediately upon Admin verification and approval."
+                                    >
+                                      <Clock className="w-3.5 h-3.5 flex-shrink-0" />
+                                      <span>Approval Pending</span>
+                                    </span>
+                                  )}
                                 </td>
                               </tr>
                             );
@@ -468,201 +497,295 @@ export default function RegistrationsAndSlipsPage() {
       </div>
 
       {/* MODAL: OFFICIAL 1-PAGE A4 ACCREDITATION & PAYMENT SLIP (SCROLLABLE & FULLY VISIBLE) */}
-      {printablePassReg && (
-        <div
-          id="printable-slip-wrapper"
-          className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-sm p-4 sm:p-6 flex justify-center items-center print:p-0 print:m-0 print:bg-white print:static print:overflow-visible animate-in fade-in"
-        >
-          <div
-            dangerouslySetInnerHTML={{
-              __html: `
-            <style>
-              @media print {
-                @page { size: A4 portrait; margin: 6mm 10mm; }
-                html, body { background: white !important; color: #0f172a !important; height: auto !important; min-height: auto !important; overflow: visible !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-                aside, header, main, nav { display: none !important; }
-                #printable-slip-wrapper { position: static !important; display: block !important; padding: 0 !important; margin: 0 !important; overflow: visible !important; background: white !important; }
-                #official-print-slip { display: block !important; position: relative !important; top: 0 !important; left: 0 !important; width: 100% !important; max-width: 100% !important; box-shadow: none !important; border: 2px solid #0f172a !important; padding: 16px 20px !important; margin: 0 auto !important; page-break-inside: avoid !important; break-inside: avoid !important; background: white !important; max-height: none !important; overflow: visible !important; }
-                .no-print { display: none !important; }
-              }
-            </style>
-          `,
-            }}
-          />
+      {printablePassReg && (() => {
+        const evInfo = getEventFromReg(printablePassReg);
+        const isOnlineEvent = (evInfo.eventType || '').toLowerCase() === 'online' || /online|e-championship|virtual/i.test(evInfo.title || '');
+        const athletes = getAthletes(printablePassReg);
+        const totalDue = Number(
+          printablePassReg.approvedAmount ??
+          printablePassReg.customAmount ??
+          printablePassReg.totalAmountDue ??
+          printablePassReg.totalAmount ??
+          0
+        );
+        const totalPaid = Number(
+          printablePassReg.totalAmountPaid ??
+          printablePassReg.paidAmount ??
+          totalDue
+        );
+        const remainingDue = 0;
 
+        return (
           <div
-            id="official-print-slip"
-            className="bg-white rounded-3xl max-w-3xl w-full max-h-[90vh] overflow-y-auto p-6 sm:p-7 shadow-2xl relative border-2 border-slate-900 text-slate-800 space-y-3.5 print:space-y-2.5 print:max-h-none print:overflow-visible my-auto"
+            id="printable-slip-wrapper"
+            className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-sm p-4 sm:p-6 flex justify-center items-center print:p-0 print:m-0 print:bg-white print:static print:overflow-visible animate-in fade-in"
           >
-            <div className="flex justify-between items-center pb-2.5 border-b border-slate-200 no-print sticky top-0 bg-white z-10 py-1">
-              <span className="text-xs font-black uppercase text-slate-400 tracking-wider">
-                Official Accreditation Pass &amp; Payment Receipt
-              </span>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={handlePrintSlip}
-                  className="px-4 py-2 bg-[#0A1128] hover:bg-slate-900 text-white rounded-xl text-xs font-bold inline-flex items-center gap-1.5 shadow-sm transition hover:scale-105 cursor-pointer"
-                >
-                  <Printer className="w-4 h-4" />
-                  <span>Print / Save as PDF</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPrintablePassReg(null)}
-                  className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition cursor-pointer"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-            </div>
+            <div
+              dangerouslySetInnerHTML={{
+                __html: `
+              <style>
+                @media print {
+                  @page { size: A4 portrait; margin: 6mm 10mm; }
+                  html, body { background: white !important; color: #0f172a !important; height: auto !important; min-height: auto !important; overflow: visible !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+                  aside, header, main, nav { display: none !important; }
+                  #printable-slip-wrapper { position: static !important; display: block !important; padding: 0 !important; margin: 0 !important; overflow: visible !important; background: white !important; }
+                  #official-print-slip { display: block !important; position: relative !important; top: 0 !important; left: 0 !important; width: 100% !important; max-width: 100% !important; box-shadow: none !important; border: 2px solid #0f172a !important; padding: 16px 20px !important; margin: 0 auto !important; page-break-inside: avoid !important; break-inside: avoid !important; background: white !important; max-height: none !important; overflow: visible !important; }
+                  .no-print { display: none !important; }
+                }
+              </style>
+            `,
+              }}
+            />
 
-            {/* HEADER WITH BALANCED & PROPER SIZED LOGOS */}
-            <div className="flex items-center justify-between border-b-2 border-slate-900 pb-3 relative">
-              <div className="w-20 h-20 flex items-center justify-center flex-shrink-0">
-                <img src="/assets/logo tlp.png" alt="TLP Logo" className="w-18 h-18 object-contain" />
-              </div>
-
-              <div className="text-center space-y-0.5 flex-1 px-2">
-                <div className="inline-block px-3 py-0.5 rounded-full bg-red-50 border border-red-200 text-red-600 text-[9px] font-black uppercase tracking-widest">
-                  Official Competitor Accreditation &amp; Payment Receipt
-                </div>
-                <h1 className="text-xl sm:text-2xl font-black text-slate-950 tracking-tight uppercase">
-                  TAEKWONDO LOVERS PAKISTAN
-                </h1>
-                <div className="text-[10px] font-black uppercase tracking-widest text-[#E63946]">
-                  powered by TEAM KABIRIANS
-                </div>
-              </div>
-
-              <div className="w-20 h-20 flex items-center justify-center flex-shrink-0">
-                <img src="/assets/team kabirians.png" alt="Team Kabirians Logo" className="w-18 h-18 object-contain" />
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between text-[10px] font-bold text-slate-500 pt-1 pb-1 border-b border-dashed border-slate-200">
-              <span>
-                REG ID: <strong className="font-mono text-slate-900">#TLP-{String(printablePassReg._id || '').slice(-8).toUpperCase()}</strong>
-              </span>
-              <span>
-                Issue Date: <strong className="text-slate-900">{new Date(printablePassReg.createdAt || Date.now()).toLocaleDateString('en-GB')}</strong>
-              </span>
-              <span>
-                Print Date: <strong className="text-slate-900">{new Date().toLocaleDateString('en-GB')}</strong>
-              </span>
-            </div>
-
-            {(() => {
-              const evInfo = getEventFromReg(printablePassReg);
-              return (
-                <div className="grid grid-cols-2 gap-3 bg-slate-50 p-3 rounded-2xl border border-slate-200 text-xs">
-                  <div className="space-y-1">
-                    <div>
-                      <span className="text-[9px] font-bold uppercase text-slate-400 block">Tournament / Championship:</span>
-                      <span className="font-black text-slate-900 text-xs sm:text-sm">{evInfo.title}</span>
-                    </div>
-                    <div>
-                      <span className="text-[9px] font-bold uppercase text-slate-400 block">Tournament Date:</span>
-                      <span className="font-bold text-slate-800">
-                        {evInfo.eventDate ? new Date(evInfo.eventDate).toLocaleDateString('en-GB') : 'N/A'}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="space-y-1">
-                    <div>
-                      <span className="text-[9px] font-bold uppercase text-slate-400 block">Team / Club Name:</span>
-                      <span className="font-black text-slate-900 text-xs sm:text-sm">
-                        {printablePassReg.teamName || `${userProfile.name}'s Team`}
-                      </span>
-                    </div>
-                    <div className="grid grid-cols-2 gap-1 pt-0.5">
-                      <div>
-                        <span className="text-[9px] font-bold uppercase text-slate-400 block">Head / Coach:</span>
-                        <span className="font-bold text-slate-800 truncate block">
-                          {printablePassReg.coachName || printablePassReg.teamHead?.name || userProfile.name}
-                        </span>
-                      </div>
-                      <div>
-                        <span className="text-[9px] font-bold uppercase text-slate-400 block">Contact Phone:</span>
-                        <span className="font-mono font-bold text-slate-800">
-                          {printablePassReg.coachPhone || printablePassReg.phone || userProfile.phone || 'N/A'}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              );
-            })()}
-
-            <div className="space-y-1.5">
-              <div className="flex justify-between items-center text-xs">
-                <span className="font-black uppercase tracking-wider text-slate-700 text-[11px]">
-                  Registered Competitors ({getAthletes(printablePassReg).length})
+            <div
+              id="official-print-slip"
+              className="bg-white rounded-3xl max-w-3xl w-full max-h-[90vh] overflow-y-auto p-6 sm:p-7 shadow-2xl relative border-2 border-slate-900 text-slate-800 space-y-3.5 print:space-y-2.5 print:max-h-none print:overflow-visible my-auto"
+            >
+              {/* TOP ACTION BAR (HIDDEN IN PRINT) */}
+              <div className="flex justify-between items-center pb-2.5 border-b border-slate-200 no-print sticky top-0 bg-white z-10 py-1">
+                <span className="text-xs font-black uppercase text-slate-400 tracking-wider">
+                  {isOnlineEvent ? 'Official Online Championship Entry Slip' : 'Official Accreditation Pass & Payment Receipt'}
                 </span>
-                <span className="text-[10px] font-bold text-slate-400">Official Verification List</span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handlePrintSlip}
+                    className="px-4 py-2 bg-[#0A1128] hover:bg-slate-900 text-white rounded-xl text-xs font-bold inline-flex items-center gap-1.5 shadow-sm transition hover:scale-105 cursor-pointer"
+                  >
+                    <Printer className="w-4 h-4" />
+                    <span>Print / Save as PDF</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPrintablePassReg(null)}
+                    className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition cursor-pointer"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
               </div>
 
-              <div className="border border-slate-200 rounded-xl overflow-x-auto">
-                <table className="w-full text-left border-collapse text-xs min-w-[500px]">
-                  <thead>
-                    <tr className="bg-slate-100 text-[9px] font-black uppercase text-slate-600 border-b border-slate-200">
-                      <th className="py-1.5 px-2.5">#</th>
-                      <th className="py-1.5 px-2.5">Athlete Name</th>
-                      <th className="py-1.5 px-2.5">Age / Gender</th>
-                      <th className="py-1.5 px-2.5">CNIC / B-Form</th>
-                      <th className="py-1.5 px-2.5">Belt / Division</th>
-                      <th className="py-1.5 px-2.5">Registered Category</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 text-slate-800 text-[11px]">
-                    {getAthletes(printablePassReg).map((athlete: any, idx: number) => {
-                      const resolvedCategory = (() => {
-                        if (athlete.categoryName) return athlete.categoryName;
-                        const rawCats = athlete.categories || athlete.selectedCategories || [];
-                        if (Array.isArray(rawCats) && rawCats.length > 0) {
-                          const sc = rawCats[0];
-                          if (typeof sc === 'object' && sc !== null) return sc.categoryName || sc.name || 'Division';
-                          const match = categoriesList.find((c) => String(c._id || c.id) === String(sc));
-                          return match?.name || 'Category';
-                        }
-                        return 'Standard Category';
-                      })();
+              {/* HEADER WITH BALANCED & HIGH-VISIBILITY LOGOS */}
+              <div className="flex items-center justify-between border-b-2 border-slate-900 pb-3 relative">
+                <div className="w-20 h-20 sm:w-22 sm:h-22 flex items-center justify-center flex-shrink-0">
+                  <img src="/assets/logo tlp.png" alt="Taekwondo Lovers Pakistan Logo" className="w-18 h-18 sm:w-20 sm:h-20 object-contain" />
+                </div>
 
-                      return (
-                        <tr key={idx} className="hover:bg-slate-50/50">
-                          <td className="py-1.5 px-2.5 font-bold text-slate-400">{idx + 1}</td>
-                          <td className="py-1.5 px-2.5 font-black text-slate-900">{athlete.name}</td>
-                          <td className="py-1.5 px-2.5">{athlete.age ? `${athlete.age} Yrs` : '—'} / {athlete.gender || 'Male'}</td>
-                          <td className="py-1.5 px-2.5 font-mono text-[10px]">{athlete.cnic || athlete.cnicOrBForm || 'N/A'}</td>
-                          <td className="py-1.5 px-2.5 font-bold uppercase text-[#1E3A8A]">
-                            {athlete.subCategory || athlete.division || athlete.belt || 'Standard Open'}
-                          </td>
-                          <td className="py-1.5 px-2.5 font-bold text-slate-700">{resolvedCategory}</td>
+                <div className="text-center space-y-0.5 flex-1 px-2">
+                  <div className="inline-block px-3 py-0.5 rounded-full bg-red-50 border border-red-200 text-red-600 text-[9px] font-black uppercase tracking-widest">
+                    {isOnlineEvent
+                      ? 'Official Online Tournament E-Accreditation & Entry Slip'
+                      : 'Official Competitor Accreditation & Payment Receipt'}
+                  </div>
+                  <h1 className="text-xl sm:text-2xl font-black text-slate-950 tracking-tight uppercase">
+                    TAEKWONDO LOVERS PAKISTAN
+                  </h1>
+                  <div className="text-[10px] font-black uppercase tracking-widest text-[#E63946]">
+                    powered by TEAM KABIRIANS
+                  </div>
+                </div>
+
+                <div className="w-20 h-20 sm:w-22 sm:h-22 flex items-center justify-center flex-shrink-0">
+                  <img src="/assets/team kabirians.png" alt="Team Kabirians Logo" className="w-18 h-18 sm:w-20 sm:h-20 object-contain" />
+                </div>
+              </div>
+
+              {/* METADATA STRIP */}
+              <div className="flex flex-wrap items-center justify-between text-[10px] font-bold text-slate-500 pt-1 pb-1 border-b border-dashed border-slate-200">
+                <span>
+                  REG ID: <strong className="font-mono text-slate-900">#TLP-{String(printablePassReg._id || '').slice(-8).toUpperCase()}</strong>
+                </span>
+                <span>
+                  Format: <strong className="uppercase text-[#1E3A8A] font-black">{isOnlineEvent ? 'Online E-Championship (Video Submission)' : 'Physical Tournament'}</strong>
+                </span>
+                <span>
+                  Issue Date: <strong className="text-slate-900">{new Date(printablePassReg.createdAt || Date.now()).toLocaleDateString('en-GB')}</strong>
+                </span>
+                <span>
+                  Print Date: <strong className="text-slate-900">{new Date().toLocaleDateString('en-GB')}</strong>
+                </span>
+              </div>
+
+              {/* EVENT & TEAM INFO */}
+              <div className="grid grid-cols-2 gap-3 bg-slate-50 p-3 rounded-2xl border border-slate-200 text-xs">
+                <div className="space-y-1">
+                  <div>
+                    <span className="text-[9px] font-bold uppercase text-slate-400 block">Tournament / Championship:</span>
+                    <span className="font-black text-slate-900 text-xs sm:text-sm">{evInfo.title}</span>
+                  </div>
+                  <div>
+                    <span className="text-[9px] font-bold uppercase text-slate-400 block">Tournament Date / Submission:</span>
+                    <span className="font-bold text-slate-800">
+                      {evInfo.eventDate ? new Date(evInfo.eventDate).toLocaleDateString('en-GB') : 'N/A'}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <div>
+                    <span className="text-[9px] font-bold uppercase text-slate-400 block">Team / Club Name:</span>
+                    <span className="font-black text-slate-900 text-xs sm:text-sm">
+                      {printablePassReg.teamName || `${userProfile.name}'s Team`}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-1 pt-0.5">
+                    <div>
+                      <span className="text-[9px] font-bold uppercase text-slate-400 block">Head / Coach:</span>
+                      <span className="font-bold text-slate-800 truncate block">
+                        {printablePassReg.coachName || printablePassReg.teamHead?.name || userProfile.name}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-[9px] font-bold uppercase text-slate-400 block">Contact Phone:</span>
+                      <span className="font-mono font-bold text-slate-800">
+                        {printablePassReg.coachPhone || printablePassReg.phone || userProfile.phone || 'N/A'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* COMPETITOR ROSTER: SPECIALIZED FOR ONLINE EVENT OR PHYSICAL EVENT */}
+              {isOnlineEvent ? (
+                <div className="space-y-1.5">
+                  <div className="flex justify-between items-center text-xs">
+                    <span className="font-black uppercase tracking-wider text-slate-800 text-[11px]">
+                      Registered Competitors ({athletes.length} {athletes.length === 1 ? 'Player' : 'Players'})
+                    </span>
+                    <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                      ✓ Official Online Entry Verified
+                    </span>
+                  </div>
+
+                  <div className="border border-slate-300 rounded-xl overflow-hidden bg-white">
+                    <table className="w-full text-left border-collapse text-xs">
+                      <thead>
+                        <tr className="bg-slate-100 text-[9px] font-black uppercase text-slate-700 border-b border-slate-300">
+                          <th className="py-2 px-3 w-10 text-center">#</th>
+                          <th className="py-2 px-3">Player Name</th>
+                          <th className="py-2 px-3">Registered Category</th>
                         </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100 text-slate-800 text-[11px]">
+                        {athletes.map((athlete: any, idx: number) => {
+                          const resolvedCategory = (() => {
+                            if (athlete.categoryName) return athlete.categoryName;
+                            const rawCats = athlete.categories || athlete.selectedCategories || [];
+                            if (Array.isArray(rawCats) && rawCats.length > 0) {
+                              const names = rawCats
+                                .map((sc: any) => {
+                                  if (typeof sc === 'object' && sc !== null) return sc.categoryName || sc.name;
+                                  const match = categoriesList.find((c) => String(c._id || c.id) === String(sc));
+                                  return match?.name || '';
+                                })
+                                .filter(Boolean);
+                              if (names.length > 0) return names.join(', ');
+                            }
+                            return 'Standard Open Category';
+                          })();
 
-            {(() => {
-              const totalDue = Number(
-                printablePassReg.approvedAmount ??
-                printablePassReg.customAmount ??
-                printablePassReg.totalAmountDue ??
-                printablePassReg.totalAmount ??
-                0
-              );
-              const totalPaid = Number(
-                printablePassReg.totalAmountPaid ??
-                printablePassReg.paidAmount ??
-                totalDue
-              );
-              const remainingDue = 0;
+                          const divInfo = athlete.subCategory || athlete.division || athlete.belt;
 
-              return (
+                          return (
+                            <tr key={idx} className={idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/60'}>
+                              <td className="py-2 px-3 font-bold text-slate-400 text-center">{idx + 1}</td>
+                              <td className="py-2 px-3 font-black text-slate-900 text-xs">
+                                {athlete.name}
+                                {athlete.gender ? (
+                                  <span className="ml-2 text-[10px] text-slate-400 font-bold uppercase">
+                                    ({athlete.gender}{athlete.age ? `, ${athlete.age} Yrs` : ''})
+                                  </span>
+                                ) : null}
+                              </td>
+                              <td className="py-2 px-3 font-black text-[#1E3A8A]">
+                                <span>{resolvedCategory}</span>
+                                {divInfo && divInfo.toLowerCase() !== resolvedCategory.toLowerCase() && (
+                                  <span className="text-slate-500 font-bold ml-1.5 text-[10px] uppercase">
+                                    ({divInfo})
+                                  </span>
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-1.5">
+                  <div className="flex justify-between items-center text-xs">
+                    <span className="font-black uppercase tracking-wider text-slate-700 text-[11px]">
+                      Registered Competitors ({athletes.length})
+                    </span>
+                    <span className="text-[10px] font-bold text-slate-400">Official Verification List</span>
+                  </div>
+
+                  <div className="border border-slate-200 rounded-xl overflow-x-auto">
+                    <table className="w-full text-left border-collapse text-xs min-w-[500px]">
+                      <thead>
+                        <tr className="bg-slate-100 text-[9px] font-black uppercase text-slate-600 border-b border-slate-200">
+                          <th className="py-1.5 px-2.5">#</th>
+                          <th className="py-1.5 px-2.5">Athlete Name</th>
+                          <th className="py-1.5 px-2.5">Age / Gender</th>
+                          <th className="py-1.5 px-2.5">CNIC / B-Form</th>
+                          <th className="py-1.5 px-2.5">Belt / Division</th>
+                          <th className="py-1.5 px-2.5">Registered Category</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100 text-slate-800 text-[11px]">
+                        {athletes.map((athlete: any, idx: number) => {
+                          const resolvedCategory = (() => {
+                            if (athlete.categoryName) return athlete.categoryName;
+                            const rawCats = athlete.categories || athlete.selectedCategories || [];
+                            if (Array.isArray(rawCats) && rawCats.length > 0) {
+                              const sc = rawCats[0];
+                              if (typeof sc === 'object' && sc !== null) return sc.categoryName || sc.name || 'Division';
+                              const match = categoriesList.find((c) => String(c._id || c.id) === String(sc));
+                              return match?.name || 'Category';
+                            }
+                            return 'Standard Category';
+                          })();
+
+                          return (
+                            <tr key={idx} className="hover:bg-slate-50/50">
+                              <td className="py-1.5 px-2.5 font-bold text-slate-400">{idx + 1}</td>
+                              <td className="py-1.5 px-2.5 font-black text-slate-900">{athlete.name}</td>
+                              <td className="py-1.5 px-2.5">{athlete.age ? `${athlete.age} Yrs` : '—'} / {athlete.gender || 'Male'}</td>
+                              <td className="py-1.5 px-2.5 font-mono text-[10px]">{athlete.cnic || athlete.cnicOrBForm || 'N/A'}</td>
+                              <td className="py-1.5 px-2.5 font-bold uppercase text-[#1E3A8A]">
+                                {athlete.subCategory || athlete.division || athlete.belt || 'Standard Open'}
+                              </td>
+                              <td className="py-1.5 px-2.5 font-bold text-slate-700">{resolvedCategory}</td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
+              {/* PAYMENT DUES & CLEARED RECEIPT */}
+              {isOnlineEvent ? (
+                <div className="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3 flex items-center justify-between">
+                  <div className="space-y-0.5">
+                    <div className="text-[10px] font-black uppercase text-emerald-800 tracking-wider flex items-center gap-1.5">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
+                      <span>100% Entry Dues Cleared &amp; Approved</span>
+                    </div>
+                    <div className="text-[11px] text-slate-600">
+                      Official payment cleared and verified. Video submissions are active in the portal under Video Submissions.
+                    </div>
+                  </div>
+                  <div className="text-right pl-3">
+                    <span className="text-[9px] font-bold uppercase text-slate-400 block">Total Cleared</span>
+                    <span className="font-mono font-black text-slate-900 text-sm">
+                      PKR {totalPaid.toLocaleString()}
+                    </span>
+                  </div>
+                </div>
+              ) : (
                 <div className="space-y-2">
                   <div className="grid grid-cols-4 gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200 text-xs">
                     <div>
@@ -712,83 +835,132 @@ export default function RegistrationsAndSlipsPage() {
                     </div>
                   )}
                 </div>
-              );
-            })()}
+              )}
 
-            {/* STAMP, OFFICIAL SEALS & SIGNATURES SECTION (PROPER SIZES & PHYSICAL STAMP AREA) */}
-            <div className="pt-3 border-t-2 border-slate-200 grid grid-cols-4 gap-3 items-end">
-              {/* OFFICIAL STAMP IMAGE */}
-              <div className="flex flex-col items-center justify-center text-center relative">
-                <div className="w-24 h-24 flex items-center justify-center relative select-none">
-                  <img
-                    src="/assets/Stamp.png"
-                    alt="Official Stamp"
-                    className="w-22 h-22 object-contain transform -rotate-6 opacity-95 pointer-events-none"
-                    style={{ mixBlendMode: 'multiply' }}
-                  />
+              {/* OFFICIAL STAMP & SIGNATURES */}
+              {isOnlineEvent ? (
+                <div className="pt-3 border-t-2 border-slate-200 grid grid-cols-3 gap-4 items-end">
+                  {/* OFFICIAL STAMP IMAGE */}
+                  <div className="flex flex-col items-center justify-center text-center relative">
+                    <div className="w-22 h-22 flex items-center justify-center relative select-none">
+                      <img
+                        src="/assets/Stamp.png"
+                        alt="Official Stamp"
+                        className="w-20 h-20 object-contain transform -rotate-6 opacity-95 pointer-events-none"
+                        style={{ mixBlendMode: 'multiply' }}
+                      />
+                    </div>
+                    <span className="text-[8px] font-mono text-slate-400 uppercase tracking-widest mt-0.5">
+                      Official Accreditation Seal
+                    </span>
+                  </div>
+
+                  {/* M. ASIF ALI NADIR SIGNATURE */}
+                  <div className="space-y-1.5 text-center">
+                    <div className="h-12 flex items-end justify-center">
+                      <img
+                        src="/assets/asif nadir sign.png"
+                        alt="M. Asif Ali Nadir Signature"
+                        className="h-12 max-w-full object-contain mx-auto pointer-events-none"
+                        style={{ mixBlendMode: 'multiply' }}
+                      />
+                    </div>
+                    <div className="border-t border-dashed border-slate-400 pt-1">
+                      <div className="text-[11px] font-black text-slate-900 leading-tight">M. Asif Ali Nadir</div>
+                      <span className="text-[9px] text-slate-500 font-bold uppercase block">G. Secretary</span>
+                      <span className="text-[8px] text-slate-400 font-semibold block">Taekwondo Lovers Pakistan</span>
+                    </div>
+                  </div>
+
+                  {/* BILAWAL SHAHZAD SIGNATURE */}
+                  <div className="space-y-1.5 text-center">
+                    <div className="h-12 flex items-end justify-center">
+                      <img
+                        src="/assets/Bilawal Sign.jpeg"
+                        alt="Bilawal Shahzad Signature"
+                        className="h-12 max-w-full object-contain mx-auto pointer-events-none"
+                        style={{ mixBlendMode: 'multiply' }}
+                      />
+                    </div>
+                    <div className="border-t border-dashed border-slate-400 pt-1">
+                      <div className="text-[11px] font-black text-slate-900 leading-tight">Bilawal Shahzad</div>
+                      <span className="text-[9px] text-slate-500 font-bold uppercase block">Head of Management Committee</span>
+                      <span className="text-[8px] text-slate-400 font-semibold block">Team Kabirians</span>
+                    </div>
+                  </div>
                 </div>
-                <span className="text-[8px] font-mono text-slate-400 uppercase tracking-widest mt-0.5">
-                  Official Seal
-                </span>
+              ) : (
+                <div className="pt-3 border-t-2 border-slate-200 grid grid-cols-4 gap-3 items-end">
+                  <div className="flex flex-col items-center justify-center text-center relative">
+                    <div className="w-24 h-24 flex items-center justify-center relative select-none">
+                      <img
+                        src="/assets/Stamp.png"
+                        alt="Official Stamp"
+                        className="w-22 h-22 object-contain transform -rotate-6 opacity-95 pointer-events-none"
+                        style={{ mixBlendMode: 'multiply' }}
+                      />
+                    </div>
+                    <span className="text-[8px] font-mono text-slate-400 uppercase tracking-widest mt-0.5">
+                      Official Seal
+                    </span>
+                  </div>
+
+                  <div className="space-y-2 text-center">
+                    <div className="h-12 flex items-end justify-center">
+                      <img
+                        src="/assets/asif nadir sign.png"
+                        alt="M. Asif Ali Nadir Signature"
+                        className="h-12 max-w-full object-contain mx-auto pointer-events-none"
+                        style={{ mixBlendMode: 'multiply' }}
+                      />
+                    </div>
+                    <div className="border-t border-dashed border-slate-400 pt-1">
+                      <div className="text-[11px] font-black text-slate-900 leading-tight">M. Asif Ali Nadir</div>
+                      <span className="text-[9px] text-slate-500 font-bold uppercase block">G. Secretary</span>
+                      <span className="text-[8px] text-slate-400 font-semibold block">Taekwondo Lovers Pakistan</span>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2 text-center">
+                    <div className="h-12 flex items-end justify-center">
+                      <img
+                        src="/assets/Bilawal Sign.jpeg"
+                        alt="Bilawal Shahzad Signature"
+                        className="h-12 max-w-full object-contain mx-auto pointer-events-none"
+                        style={{ mixBlendMode: 'multiply' }}
+                      />
+                    </div>
+                    <div className="border-t border-dashed border-slate-400 pt-1">
+                      <div className="text-[11px] font-black text-slate-900 leading-tight">Bilawal Shahzad</div>
+                      <span className="text-[9px] text-slate-500 font-bold uppercase block">Head of Management Committee</span>
+                      <span className="text-[8px] text-slate-400 font-semibold block">Team Kabirians</span>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2 text-center">
+                    <div className="h-12 flex items-end justify-center pb-1">
+                      <span className="font-mono text-[9px] font-black text-slate-500 bg-slate-100 px-2 py-0.5 rounded border border-slate-200 uppercase">
+                        Physical Stamp Area
+                      </span>
+                    </div>
+                    <div className="border-t border-dashed border-slate-400 pt-1">
+                      <div className="text-[11px] font-black text-slate-900">Desk Officer</div>
+                      <span className="text-[9px] text-slate-400 font-bold uppercase block">
+                        Scrutiny In-Charge
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between text-[8px] font-mono text-slate-400">
+                <span>SYSTEM-VERIFIED-HASH: {String(printablePassReg._id || '').toUpperCase()}-{isOnlineEvent ? 'ONLINE-TLP' : 'KABIRIANS'}-{new Date().getFullYear()}</span>
+                <span>{isOnlineEvent ? 'OFFICIAL ONLINE ENTRY SLIP • VIDEO SUBMISSION ACTIVATED' : 'VALID ONLY WITH OFFICIAL STAMP & SIGNATURES'}</span>
               </div>
-
-              {/* M. ASIF ALI NADIR SIGNATURE */}
-              <div className="space-y-2 text-center">
-                <div className="h-12 flex items-end justify-center">
-                  <img
-                    src="/assets/asif nadir sign.png"
-                    alt="M. Asif Ali Nadir Signature"
-                    className="h-12 max-w-full object-contain mx-auto pointer-events-none"
-                    style={{ mixBlendMode: 'multiply' }}
-                  />
-                </div>
-                <div className="border-t border-dashed border-slate-400 pt-1">
-                  <div className="text-[11px] font-black text-slate-900 leading-tight">M. Asif Ali Nadir</div>
-                  <span className="text-[9px] text-slate-500 font-bold uppercase block">G. Secretary</span>
-                  <span className="text-[8px] text-slate-400 font-semibold block">Taekwondo Lovers Pakistan</span>
-                </div>
-              </div>
-
-              {/* BILAWAL SHAHZAD SIGNATURE */}
-              <div className="space-y-2 text-center">
-                <div className="h-12 flex items-end justify-center">
-                  <img
-                    src="/assets/Bilawal Sign.jpeg"
-                    alt="Bilawal Shahzad Signature"
-                    className="h-12 max-w-full object-contain mx-auto pointer-events-none"
-                    style={{ mixBlendMode: 'multiply' }}
-                  />
-                </div>
-                <div className="border-t border-dashed border-slate-400 pt-1">
-                  <div className="text-[11px] font-black text-slate-900 leading-tight">Bilawal Shahzad</div>
-                  <span className="text-[9px] text-slate-500 font-bold uppercase block">Head of Management Committee</span>
-                  <span className="text-[8px] text-slate-400 font-semibold block">Team Kabirians</span>
-                </div>
-              </div>
-
-              {/* DESK OFFICER / PHYSICAL STAMP AREA */}
-              <div className="space-y-2 text-center">
-                <div className="h-12 flex items-end justify-center pb-1">
-                  <span className="font-mono text-[9px] font-black text-slate-500 bg-slate-100 px-2 py-0.5 rounded border border-slate-200 uppercase">
-                    Physical Stamp Area
-                  </span>
-                </div>
-                <div className="border-t border-dashed border-slate-400 pt-1">
-                  <div className="text-[11px] font-black text-slate-900">Desk Officer</div>
-                  <span className="text-[9px] text-slate-400 font-bold uppercase block">
-                    Scrutiny In-Charge
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between text-[8px] font-mono text-slate-400">
-              <span>SYSTEM-VERIFIED-HASH: {String(printablePassReg._id || '').toUpperCase()}-KABIRIANS-{new Date().getFullYear()}</span>
-              <span>VALID ONLY WITH OFFICIAL STAMP &amp; SIGNATURES</span>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
     </div>
   );
 }

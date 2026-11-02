@@ -9,7 +9,7 @@ import {
   LayoutDashboard, Calendar, Users, FileText, CreditCard,
   Video, Trophy, User as UserIcon, ArrowRight, ArrowLeft,
   LogOut, Upload, CheckCircle2, Clock, AlertTriangle, X,
-  ClipboardPaste, Bell, CheckCheck, Menu, ZoomIn
+  ClipboardPaste, Bell, CheckCheck, Menu, ZoomIn, Printer
 } from 'lucide-react';
 import PortalSidebar from '@/components/PortalSidebar';
 
@@ -977,6 +977,17 @@ export default function PortalPaymentsPage() {
                                     {isApproved ? 'Approved & Enrolled' : 'Under Verification'}
                                   </span>
                                 </div>
+                                {isApproved && (
+                                  <div className="pt-2">
+                                    <Link
+                                      href="/portal/slip"
+                                      className="w-full py-2.5 px-3 bg-[#0A1128] hover:bg-slate-900 text-white rounded-xl text-xs font-bold inline-flex items-center justify-center gap-2 shadow-xs transition hover:scale-[1.01]"
+                                    >
+                                      <Printer className="w-3.5 h-3.5" />
+                                      <span>Download Official Accreditation Slip</span>
+                                    </Link>
+                                  </div>
+                                )}
                               </div>
                             </div>
                           </div>

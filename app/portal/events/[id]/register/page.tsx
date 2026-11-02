@@ -702,7 +702,7 @@ export default function EventRegistrationPage() {
         athletes: formattedAthletes,
         paymentOption: 'full',
         isDraft: true,
-        registrationStatus: 'under_review',
+        registrationStatus: 'draft',
         status: 'draft',
         paymentStatus: 'unpaid',
         currency: isInt ? 'USD' : 'PKR',
@@ -728,7 +728,7 @@ export default function EventRegistrationPage() {
 
       const res = await api.post('/portal/registrations', payload);
       if (res.data?.success || res.status === 200 || res.status === 201) {
-        alert('Registration draft successfully save ho gaya hai! Aap Payments section se kisi bhi waqt slip attach karke payment complete kar saktay hain.');
+        alert('Registration draft save ho gaya hai! Yeh abhi admin ke paas nahi gaya hai. Aap kisi bhi waqt Payments section se slip attach karke payment complete kar saktay hain, jiske baad hi registration final submit hogi.');
         router.push('/portal/payments');
       }
     } catch (err: any) {
