@@ -63,6 +63,7 @@ export default function EventRegistrationPage() {
   const [paymentDate, setPaymentDate] = useState('');
   const [slipFile, setSlipFile] = useState<File | null>(null);
   const [userProfile, setUserProfile] = useState({ name: 'Team Head', role: 'Team Head' });
+  const [draftSuccessModalOpen, setDraftSuccessModalOpen] = useState(false);
 
   // Notifications Popover Dropdown States
   const [showNotifDropdown, setShowNotifDropdown] = useState(false);
@@ -728,13 +729,12 @@ export default function EventRegistrationPage() {
 
       const res = await api.post('/portal/registrations', payload);
       if (res.data?.success || res.status === 200 || res.status === 201) {
-        alert('Registration draft save ho gaya hai! Yeh abhi admin ke paas nahi gaya hai. Aap kisi bhi waqt Payments section se slip attach karke payment complete kar saktay hain, jiske baad hi registration final submit hogi.');
-        router.push('/portal/payments');
+        setDraftSuccessModalOpen(true);
       }
     } catch (err: any) {
       console.error('Draft registration error:', err);
       const msg = err.response?.data?.error || err.response?.data?.message || err.message || 'Failed to save draft.';
-      alert(msg);
+      setStepError(msg);
     } finally {
       setSubmitting(false);
     }
@@ -1552,6 +1552,81 @@ export default function EventRegistrationPage() {
           )}
         </main>
       </div>
+
+      {/* DRAFT SAVED SUCCESS MODAL (SECTION) */}
+      {draftSuccessModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-xs animate-in fade-in duration-200">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl relative border border-slate-200 text-center space-y-5 animate-in zoom-in-95 duration-200">
+            {/* Close Button */}
+            <button
+              type="button"
+              onClick={() => setDraftSuccessModalOpen(false)}
+              aria-label="Close modal"
+              className="absolute top-4 right-4 p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-full transition cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            {/* Icon */}
+            <div className="w-16 h-16 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto border border-emerald-200 shadow-xs">
+              <CheckCircle2 className="w-9 h-9 text-emerald-600" />
+            </div>
+
+            {/* Content */}
+            <div className="space-y-2">
+              <div className="inline-block px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-black uppercase tracking-wider">
+                Draft Saved • Payment Pending
+              </div>
+              <h3 className="text-xl sm:text-2xl font-black text-slate-900 leading-tight">
+                Registration Draft Mahfooz Ho Gaya!
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-sm mx-auto">
+                Yeh registration aap ke portal mein draft ke taur per save ho chuki hai.
+                <strong className="text-slate-900 block mt-1">Yeh abhi Admin ke paas nahi gayi hai.</strong>
+                Final submit karne ke liye aap Payments section se kisi bhi waqt bank receipt / slip attach karke payment complete kar saktay hain.
+              </p>
+            </div>
+
+            {/* Quick summary box */}
+            <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200 text-xs flex justify-between items-center text-left">
+              <div>
+                <span className="text-[10px] font-bold uppercase text-slate-400 block">Total Athletes</span>
+                <strong className="text-slate-900 font-black text-sm">{athletes.length} Players</strong>
+              </div>
+              <div className="text-right">
+                <span className="text-[10px] font-bold uppercase text-slate-400 block">Total Amount Due</span>
+                <strong className="text-[#1E3A8A] font-black text-sm font-mono">
+                  {registrationCurrency === 'USD' ? `$${totalAmountDue} USD` : `PKR ${totalAmountDue.toLocaleString()}`}
+                </strong>
+              </div>
+            </div>
+
+            {/* Action buttons */}
+            <div className="space-y-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => router.push('/portal/payments')}
+                className="w-full py-3.5 px-5 bg-[#0A1128] hover:bg-slate-900 text-white rounded-2xl text-xs sm:text-sm font-black flex items-center justify-center gap-2 shadow-md transition hover:scale-[1.01] cursor-pointer"
+              >
+                <CreditCard className="w-4 h-4" />
+                <span>Go to Payments Section (Pay Now)</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setDraftSuccessModalOpen(false);
+                  router.push('/portal/dashboard');
+                }}
+                className="w-full py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition cursor-pointer"
+              >
+                Go to Portal Dashboard
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

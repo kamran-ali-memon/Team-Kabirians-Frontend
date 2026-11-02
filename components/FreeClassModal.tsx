@@ -61,11 +61,12 @@ export default function FreeClassModal() {
         source: 'Free Trial Class Popup',
       });
 
-      if (!response.data?.success || response.data?.data?.emailSentToAdmin === false) {
-        throw new Error(response.data?.message || 'Your request could not be emailed. Please try again.');
+      if (response.data?.success || response.status === 200 || response.status === 201) {
+        setSubmitted(true);
+        window.setTimeout(handleClose, 4500);
+      } else {
+        throw new Error(response.data?.message || 'Your request could not be processed. Please try again.');
       }
-      setSubmitted(true);
-      window.setTimeout(handleClose, 2200);
     } catch (err: unknown) {
       const responseMessage = axios.isAxiosError<{ message?: string }>(err) ? err.response?.data?.message : undefined;
       const message = responseMessage || (err instanceof Error ? err.message : 'Your request could not be sent. Please try again.');
@@ -103,12 +104,23 @@ export default function FreeClassModal() {
         </button>
 
         {submitted ? (
-          <div className="py-8 text-center space-y-3">
-            <CheckCircle className="w-14 h-14 text-emerald-500 mx-auto animate-bounce" />
-            <h3 className="text-xl font-black text-slate-900">Thank you, {formData.name.trim()}!</h3>
-            <p className="text-xs text-slate-500 max-w-xs mx-auto">
-              Your free trial request has been received. We’ll be in touch soon.
-            </p>
+          <div className="py-8 text-center space-y-4 animate-in fade-in zoom-in-95">
+            <div className="w-16 h-16 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto border border-emerald-200 shadow-xs">
+              <CheckCircle className="w-10 h-10 text-emerald-500 animate-bounce" />
+            </div>
+            <div className="space-y-1.5">
+              <h3 className="text-2xl font-black text-slate-900">Thank you, {formData.name.trim()}!</h3>
+              <p className="text-xs text-slate-600 max-w-xs mx-auto leading-relaxed">
+                Your free trial class request has been successfully received. Our head instructor will contact you shortly to schedule your session.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={handleClose}
+              className="mt-2 px-6 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition shadow-xs cursor-pointer"
+            >
+              Done / Close Window
+            </button>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
