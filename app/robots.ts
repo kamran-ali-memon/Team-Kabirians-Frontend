@@ -1,10 +1,6 @@
 import type { MetadataRoute } from 'next';
 
-const BASE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL || 
-  process.env.SITE_URL || 
-  'https://teamkabirians.com'
-).replace(/\/$/, '');
+const BASE_URL = 'https://www.tkdloverspak.com';
 
 export default function robots(): MetadataRoute.Robots {
   return {
@@ -15,6 +11,7 @@ export default function robots(): MetadataRoute.Robots {
         disallow: [
           '/admin/',
           '/portal/',
+          '/api/',
           '/login',
           '/register',
           '/dashboard',
@@ -22,6 +19,6 @@ export default function robots(): MetadataRoute.Robots {
       },
     ],
     sitemap: `${BASE_URL}/sitemap.xml`,
+    host: BASE_URL,
   };
 }
-

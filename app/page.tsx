@@ -2,15 +2,17 @@ import type { Metadata } from 'next';
 import HomePageClient from '@/components/HomePageClient';
 
 export const metadata: Metadata = {
-  title: 'Team Kabirians Taekwondo',
-  description: 'Team Kabirians Taekwondo, proudly associated with Pakistan Taekwondo Lovers. Explore the team archive, public events, and published results.',
-  icons: {
-    icon: [
-      { url: '/icon.png' },
-      { url: '/assets/team kabirians.png' },
-    ],
-    shortcut: '/assets/team kabirians.png',
-    apple: '/assets/team kabirians.png',
+  title: 'Home | Team Kabirians Taekwondo & Pakistan Taekwondo Lovers',
+  description:
+    'Official portal of Team Kabirians Taekwondo, associated with Pakistan Taekwondo Lovers. Explore upcoming martial arts championships, athlete profiles, and published tournament results in Pakistan.',
+  alternates: {
+    canonical: '/',
+  },
+  openGraph: {
+    title: 'Team Kabirians Taekwondo | Martial Arts & Events Portal',
+    description:
+      'Premier Taekwondo club in Kabirwala, Pakistan. Upcoming martial arts championships, registrations, and official competition results.',
+    url: 'https://www.tkdloverspak.com',
   },
 };
 
