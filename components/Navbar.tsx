@@ -50,7 +50,7 @@ export default function Navbar() {
               alt="Team Kabirians"
               width={56}
               height={56}
-              className="object-contain"
+              className="w-full h-full object-contain p-0.5"
               priority
             />
           </div>
@@ -65,7 +65,7 @@ export default function Navbar() {
         </Link>
         <div className="flex items-center gap-2.5 border-l border-slate-200 pl-2.5 sm:ml-3 sm:pl-4 shrink-0" aria-label="Associated organization">
           <div className="w-11 h-11 sm:w-13 sm:h-13 relative rounded-2xl overflow-hidden bg-white flex items-center justify-center p-1 border border-slate-200 shadow-sm shrink-0">
-            <Image src="/assets/logo tlp.png" alt="Pakistan Taekwondo Lovers logo" width={48} height={48} className="object-contain" priority />
+            <Image src="/assets/logo tlp.png" alt="Pakistan Taekwondo Lovers logo" width={48} height={48} className="w-full h-full object-contain p-0.5" priority />
           </div>
           <span className="hidden max-w-28 text-[9px] leading-tight font-bold uppercase tracking-wide text-slate-500 xl:block">Associated with Pakistan Taekwondo Lovers</span>
         </div>

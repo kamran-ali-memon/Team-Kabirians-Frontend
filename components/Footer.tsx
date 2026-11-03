@@ -18,14 +18,14 @@ export default function Footer() {
         <div>
           <div className="flex items-center gap-4">
             <div className="w-16 h-16 sm:w-18 sm:h-18 rounded-2xl bg-white p-1.5 flex items-center justify-center shadow-md shrink-0">
-              <Image src="/assets/team kabirians.png" alt="Team Kabirians logo" width={64} height={64} className="object-contain" />
+              <Image src="/assets/team kabirians.png" alt="Team Kabirians logo" width={64} height={64} className="w-full h-full object-contain p-0.5" />
             </div>
             <div>
               <p className="font-black tracking-wide text-base">TEAM KABIRIANS TAEKWONDO</p>
               <p className="mt-1 text-xs text-white/70">Proudly associated with Pakistan Taekwondo Lovers</p>
             </div>
             <div className="ml-auto w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-white p-1.5 flex items-center justify-center shadow-md shrink-0">
-              <Image src="/assets/logo tlp.png" alt="Pakistan Taekwondo Lovers logo" width={56} height={56} className="object-contain" />
+              <Image src="/assets/logo tlp.png" alt="Pakistan Taekwondo Lovers logo" width={56} height={56} className="w-full h-full object-contain p-0.5" />
             </div>
           </div>
           <p className="mt-5 max-w-md text-sm leading-6 text-white/60">Explore the team archive, public events and published competition results.</p>

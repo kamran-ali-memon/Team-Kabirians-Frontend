@@ -67,7 +67,7 @@ export default function HomePage() {
             <div className="mt-10 flex flex-wrap items-center gap-4 sm:gap-6">
               <div className="flex items-center gap-3.5 rounded-2xl border border-white/25 bg-white/10 p-2.5 sm:p-3 backdrop-blur-md shadow-lg">
                 <div className="h-16 w-16 sm:h-20 sm:w-20 rounded-xl bg-white p-1.5 flex items-center justify-center shadow-md shrink-0">
-                  <Image src="/assets/team kabirians.png" alt="Team Kabirians logo" width={80} height={80} className="object-contain" priority />
+                  <Image src="/assets/team kabirians.png" alt="Team Kabirians logo" width={80} height={80} className="w-full h-full object-contain p-0.5" priority />
                 </div>
                 <div className="pr-2">
                   <p className="text-[10px] font-black uppercase tracking-wider text-red-400 leading-none">Club</p>
@@ -76,7 +76,7 @@ export default function HomePage() {
               </div>
               <div className="flex items-center gap-3.5 rounded-2xl border border-white/25 bg-white/10 p-2.5 sm:p-3 backdrop-blur-md shadow-lg">
                 <div className="h-16 w-16 sm:h-20 sm:w-20 rounded-xl bg-white p-1.5 flex items-center justify-center shadow-md shrink-0">
-                  <Image src="/assets/logo tlp.png" alt="Pakistan Taekwondo Lovers logo" width={80} height={80} className="object-contain" priority />
+                  <Image src="/assets/logo tlp.png" alt="Pakistan Taekwondo Lovers logo" width={80} height={80} className="w-full h-full object-contain p-0.5" priority />
                 </div>
                 <div className="pr-2">
                   <p className="text-[10px] font-black uppercase tracking-wider text-red-400 leading-none">Affiliation</p>
