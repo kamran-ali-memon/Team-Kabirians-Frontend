@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import './globals.css'; // <-- Yeh line lazmi honi chahiye
+import './globals.css';
 
 export const metadata: Metadata = {
   title: 'Kabirians Event Portal',
@@ -11,6 +11,9 @@ export const metadata: Metadata = {
     ],
     shortcut: '/assets/team kabirians.png',
     apple: '/assets/team kabirians.png',
+  },
+  verification: {
+    google: 'lcdZDo6-feaPzoeTMAvIgBHXDKlqCnhey2jARX_vLFQ',
   },
 };
 
