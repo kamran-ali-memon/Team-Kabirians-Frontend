@@ -3,13 +3,13 @@ import type { MetadataRoute } from 'next';
 const BASE_URL = (
   process.env.NEXT_PUBLIC_SITE_URL || 
   process.env.SITE_URL || 
-  'https://teamkabirians.com'
+  'https://www.tkdloverspak.com'
 ).replace(/\/$/, '');
 
 const API_URL = (
   process.env.NEXT_PUBLIC_API_URL || 
-  'https://team-kabirians-backend-1.onrender.com/api/v1'
-).trim();
+  'https://www.tkdloverspak.com/api/v1'
+).replace(/\/$/, '');
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const currentDate = new Date().toISOString();
@@ -95,4 +95,3 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   return [...staticRoutes, ...dynamicRoutes];
 }
-
