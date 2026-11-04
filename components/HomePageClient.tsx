@@ -117,6 +117,78 @@ export default function HomePage() {
           {loading ? <p className="mt-6 text-sm text-black/55">Loading results…</p> : failed ? <p className="mt-6 rounded-xl bg-white p-5 text-sm text-black/60">Results are temporarily unavailable. Please try again shortly.</p> : resultPreview.length ? <ul className="mt-5 divide-y divide-black/10 rounded-2xl border border-black/10 bg-white px-5">{resultPreview.map((item, i) => <li key={item._id || `${item.playerName}-${i}`} className="flex gap-4 py-4"><Medal className="mt-1 h-5 w-5 shrink-0 text-[#d51e2b]" /><div><h3 className="font-bold">{item.playerName || 'Published result'}</h3><p className="mt-1 text-xs text-black/55">{[item.position, item.categoryName, item.eventId?.title].filter(Boolean).join(' · ')}</p></div></li>)}</ul> : <p className="mt-6 rounded-xl bg-white p-5 text-sm text-black/60">No published results are available yet.</p>}
         </div>
       </section>
+
+      {/* Official Academy & Identity Section at the bottom of the home page */}
+      <section className="border-t border-black/10 bg-white py-14 lg:py-20">
+        <div className="mx-auto max-w-7xl px-5 sm:px-8">
+          <div className="relative overflow-hidden rounded-3xl border border-black/10 bg-gradient-to-br from-neutral-50 via-white to-red-50/40 p-8 sm:p-12 lg:p-14 shadow-xs">
+            <div className="pointer-events-none absolute -right-20 -bottom-20 h-72 w-72 rounded-full bg-red-500/5 blur-3xl" />
+            <div className="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-10">
+              <div className="space-y-5 max-w-2xl">
+                <span className="inline-flex items-center gap-2 rounded-full border border-red-200 bg-red-50 px-4 py-1.5 text-xs font-black uppercase tracking-wider text-[#d51e2b]">
+                  Official Academy Identity
+                </span>
+                <div className="pt-1">
+                  <Image
+                    src="/assets/team-kabirians-logo.png"
+                    alt="Team Kabirians Taekwondo"
+                    width={380}
+                    height={88}
+                    className="h-14 sm:h-20 w-auto object-contain"
+                  />
+                </div>
+                <p className="text-sm sm:text-base leading-7 text-slate-600 font-medium">
+                  Founded in Kabirwala in 1995 by Master Muhammad Asif Ali Nadir. Dedicated to Olympic martial arts discipline, youth development, and championship excellence under the national guidance of Pakistan Taekwondo Lovers.
+                </p>
+                <div className="flex flex-wrap gap-3 pt-2">
+                  <Link
+                    href="/about"
+                    className="inline-flex items-center gap-2 rounded-full bg-[#d51e2b] px-6 py-3.5 text-sm font-bold text-white transition hover:bg-red-700 shadow-sm"
+                  >
+                    Our History & Story <ArrowRight className="h-4 w-4" />
+                  </Link>
+                  <Link
+                    href="/team"
+                    className="inline-flex items-center gap-2 rounded-full border border-black/15 bg-white px-6 py-3.5 text-sm font-bold text-slate-800 transition hover:border-black/40"
+                  >
+                    Meet the Team
+                  </Link>
+                </div>
+              </div>
+
+              <div className="flex flex-col sm:flex-row lg:flex-col gap-4 shrink-0">
+                <div className="flex items-center gap-4 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
+                  <div className="h-16 w-16 rounded-xl bg-slate-50 p-1 flex items-center justify-center shrink-0 border border-slate-100">
+                    <Image
+                      src="/assets/logo tlp.png"
+                      alt="Pakistan Taekwondo Lovers logo"
+                      width={64}
+                      height={64}
+                      className="w-full h-full object-contain"
+                    />
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-black uppercase tracking-wider text-[#d51e2b]">Affiliated Body</p>
+                    <p className="text-base font-black text-slate-900 leading-tight">Pakistan Taekwondo Lovers</p>
+                    <p className="text-xs text-slate-500 mt-0.5">National Martial Arts Network</p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-4 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
+                  <div className="h-16 w-16 rounded-xl bg-red-50/50 p-2 flex items-center justify-center shrink-0 border border-red-100/50">
+                    <Shield className="h-8 w-8 text-[#d51e2b]" />
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-black uppercase tracking-wider text-[#d51e2b]">Olympic Standard</p>
+                    <p className="text-base font-black text-slate-900 leading-tight">Kukkiwon Syllabus</p>
+                    <p className="text-xs text-slate-500 mt-0.5">Recognized Belt Certifications</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
     </PublicFrame>
   );
 }

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import axios from 'axios';
 import api from '@/lib/api';
 import {
   Mail, Phone, Lock, Eye, EyeOff, Calendar, Trophy,
@@ -33,27 +34,46 @@ export default function LoginPage() {
         password,
       });
 
-      if (res.data?.success) {
-        const token = res.data.token || res.data.data?.token;
-        const user = res.data.user || res.data.data?.user;
+      const token = res.data?.token || res.data?.data?.token;
+      const rawUser = res.data?.user || res.data?.data?.user;
+      const isSuccess = res.data?.success !== false && Boolean(token);
 
-        if (token) {
-          localStorage.setItem('token', token);
-          document.cookie = `token=${token}; path=/; max-age=604800`;
-        }
+      if (isSuccess && token) {
+        const user = {
+          ...(rawUser || {}),
+          role: rawUser?.role || 'team_head',
+        };
 
-        if (user) {
-          localStorage.setItem('user', JSON.stringify(user));
-          document.cookie = `role=${user.role || 'team_head'}; path=/; max-age=604800`;
-        }
+        localStorage.setItem('token', token);
+        localStorage.setItem('role', user.role);
+        localStorage.setItem('user', JSON.stringify(user));
+
+        document.cookie = `token=${token}; path=/; max-age=604800; SameSite=Lax`;
+        document.cookie = `role=${user.role}; path=/; max-age=604800; SameSite=Lax`;
+        document.cookie = `user=${encodeURIComponent(JSON.stringify(user))}; path=/; max-age=604800; SameSite=Lax`;
 
         // Redirects straight to the Team Head Portal Dashboard
         router.push('/portal/dashboard');
+      } else {
+        setErrorMessage(
+          res.data?.message || 'Invalid email/phone or password. Please try again.'
+        );
       }
-    } catch (err: any) {
-      setErrorMessage(
-        err.response?.data?.message || 'Invalid email/phone or password. Please try again.'
-      );
+    } catch (err: unknown) {
+      if (axios.isAxiosError<{ message?: string }>(err)) {
+        setErrorMessage(
+          err.response?.data?.message ||
+          (err.code === 'ECONNABORTED'
+            ? 'Server connection timed out. Please try again in a few moments.'
+            : !err.response
+            ? 'Unable to connect to server. Please check your internet connection and try again.'
+            : 'Invalid email/phone or password. Please try again.')
+        );
+      } else if (err instanceof Error) {
+        setErrorMessage(err.message);
+      } else {
+        setErrorMessage('Invalid email/phone or password. Please try again.');
+      }
     } finally {
       setLoading(false);
     }
@@ -186,6 +206,7 @@ export default function LoginPage() {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
                   className="absolute right-3.5 top-3.5 text-slate-400 hover:text-slate-600 transition cursor-pointer"
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}

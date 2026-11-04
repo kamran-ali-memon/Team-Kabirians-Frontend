@@ -43,25 +43,15 @@ export default function Navbar() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 h-20 flex items-center justify-between">
         
         {/* Brand Logo */}
-        <Link href="/" className="flex items-center gap-3 group shrink-0">
-          <div className="w-13 h-13 sm:w-15 sm:h-15 relative rounded-2xl overflow-hidden bg-white flex items-center justify-center p-1 border border-slate-200 shadow-sm shrink-0">
-            <Image
-              src="/assets/team kabirians.png"
-              alt="Team Kabirians"
-              width={56}
-              height={56}
-              className="w-full h-full object-contain p-0.5"
-              priority
-            />
-          </div>
-          <div>
-            <div className="text-slate-900 font-black text-sm sm:text-base tracking-tight leading-none group-hover:text-[#1E3A8A] transition-colors">
-              TEAM KABIRIANS
-            </div>
-            <div className="text-[10px] uppercase font-bold tracking-widest text-[#DC2626] mt-1 leading-none">
-              TAEKWONDO
-            </div>
-          </div>
+        <Link href="/" className="flex items-center gap-3 group shrink-0" aria-label="Team Kabirians Taekwondo Home">
+          <Image
+            src="/assets/team-kabirians-logo.png"
+            alt="Team Kabirians Taekwondo"
+            width={240}
+            height={55}
+            className="h-10 sm:h-12 w-auto max-w-[170px] sm:max-w-none object-contain transition-transform duration-200 group-hover:scale-[1.02]"
+            priority
+          />
         </Link>
         <div className="flex items-center gap-2.5 border-l border-slate-200 pl-2.5 sm:ml-3 sm:pl-4 shrink-0" aria-label="Associated organization">
           <div className="w-11 h-11 sm:w-13 sm:h-13 relative rounded-2xl overflow-hidden bg-white flex items-center justify-center p-1 border border-slate-200 shadow-sm shrink-0">
