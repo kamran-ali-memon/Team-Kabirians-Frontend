@@ -228,7 +228,7 @@ export default function TeamPage() {
             <span className="text-xs font-semibold text-black/55 mt-0.5">Founded in Kabirwala</span>
           </div>
           <div className="flex flex-col items-center justify-center rounded-xl bg-white/80 p-4 shadow-2xs">
-            <span className="text-2xl font-black text-[#d51e2b]">500+</span>
+            <span className="text-2xl font-black text-[#d51e2b]">1000+</span>
             <span className="text-xs font-semibold text-black/55 mt-0.5">Athletes Mentored</span>
           </div>
           <div className="flex flex-col items-center justify-center rounded-xl bg-white/80 p-4 shadow-2xs">

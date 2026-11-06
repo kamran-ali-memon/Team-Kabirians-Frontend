@@ -55,7 +55,7 @@ const collection = [
   { title: 'Team Kabirian Motivation & Mindset Training System', category: 'Training & Belt Tests', src: '/assets/Team Kabirian Motivation System/WhatsApp Image 2026-10-25 at 2.14.07 PM.jpeg' },
 
   // Community & History
-  { title: 'Team Kabirians Since 1992 - Foundation Archive', category: 'Community & History', src: '/assets/Team Kabirians Since 1992/WhatsApp Image 2026-10-25 at 2.30.41 PM.jpeg' },
+  { title: 'Team Kabirians Since 1995 - Foundation Archive', category: 'Community & History', src: '/assets/Team Kabirians Since 1992/WhatsApp Image 2026-10-25 at 2.30.41 PM.jpeg' },
   { title: 'Pioneer Black Belts & Masters Gathering', category: 'Community & History', src: '/assets/Team Kabirians Since 1992/WhatsApp Image 2026-10-25 at 2.30.43 PM.jpeg' },
   { title: 'Green Pakistan Environmental Tree Planting Drive', category: 'Community & History', src: '/assets/Tree Planting/WhatsApp Image 2026-10-25 at 2.30.09 PM.jpeg' },
   { title: 'Youth Athletes Tree Planting & Community Service', category: 'Community & History', src: '/assets/Tree Planting/WhatsApp Image 2026-10-25 at 2.30.12 PM.jpeg' },
