@@ -62,7 +62,7 @@ const teamMembers: TeamMember[] = [
     highlight: 'Taekwondo Coach · National Competitor · Athlete Mentor',
   },
   {
-    name: 'Muhammad Meesam Mirali',
+    name: 'Messam Temaar Mirali',
     image: '/assets/Team/Meesam mirali.jpeg',
     role: 'Trainer',
     category: 'Trainers & Staff',
@@ -107,7 +107,7 @@ const teamMembers: TeamMember[] = [
     highlight: 'Dallas Open Gold Medalist · AAU USA Silver',
   },
   {
-    name: 'Muhammad Irfan Noor Hiral',
+    name: 'Irfan Noor',
     image: '/assets/Team/Muhammad irfan noor hiral.jpeg',
     role: 'Team Staff & Operations',
     category: 'Trainers & Staff',

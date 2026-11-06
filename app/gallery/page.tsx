@@ -7,6 +7,16 @@ import PublicFrame from '@/components/PublicFrame';
 import PublicPageHero from '@/components/PublicPageHero';
 
 const collection = [
+  // 1st, 2nd & 3rd Online International Events (Displayed first at the very beginning)
+  { title: '1st Online International Taekwondo Lovers Championship - Official Medal Ceremony', category: 'International Online Events', src: '/assets/1st Online International Taekwondo Lovers Medals Ceremony/WhatsApp Image 2026-10-25 at 2.27.01 PM.jpeg' },
+  { title: '2nd Online International Championship - Master Presentation & Honors', category: 'International Online Events', src: '/assets/2nd Online International Taekwondo Lovers Championship Medal Ceremony/WhatsApp Image 2026-10-25 at 2.21.50 PM.jpeg' },
+  { title: '2nd Online International Championship - Global Podium Athletes', category: 'International Online Events', src: '/assets/2nd Online International Taekwondo Lovers Championship Medal Ceremony/WhatsApp Image 2026-10-25 at 2.21.55 PM.jpeg' },
+  { title: '2nd Online International Championship - Tournament Delegation Assembly', category: 'International Online Events', src: '/assets/2nd Online International Taekwondo Lovers Championship Medal Ceremony/WhatsApp Image 2026-10-25 at 2.21.51 PM.jpeg' },
+  { title: '2nd Online International Championship - Medalist Reception & Trophies', category: 'International Online Events', src: '/assets/2nd Online International Taekwondo Lovers Championship Medal Ceremony/WhatsApp Image 2026-10-25 at 2.21.53 PM.jpeg' },
+  { title: '2nd Online International Championship - International Competitors Showcase', category: 'International Online Events', src: '/assets/2nd Online International Taekwondo Lovers Championship Medal Ceremony/WhatsApp Image 2026-10-25 at 2.21.56 PM.jpeg' },
+  { title: '2nd Online International Championship - Championship Stage Arena', category: 'International Online Events', src: '/assets/2nd Online International Taekwondo Lovers Championship Medal Ceremony/aa.jpeg' },
+  { title: '3rd Online International Taekwondo Lovers Medal Ceremony', category: 'International Online Events', src: '/assets/3rd Online International Taekwondo Lovers Championship Medal ceremony/WhatsApp Image 2026-10-25 at 2.19.09 PM.jpeg' },
+
   // Competitions
   { title: 'Unity Cup Taekwondo Lovers 2026 - Main Arena Action', category: 'Competitions', src: '/assets/Unity Cup Taekwondo Lovers 2026/a.jpeg' },
   { title: 'Unity Cup 2026 - Sparring Bout Preparation', category: 'Competitions', src: '/assets/Unity Cup Taekwondo Lovers 2026/WhatsApp Image 2026-10-25 at 2.28.05 PM.jpeg' },
@@ -33,10 +43,6 @@ const collection = [
   { title: 'USA Championship Medalists Honor Ceremony', category: 'Ceremonies & Awards', src: '/assets/Welcome Ceremony after winning Three Golds Medal from United States Of America/WhatsApp Image 2026-10-25 at 2.24.19 PM.jpeg' },
   { title: 'Welcome Ceremony - 8th Heroes Cup Thailand & MBW Cup Malaysia', category: 'Ceremonies & Awards', src: '/assets/Welcome Ceremony of Our champs after Getting achievement in 8th heroes cup Thailand and Mbw cup Malaysia/WhatsApp Image 2026-10-25 at 2.20.04 PM.jpeg' },
   { title: 'Thailand & Malaysia International Medalists Banquet', category: 'Ceremonies & Awards', src: '/assets/Welcome Ceremony of Our champs after Getting achievement in 8th heroes cup Thailand and Mbw cup Malaysia/WhatsApp Image 2026-10-25 at 2.20.07 PM.jpeg' },
-  { title: '1st Online International Taekwondo Lovers Medal Ceremony', category: 'Ceremonies & Awards', src: '/assets/1st Online International Taekwondo Lovers Medals Ceremony/WhatsApp Image 2026-10-25 at 2.27.01 PM.jpeg' },
-  { title: '2nd Online International Medal Ceremony - Master Presentation', category: 'Ceremonies & Awards', src: '/assets/2nd Online International Taekwondo Lovers Championship Medal Ceremony/WhatsApp Image 2026-10-25 at 2.21.50 PM.jpeg' },
-  { title: '2nd Online International Medal Ceremony - Podium Athletes', category: 'Ceremonies & Awards', src: '/assets/2nd Online International Taekwondo Lovers Championship Medal Ceremony/WhatsApp Image 2026-10-25 at 2.21.55 PM.jpeg' },
-  { title: '3rd Online International Taekwondo Lovers Medal Ceremony', category: 'Ceremonies & Awards', src: '/assets/3rd Online International Taekwondo Lovers Championship Medal ceremony/WhatsApp Image 2026-10-25 at 2.19.09 PM.jpeg' },
 
   // Training & Belt Tests
   { title: 'Team Kabirians Official Belt Promotion Test', category: 'Training & Belt Tests', src: '/assets/Team Kabirians Belt Tests/WhatsApp Image 2026-10-25 at 2.15.23 PM (1).jpeg' },
@@ -54,7 +60,7 @@ const collection = [
   { title: 'Green Pakistan Environmental Tree Planting Drive', category: 'Community & History', src: '/assets/Tree Planting/WhatsApp Image 2026-10-25 at 2.30.09 PM.jpeg' },
   { title: 'Youth Athletes Tree Planting & Community Service', category: 'Community & History', src: '/assets/Tree Planting/WhatsApp Image 2026-10-25 at 2.30.12 PM.jpeg' },
   { title: 'Pakistan Independence Day Celebration with Dojang Athletes', category: 'Community & History', src: '/assets/Independence Days/WhatsApp Image 2026-10-25 at 2.44.01 PM.jpeg' },
-  { title: 'Team Kabirians Family Eid Milan & Social Gala', category: 'Community & History', src: '/assets/Birthday Parties, Eid Milan’s & Other Activities/WhatsApp Image 2026-10-25 at 2.29.07 PM.jpeg' },
+  { title: 'Team Kabirians Family Eid Milan & Social Gala', category: 'Community & History', src: '/assets/Birthday Parties and Eid Milans/WhatsApp Image 2026-10-25 at 2.29.07 PM.jpeg' },
 ];
 
 export default function PortfolioPage() {
