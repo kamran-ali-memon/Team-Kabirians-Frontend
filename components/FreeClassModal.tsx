@@ -41,6 +41,7 @@ export default function FreeClassModal() {
   const handleClose = () => {
     setIsOpen(false);
     window.sessionStorage.setItem('freeClassDismissed', 'true');
+    window.dispatchEvent(new CustomEvent('showChampionshipBanner'));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {

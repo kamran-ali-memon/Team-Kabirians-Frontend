@@ -1,6 +1,7 @@
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import FreeClassModal from '@/components/FreeClassModal';
+import ChampionshipFlashModal from '@/components/ChampionshipFlashModal';
 import FloatingWhatsApp from '@/components/FloatingWhatsApp';
 
 export default function PublicFrame({ children }: { children: React.ReactNode }) {
@@ -8,6 +9,7 @@ export default function PublicFrame({ children }: { children: React.ReactNode })
     <div className="min-h-screen flex flex-col bg-[#f7f6f3] text-[#171717]">
       <Navbar />
       <FreeClassModal />
+      <ChampionshipFlashModal />
       <main className="flex-1">{children}</main>
       <Footer />
       <FloatingWhatsApp />
