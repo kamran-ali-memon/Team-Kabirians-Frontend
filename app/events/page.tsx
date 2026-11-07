@@ -151,7 +151,6 @@ export default function EventsPage() {
                 </div>
                 <dl className="mb-5 grid gap-3 rounded-2xl border border-slate-100 bg-slate-50 px-4 py-4 text-sm">
                   {details.map(([label, value], index) => <div key={label} className="flex items-start justify-between gap-3"><dt className={index === 2 ? 'text-red-600' : 'text-slate-500'}>{label}:</dt><dd className={`text-right font-extrabold ${index === 2 ? 'text-red-600' : 'text-slate-900'}`}>{value}</dd></div>)}
-                  {event.registrationDeadline && <div className="flex items-start justify-between gap-3"><dt className="text-slate-500">Registration closes:</dt><dd className="text-right font-bold text-slate-900">{formatDate(event.registrationDeadline)}</dd></div>}
                 </dl>
                 {event.ruleBookText?.trim() && <p className="mb-4 whitespace-pre-line text-sm leading-6 text-slate-600">{event.ruleBookText}</p>}
                 {event.ruleBookPdfUrl && <a href={event.ruleBookPdfUrl} target="_blank" rel="noopener noreferrer" className="mb-4 inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-200 px-4 py-2 text-sm font-bold text-slate-700 transition hover:border-red-300 hover:text-red-700">View event rules (PDF)</a>}
