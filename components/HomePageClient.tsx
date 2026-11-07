@@ -101,9 +101,9 @@ export default function HomePage() {
           <div className="flex flex-wrap items-end justify-between gap-4"><div><p className="text-xs font-bold uppercase tracking-[.2em] text-[#d51e2b]">From the archive</p><h2 className="mt-2 text-3xl font-black sm:text-4xl">Moments on the mat</h2></div><Link href="/portfolio" className="inline-flex items-center gap-2 text-sm font-bold hover:text-[#d51e2b]">View portfolio <ArrowRight className="h-4 w-4" /></Link></div>
           <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {[
-              ['Team Kabirians Belt Tests', '/assets/Team Kabirians Belt Tests/WhatsApp Image 2026-10-25 at 2.15.23 PM (1).jpeg'],
-              ['Team Kabirians Since 1992 archive', '/assets/Team Kabirians Since 1992/WhatsApp Image 2026-10-25 at 2.30.41 PM.jpeg'],
+              ['Online International Championship', '/assets/3rd Online International Taekwondo Lovers Championship Medal ceremony/WhatsApp Image 2026-10-25 at 2.19.06 PM.jpeg'],
               ['Unity Cup Taekwondo Lovers 2026', '/assets/Unity Cup Taekwondo Lovers 2026/a.jpeg'],
+              ['8th Heroes Cup Thailand', '/assets/8th Heroes Cup Thailand/a.jpeg'],
             ].map(([title, src]) => <Link href="/portfolio" key={title} className="group relative aspect-[4/3] overflow-hidden rounded-2xl bg-neutral-200"><Image src={src} alt={title} fill sizes="(max-width: 768px) 100vw, 33vw" className="object-cover transition duration-500 group-hover:scale-105" /><span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-5 pt-16 text-sm font-bold text-white">{title}</span></Link>)}
           </div>
         </div>
