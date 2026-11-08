@@ -4,12 +4,13 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
 import api from '@/lib/api';
-import { uploadDirectToCloudinary } from '@/lib/upload';
+import YouTubePlayer from '@/components/YouTubePlayer';
 import {
   LayoutDashboard, Calendar, Users, FileText, CreditCard,
   Video, Trophy, User as UserIcon, LogOut, Bell, Search,
   ArrowRight, ArrowLeft, Upload, CheckCircle2, Clock,
-  AlertTriangle, X, Play, Film, Check, Lock, ShieldAlert, Menu
+  AlertTriangle, X, Play, Film, Check, Lock, ShieldAlert, Menu,
+  ExternalLink
 } from 'lucide-react';
 import PortalSidebar from '@/components/PortalSidebar';
 
@@ -53,6 +54,12 @@ export default function PortalVideosPage() {
   const [uploadProgress, setUploadProgress] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [notice, setNotice] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+  const [previewVideo, setPreviewVideo] = useState<{
+    url: string;
+    youtubeId?: string;
+    athleteName: string;
+    category?: string;
+  } | null>(null);
 
   const showNotice = (message: string, type: 'success' | 'error' = 'success') => {
     setNotice({ message, type });
@@ -264,6 +271,7 @@ export default function PortalVideosPage() {
     if (!activeUploadTarget) return;
 
     let finalVideoUrl = videoLinkInput.trim();
+    let finalYoutubeId = '';
 
     if (!finalVideoUrl && !videoFileInput) {
       showNotice('Kripya video file upload karein ya video ka link paste karein.', 'error');
@@ -272,47 +280,53 @@ export default function PortalVideosPage() {
 
     try {
       setSubmitting(true);
-
-      if (videoFileInput) {
-        setUploadProgress(15);
-        const uploadRes: any = await uploadDirectToCloudinary({
-          file: videoFileInput,
-          uploadType: 'Video',
-          eventId: selectedEventId || 'online',
-          onProgress: (p: number) => setUploadProgress(p),
-        });
-        finalVideoUrl = uploadRes?.secure_url || uploadRes?.url || '';
-        if (!finalVideoUrl) throw new Error('Video upload link Cloudinary se hasil nahi ho saka.');
-      }
-
       const { regId, athleteIndex, athlete } = activeUploadTarget;
 
-      const payload = {
-        athleteId: athlete._id || athlete.id,
-        athleteIndex,
-        athleteName: athlete.name,
-        videoUrl: finalVideoUrl,
-        submissionVideoUrl: finalVideoUrl,
-        videoSubmissionUrl: finalVideoUrl,
-        videoStatus: 'submitted',
-      };
+      if (videoFileInput) {
+        setUploadProgress(10);
+        const formData = new FormData();
+        formData.append('video', videoFileInput);
+        formData.append('athleteId', String(athlete._id || athlete.id || ''));
+        formData.append('athleteIndex', String(athleteIndex));
+        formData.append('athleteName', athlete.name || '');
+        formData.append(
+          'categoryName',
+          athlete.categoryName || athlete.subCategory || athlete.belt || 'Tournament Routine'
+        );
 
-      // Resilient waterfall API execution to ensure DB write
-      let savedToBackend = false;
-      const possibleEndpoints = [
-        `/portal/registrations/${regId}/video`,
-        `/registrations/${regId}/video`,
-        `/portal/portal/registrations/${regId}/video`,
-      ];
+        const uploadRes = await api.post(`/portal/registrations/${regId}/athlete-video`, formData, {
+          headers: {
+            'Content-Type': 'multipart/form-data',
+          },
+          onUploadProgress: (progressEvent) => {
+            if (progressEvent.total) {
+              const percent = Math.round((progressEvent.loaded * 100) / progressEvent.total);
+              setUploadProgress(Math.min(95, Math.max(10, percent)));
+            }
+          },
+        });
 
-      for (const endpoint of possibleEndpoints) {
-        try {
-          await api.put(endpoint, payload);
-          savedToBackend = true;
-          break;
-        } catch (e) {
-          // Continue to next endpoint in waterfall
+        const resData = uploadRes.data?.data || uploadRes.data || {};
+        finalVideoUrl = resData.videoUrl || uploadRes.data?.videoUrl || '';
+        finalYoutubeId = resData.youtubeId || uploadRes.data?.youtubeId || '';
+        setUploadProgress(100);
+
+        if (!finalVideoUrl) {
+          throw new Error('YouTube video upload complete nahi ho saka.');
         }
+      } else {
+        // Option 2: Direct link or YouTube video URL
+        const payload = {
+          athleteId: athlete._id || athlete.id,
+          athleteIndex,
+          athleteName: athlete.name,
+          videoUrl: finalVideoUrl,
+        };
+
+        const res = await api.put(`/portal/registrations/${regId}/video`, payload);
+        const resData = res.data?.data || res.data || {};
+        finalVideoUrl = res.data?.videoUrl || finalVideoUrl;
+        finalYoutubeId = res.data?.youtubeId || '';
       }
 
       // Sync with localStorage
@@ -334,20 +348,25 @@ export default function PortalVideosPage() {
               videoUrl: finalVideoUrl,
               submissionVideoUrl: finalVideoUrl,
               youtubeUrl: finalVideoUrl,
+              youtubeId: finalYoutubeId,
               videoStatus: 'submitted',
+              submissionDate: new Date().toISOString(),
             };
           }
           return { ...r, athletes: updatedAthletes, videoSubmissionUrl: finalVideoUrl };
         })
       );
 
-      showNotice(`${athlete.name} ki performance video kamyabi se submit ho gayi!`, 'success');
+      showNotice(`${athlete.name} ki performance video kamyabi se YouTube (Unlisted) par submit ho gayi!`, 'success');
       setActiveUploadTarget(null);
       setVideoFileInput(null);
       setVideoLinkInput('');
     } catch (err: any) {
       console.error('Video submit error:', err);
-      showNotice(err.response?.data?.message || err.message || 'Video submit karne mein masla hua.', 'error');
+      showNotice(
+        err.response?.data?.message || err.message || 'Video submit karne mein masla hua.',
+        'error'
+      );
     } finally {
       setSubmitting(false);
       setUploadProgress(0);
@@ -681,15 +700,21 @@ export default function PortalVideosPage() {
                                       <td className="py-3.5 px-4 text-right pr-6">
                                         <div className="inline-flex items-center gap-2">
                                           {hasSubmitted && (
-                                            <a
-                                              href={videoUrl}
-                                              target="_blank"
-                                              rel="noopener noreferrer"
-                                              className="p-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition cursor-pointer"
+                                            <button
+                                              type="button"
+                                              onClick={() =>
+                                                setPreviewVideo({
+                                                  url: videoUrl,
+                                                  youtubeId: ath.youtubeId,
+                                                  athleteName: ath.name,
+                                                  category: ath.categoryName || ath.subCategory || ath.belt || 'Competition Routine',
+                                                })
+                                              }
+                                              className="p-2 bg-purple-50 hover:bg-purple-100 text-purple-700 rounded-xl transition cursor-pointer border border-purple-200"
                                               title="Watch Submitted Video"
                                             >
-                                              <Play className="w-3.5 h-3.5" />
-                                            </a>
+                                              <Play className="w-3.5 h-3.5 fill-current" />
+                                            </button>
                                           )}
 
                                           {isApproved ? (
@@ -809,12 +834,12 @@ export default function PortalVideosPage() {
               {uploadProgress > 0 && (
                 <div className="space-y-1">
                   <div className="flex justify-between text-[10px] font-bold text-slate-600">
-                    <span>Uploading Video...</span>
+                    <span>{uploadProgress >= 95 ? 'Processing YouTube Upload (Unlisted)...' : 'Uploading to YouTube...'}</span>
                     <span>{uploadProgress}%</span>
                   </div>
                   <div className="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
                     <div
-                      className="bg-blue-600 h-1.5 rounded-full transition-all duration-300"
+                      className="bg-red-600 h-1.5 rounded-full transition-all duration-300"
                       style={{ width: `${uploadProgress}%` }}
                     />
                   </div>
@@ -825,8 +850,9 @@ export default function PortalVideosPage() {
             <div className="flex justify-end gap-2.5 pt-3 border-t border-slate-100">
               <button
                 type="button"
+                disabled={submitting}
                 onClick={() => setActiveUploadTarget(null)}
-                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition cursor-pointer"
+                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition cursor-pointer disabled:opacity-50"
               >
                 Cancel
               </button>
@@ -836,7 +862,71 @@ export default function PortalVideosPage() {
                 onClick={handleSaveVideoSubmission}
                 className="px-5 py-2 bg-[#E63946] hover:bg-red-700 text-white rounded-xl text-xs font-black shadow-xs transition cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
               >
-                {submitting ? 'Submitting...' : 'Submit Video'}
+                {submitting ? (
+                  uploadProgress >= 95 ? 'Finalizing YouTube Upload...' : `Uploading (${uploadProgress}%)...`
+                ) : (
+                  'Submit Video'
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL: PREVIEW ATHLETE VIDEO */}
+      {previewVideo && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-xs animate-in fade-in"
+          onClick={() => setPreviewVideo(null)}
+        >
+          <div
+            className="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl relative border border-slate-200 space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex justify-between items-center pb-3 border-b border-slate-100">
+              <div>
+                <h3 className="text-base font-black text-slate-900">
+                  {previewVideo.athleteName} &mdash; Routine Video
+                </h3>
+                {previewVideo.category && (
+                  <p className="text-xs text-slate-500 font-semibold">{previewVideo.category}</p>
+                )}
+              </div>
+              <div className="flex items-center gap-2">
+                <a
+                  href={previewVideo.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl flex items-center gap-1.5 border border-slate-200 cursor-pointer"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  <span>Open in YouTube</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setPreviewVideo(null)}
+                  className="p-1 text-slate-400 hover:text-slate-600 cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+
+            <YouTubePlayer
+              videoUrl={previewVideo.url}
+              youtubeId={previewVideo.youtubeId}
+              title={`${previewVideo.athleteName} Routine Video`}
+              autoPlay={true}
+              className="w-full"
+            />
+
+            <div className="pt-2 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setPreviewVideo(null)}
+                className="px-5 py-2 bg-[#0B132B] hover:bg-slate-800 text-white font-bold rounded-xl text-xs cursor-pointer transition"
+              >
+                Close Player
               </button>
             </div>
           </div>

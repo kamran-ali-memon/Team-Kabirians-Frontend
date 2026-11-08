@@ -5,6 +5,7 @@ import {
   ExternalLink, Edit, Printer, AlertTriangle, CheckCircle2
 } from 'lucide-react';
 import api from '@/lib/api';
+import YouTubePlayer from '@/components/YouTubePlayer';
 import {
   getAthletes,
   getRegId,
@@ -1234,11 +1235,12 @@ export default function AdminModals({
               </div>
             </div>
             <div className="rounded-2xl overflow-hidden bg-black aspect-video flex items-center justify-center shadow-md">
-              <video
-                src={activeVideoPlayer.url}
-                controls
-                autoPlay
-                className="w-full h-full object-contain"
+              <YouTubePlayer
+                videoUrl={activeVideoPlayer.url}
+                youtubeId={activeVideoPlayer.youtubeId}
+                title={`${activeVideoPlayer.playerName} - Routine Video`}
+                autoPlay={true}
+                className="w-full h-full"
               />
             </div>
             <div className="pt-2 flex justify-end">

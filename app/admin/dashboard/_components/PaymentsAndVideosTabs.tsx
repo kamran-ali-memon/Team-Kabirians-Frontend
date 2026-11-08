@@ -389,6 +389,7 @@ export function VideosTab({
     if (athlete?.videoUrl && athlete.videoUrl.trim() !== '') return athlete.videoUrl;
     if (athlete?.submissionVideoUrl && athlete.submissionVideoUrl.trim() !== '') return athlete.submissionVideoUrl;
     if (athlete?.youtubeUrl && athlete.youtubeUrl.trim() !== '') return athlete.youtubeUrl;
+    if (athlete?.youtubeId && athlete.youtubeId.trim() !== '') return `https://www.youtube.com/watch?v=${athlete.youtubeId.trim()}`;
 
     // 2. LocalStorage match sirf specific index ya specific athlete ID ke sath
     if (typeof window !== 'undefined') {
@@ -692,6 +693,7 @@ export function VideosTab({
                               onClick={() =>
                                 setActiveVideoPlayer({
                                   url: athlete.resolvedVideoUrl,
+                                  youtubeId: athlete.youtubeId || null,
                                   playerName: athlete.name,
                                   teamName: athlete.teamName,
                                   categoryName: selectedVideoCategory.name,
