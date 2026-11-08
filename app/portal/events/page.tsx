@@ -417,60 +417,24 @@ export default function PortalEventsPage() {
                         </a>
                       )}
 
-                      {/* Categories Accordion Section */}
-                      <div className="border border-slate-200 rounded-2xl p-3 bg-slate-50/50 space-y-2">
-                        <div 
+                      {/* Categories Dropdown Section */}
+                      <div className="w-full my-3 border rounded-xl overflow-hidden bg-white shadow-2xs">
+                        <button 
+                          type="button"
                           onClick={() => toggleEventCategories(eventKey)}
-                          className="flex items-center justify-between cursor-pointer select-none"
+                          className="w-full flex justify-between items-center p-3.5 bg-neutral-50 hover:bg-neutral-100 font-semibold text-neutral-800 text-xs sm:text-sm cursor-pointer select-none transition"
                         >
-                          <div className="flex items-center gap-2 text-xs font-bold text-slate-700">
-                            <Layers className="w-3.5 h-3.5 text-blue-600" />
-                            <span>Categories:</span>
-                          </div>
-                          <div className="flex items-center gap-1.5 bg-white border border-slate-200 px-2.5 py-1 rounded-xl text-xs font-bold text-slate-800 shadow-2xs">
-                            <span>{ev.categories?.length || 0} Listed</span>
-                            {isOpenAccordion ? <ChevronUp className="w-3.5 h-3.5 text-slate-500" /> : <ChevronDown className="w-3.5 h-3.5 text-slate-500" />}
-                          </div>
-                        </div>
+                          <span>Categories ({ev.categories?.length || 0} Listed)</span>
+                          <span>{isOpenAccordion ? '▲' : '▼'}</span>
+                        </button>
 
-                        {/* Collapsible Categories List */}
                         {isOpenAccordion && ev.categories && ev.categories.length > 0 && (
-                          <div className="space-y-2 pt-2 border-t border-slate-200 max-h-48 overflow-y-auto pr-1">
-                            {ev.categories.map((cat: any, cIdx: number) => {
-                              // Dynamic fee calculation from category object or event fee map
-                              const categoryFee =
-                                cat.fee ??
-                                cat.baseFee ??
-                                cat.price ??
-                                cat.entryFee ??
-                                cat.amount ??
-                                (ev.categoryFees && (cat._id || cat.id) ? ev.categoryFees[cat._id || cat.id] : undefined) ??
-                                ev.baseFee ??
-                                ev.fee ??
-                                2000;
-
-                              const subList = cat.subcategories || cat.subCategories || [];
-
-                              return (
-                                <div key={cIdx} className="bg-white p-2.5 rounded-xl border border-slate-200 space-y-1.5 shadow-2xs">
-                                  <div className="flex justify-between items-center text-xs font-black text-slate-900">
-                                    <span>{cat.name || cat.categoryName || 'Category'}</span>
-                                    <span className="text-emerald-600 font-mono text-[11px] font-bold">
-                                      PKR {Number(categoryFee).toLocaleString()}
-                                    </span>
-                                  </div>
-                                  {subList.length > 0 && (
-                                    <div className="flex flex-wrap gap-1">
-                                      {subList.map((sub: any, sIdx: number) => (
-                                        <span key={sIdx} className="text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md font-medium">
-                                          {typeof sub === 'string' ? sub : sub.name || sub.title}
-                                        </span>
-                                      ))}
-                                    </div>
-                                  )}
-                                </div>
-                              );
-                            })}
+                          <div className="max-h-60 overflow-y-auto divide-y bg-white px-3">
+                            {ev.categories.map((c: any, i: number) => (
+                              <div key={i} className="py-2.5 text-xs sm:text-sm text-neutral-700 font-medium">
+                                {typeof c === 'string' ? c : (c.name || c.categoryName || 'Category')}
+                              </div>
+                            ))}
                           </div>
                         )}
                       </div>
