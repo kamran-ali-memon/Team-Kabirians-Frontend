@@ -95,11 +95,26 @@ export default function AdminDashboardPage() {
   const [selectedVideoSubcategory, setSelectedVideoSubcategory] = useState<string | null>(null);
   const [activeVideoPlayer, setActiveVideoPlayer] = useState<{
     url: string;
+    youtubeId?: string | null;
     playerName: string;
     teamName: string;
     categoryName: string;
     subName: string;
   } | null>(null);
+
+  // Helper function to extract YouTube ID
+  const getYouTubeVideoId = (urlOrId?: string | null) => {
+    if (!urlOrId || typeof urlOrId !== 'string') return null;
+    const trimmed = urlOrId.trim();
+    if (!trimmed) return null;
+    // Agar direct 11-character ID hai
+    if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) return trimmed;
+
+    // Agar full YouTube URL hai
+    const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
+    const match = trimmed.match(regExp);
+    return match && match[2] && match[2].length === 11 ? match[2] : null;
+  };
 
   // Offline Events States
   const [selectedOfflineEvent, setSelectedOfflineEvent] = useState<any | null>(null);
@@ -3704,25 +3719,55 @@ export default function AdminDashboardPage() {
                   Team: <span className="font-bold text-slate-700">{activeVideoPlayer.teamName || 'Registered Team'}</span>
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setActiveVideoPlayer(null)}
-                className="p-1.5 text-slate-400 hover:text-slate-700 rounded-xl cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => window.open(activeVideoPlayer.url, '_blank')}
+                  className="px-3 py-1.5 bg-purple-50 hover:bg-purple-100 text-purple-700 font-bold text-xs rounded-xl flex items-center gap-1.5 border border-purple-200 cursor-pointer transition"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  <span>Open in YouTube</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveVideoPlayer(null)}
+                  className="p-1.5 text-slate-400 hover:text-slate-700 rounded-xl cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
             </div>
 
-            <div className="relative aspect-video bg-black rounded-2xl overflow-hidden shadow-inner flex items-center justify-center">
-              <video
-                src={activeVideoPlayer.url}
-                controls
-                autoPlay
-                className="w-full h-full object-contain"
-              >
-                Aapka browser video tag support nahi karta.
-              </video>
-            </div>
+            {(() => {
+              const videoId = getYouTubeVideoId(activeVideoPlayer.youtubeId || activeVideoPlayer.url);
+
+              if (videoId) {
+                return (
+                  <div className="relative w-full aspect-video rounded-2xl overflow-hidden bg-black shadow-lg">
+                    <iframe
+                      className="w-full h-full border-0"
+                      src={`https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0&modestbranding=1`}
+                      title={activeVideoPlayer.playerName || 'Athlete Submission'}
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                      allowFullScreen
+                    />
+                  </div>
+                );
+              }
+
+              return (
+                <div className="relative aspect-video bg-black rounded-2xl overflow-hidden shadow-inner flex items-center justify-center">
+                  <video
+                    src={activeVideoPlayer.url}
+                    controls
+                    autoPlay
+                    className="w-full h-full object-contain"
+                  >
+                    Aapka browser video tag support nahi karta.
+                  </video>
+                </div>
+              );
+            })()}
           </div>
         </div>
       )}
