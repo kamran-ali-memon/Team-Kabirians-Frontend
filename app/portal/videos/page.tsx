@@ -298,6 +298,7 @@ export default function PortalVideosPage() {
           headers: {
             'Content-Type': 'multipart/form-data',
           },
+          timeout: 600000, // 10 minutes (600,000ms) taake slow network aur large files par drop na ho
           onUploadProgress: (progressEvent) => {
             if (progressEvent.total) {
               const percent = Math.round((progressEvent.loaded * 100) / progressEvent.total);
