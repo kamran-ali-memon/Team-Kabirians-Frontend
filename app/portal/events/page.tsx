@@ -436,25 +436,41 @@ export default function PortalEventsPage() {
                         {/* Collapsible Categories List */}
                         {isOpenAccordion && ev.categories && ev.categories.length > 0 && (
                           <div className="space-y-2 pt-2 border-t border-slate-200 max-h-48 overflow-y-auto pr-1">
-                            {ev.categories.map((cat: any, cIdx: number) => (
-                              <div key={cIdx} className="bg-white p-2.5 rounded-xl border border-slate-200 space-y-1.5 shadow-2xs">
-                                <div className="flex justify-between items-center text-xs font-black text-slate-900">
-                                  <span>{cat.name || cat.categoryName || 'Category'}</span>
-                                  <span className="text-emerald-600 font-mono text-[11px]">
-                                    PKR {cat.fee || cat.entryFee || '2,000'}
-                                  </span>
-                                </div>
-                                {cat.subCategories && cat.subCategories.length > 0 && (
-                                  <div className="flex flex-wrap gap-1">
-                                    {cat.subCategories.map((sub: any, sIdx: number) => (
-                                      <span key={sIdx} className="text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md font-medium">
-                                        {typeof sub === 'string' ? sub : sub.name}
-                                      </span>
-                                    ))}
+                            {ev.categories.map((cat: any, cIdx: number) => {
+                              // Dynamic fee calculation from category object or event fee map
+                              const categoryFee =
+                                cat.fee ??
+                                cat.baseFee ??
+                                cat.price ??
+                                cat.entryFee ??
+                                cat.amount ??
+                                (ev.categoryFees && (cat._id || cat.id) ? ev.categoryFees[cat._id || cat.id] : undefined) ??
+                                ev.baseFee ??
+                                ev.fee ??
+                                2000;
+
+                              const subList = cat.subcategories || cat.subCategories || [];
+
+                              return (
+                                <div key={cIdx} className="bg-white p-2.5 rounded-xl border border-slate-200 space-y-1.5 shadow-2xs">
+                                  <div className="flex justify-between items-center text-xs font-black text-slate-900">
+                                    <span>{cat.name || cat.categoryName || 'Category'}</span>
+                                    <span className="text-emerald-600 font-mono text-[11px] font-bold">
+                                      PKR {Number(categoryFee).toLocaleString()}
+                                    </span>
                                   </div>
-                                )}
-                              </div>
-                            ))}
+                                  {subList.length > 0 && (
+                                    <div className="flex flex-wrap gap-1">
+                                      {subList.map((sub: any, sIdx: number) => (
+                                        <span key={sIdx} className="text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md font-medium">
+                                          {typeof sub === 'string' ? sub : sub.name || sub.title}
+                                        </span>
+                                      ))}
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })}
                           </div>
                         )}
                       </div>

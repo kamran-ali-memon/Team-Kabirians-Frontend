@@ -90,17 +90,37 @@ export default function EventRegistrationPage() {
   const getCategoryFee = (cat: any, currency: 'PKR' | 'USD' = registrationCurrency): number => {
     if (typeof cat === 'object' && cat !== null) {
       if (currency === 'USD') {
-        const valUSD = cat.baseFeeUSD ?? cat.feeUSD ?? cat.priceUSD ?? cat.amountUSD;
+        const valUSD =
+          cat.baseFeeUSD ??
+          cat.feeUSD ??
+          cat.priceUSD ??
+          cat.amountUSD ??
+          (event?.categoryFeesUSD && (cat._id || cat.id) ? event.categoryFeesUSD[cat._id || cat.id] : undefined) ??
+          event?.baseFeeUSD ??
+          event?.feeUSD;
         if (valUSD !== undefined && valUSD !== null && !isNaN(Number(valUSD)) && Number(valUSD) > 0) {
           return Number(valUSD);
         }
         return 20;
       } else {
-        const val = cat.baseFee ?? cat.fee ?? cat.entryFee ?? cat.price ?? cat.amount;
+        const val =
+          cat.baseFee ??
+          cat.fee ??
+          cat.entryFee ??
+          cat.price ??
+          cat.amount ??
+          (event?.categoryFees && (cat._id || cat.id) ? event.categoryFees[cat._id || cat.id] : undefined) ??
+          event?.baseFee ??
+          event?.fee ??
+          event?.entryFee;
         if (val !== undefined && val !== null && !isNaN(Number(val))) {
           return Number(val);
         }
       }
+    }
+    const evVal = event?.baseFee ?? event?.fee ?? event?.entryFee;
+    if (evVal !== undefined && !isNaN(Number(evVal))) {
+      return Number(evVal);
     }
     return currency === 'USD' ? 20 : 2000;
   };
