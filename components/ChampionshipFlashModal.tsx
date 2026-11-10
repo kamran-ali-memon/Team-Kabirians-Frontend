@@ -19,49 +19,37 @@ export default function ChampionshipFlashModal() {
     isPausedRef.current = isPaused;
   }, [isPaused]);
 
-  const handleClose = useCallback(() => {
+  const handleClose = useCallback((triggerNextModal: boolean = true) => {
     setIsOpen(false);
     if (typeof window !== 'undefined') {
       window.sessionStorage.setItem('championshipBannerDismissed', 'true');
+      if (triggerNextModal !== false) {
+        window.setTimeout(() => {
+          window.dispatchEvent(new CustomEvent('openFreeTrialModal'));
+        }, 350);
+      }
     }
   }, []);
 
   const handleRedirectToEvents = useCallback(() => {
-    handleClose();
+    handleClose(false);
     router.push('/events');
   }, [handleClose, router]);
 
   useEffect(() => {
-    const onShowEvent = () => {
-      // Don't show again if already dismissed in this session
-      const dismissed = window.sessionStorage.getItem('championshipBannerDismissed');
-      if (dismissed) return;
-
-      // Small delay so free class modal transition finishes smoothly
-      window.setTimeout(() => {
-        setRemainingMs(DURATION_MS);
-        setIsOpen(true);
-      }, 350);
-    };
-
-    window.addEventListener('showChampionshipBanner', onShowEvent);
-
-    // Fallback: If free class was already dismissed on a previous page load in this session
-    // but the championship banner hasn't been shown yet, display it after a brief delay.
-    const freeClassDismissed = window.sessionStorage.getItem('freeClassDismissed');
+    // Show banner flash modal first on initial page load of session
     const championshipDismissed = window.sessionStorage.getItem('championshipBannerDismissed');
-    let fallbackTimer: number | undefined;
+    let timer: number | undefined;
 
-    if (freeClassDismissed && !championshipDismissed) {
-      fallbackTimer = window.setTimeout(() => {
+    if (!championshipDismissed) {
+      timer = window.setTimeout(() => {
         setRemainingMs(DURATION_MS);
         setIsOpen(true);
-      }, 1200);
+      }, 500);
     }
 
     return () => {
-      window.removeEventListener('showChampionshipBanner', onShowEvent);
-      if (fallbackTimer) window.clearTimeout(fallbackTimer);
+      if (timer) window.clearTimeout(timer);
     };
   }, []);
 
@@ -107,7 +95,7 @@ export default function ChampionshipFlashModal() {
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/80 backdrop-blur-xs transition-opacity duration-300 select-none animate-in fade-in"
-      onClick={handleClose}
+      onClick={() => handleClose(true)}
       role="dialog"
       aria-modal="true"
       aria-label="Official Championship Announcement"
@@ -140,7 +128,7 @@ export default function ChampionshipFlashModal() {
             </span>
             <button
               type="button"
-              onClick={handleClose}
+              onClick={() => handleClose(true)}
               aria-label="Close notification"
               className="p-1.5 text-slate-400 hover:text-white hover:bg-white/10 rounded-lg transition cursor-pointer"
             >
@@ -187,7 +175,7 @@ export default function ChampionshipFlashModal() {
           <div className="flex items-center gap-2.5 w-full sm:w-auto shrink-0 pt-1 sm:pt-0">
             <button
               type="button"
-              onClick={handleClose}
+              onClick={() => handleClose(true)}
               className="flex-1 sm:flex-none px-4 py-2.5 text-xs font-bold text-slate-300 hover:text-white hover:bg-slate-800 rounded-xl transition cursor-pointer"
             >
               Dismiss

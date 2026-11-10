@@ -22,18 +22,30 @@ export default function FreeClassModal() {
   useEffect(() => {
     setMounted(true);
     const handleOpenModal = () => {
+      const alreadyDismissed = sessionStorage.getItem('freeClassDismissed');
+      if (alreadyDismissed) return;
       setSubmitted(false);
       setErrorMessage(null);
       setIsOpen(true);
     };
     window.addEventListener('openFreeTrialModal', handleOpenModal);
 
-    // Show the offer on the first page of each browsing session.
-    const alreadyDismissed = sessionStorage.getItem('freeClassDismissed');
-    const timer = alreadyDismissed ? undefined : window.setTimeout(() => setIsOpen(true), 450);
+    // Fallback: If championship banner was already dismissed in this session
+    // and free class has not been shown yet, display it after a brief delay.
+    const championshipDismissed = sessionStorage.getItem('championshipBannerDismissed');
+    const freeClassDismissed = sessionStorage.getItem('freeClassDismissed');
+    let fallbackTimer: number | undefined;
+
+    if (championshipDismissed && !freeClassDismissed) {
+      fallbackTimer = window.setTimeout(() => {
+        setSubmitted(false);
+        setErrorMessage(null);
+        setIsOpen(true);
+      }, 800);
+    }
 
     return () => {
-      if (timer) window.clearTimeout(timer);
+      if (fallbackTimer) window.clearTimeout(fallbackTimer);
       window.removeEventListener('openFreeTrialModal', handleOpenModal);
     };
   }, []);
@@ -41,7 +53,6 @@ export default function FreeClassModal() {
   const handleClose = () => {
     setIsOpen(false);
     window.sessionStorage.setItem('freeClassDismissed', 'true');
-    window.dispatchEvent(new CustomEvent('showChampionshipBanner'));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
