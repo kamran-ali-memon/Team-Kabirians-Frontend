@@ -166,8 +166,8 @@ export default function MyTeamPortalPage() {
     });
   })();
 
-  // Prioritizes sub-divisions and eliminates "WHITE" fallback[cite: 8]
-  const renderBeltOrDivision = (ath: any) => {
+  // Extracts Main Category Name cleanly
+  const getMainCategory = (ath: any): string => {
     const catArray = Array.isArray(ath.selectedCategories) && ath.selectedCategories.length > 0
       ? ath.selectedCategories
       : Array.isArray(ath.categories) && ath.categories.length > 0
@@ -176,13 +176,34 @@ export default function MyTeamPortalPage() {
 
     const firstCat = catArray[0];
     const catName =
-      (typeof firstCat === 'object' && firstCat !== null ? firstCat.name || firstCat.categoryName || firstCat.title : '') ||
+      (typeof firstCat === 'object' && firstCat !== null
+        ? firstCat.name || firstCat.categoryName || firstCat.title
+        : typeof firstCat === 'string' && firstCat.trim() !== ''
+        ? firstCat
+        : '') ||
       ath.categoryName ||
       ath.category ||
+      ath.tournamentCategory ||
       '';
 
+    if (catName && catName.trim() !== '') return catName.trim();
+    if (ath.belt && ath.belt.trim().toUpperCase() !== 'WHITE') return ath.belt.trim();
+    return 'General Category';
+  };
+
+  // Extracts Sub-Category / Division / Weight cleanly
+  const getSubCategory = (ath: any): string => {
+    const catArray = Array.isArray(ath.selectedCategories) && ath.selectedCategories.length > 0
+      ? ath.selectedCategories
+      : Array.isArray(ath.categories) && ath.categories.length > 0
+      ? ath.categories
+      : [];
+
+    const firstCat = catArray[0];
     const subName =
-      (typeof firstCat === 'object' && firstCat !== null ? firstCat.subCategory || firstCat.selectedSubcategory || firstCat.division : '') ||
+      (typeof firstCat === 'object' && firstCat !== null
+        ? firstCat.subCategory || firstCat.selectedSubcategory || firstCat.division || firstCat.subDivision
+        : '') ||
       ath.subCategory ||
       ath.selectedSubcategory ||
       ath.subDivision ||
@@ -191,23 +212,13 @@ export default function MyTeamPortalPage() {
       ath.weight ||
       '';
 
-    if (catName && subName) {
-      return (
-        <span className="font-bold text-[#1E3A8A] uppercase">
-          {catName} <span className="text-slate-600 font-semibold lowercase">({subName})</span>
-        </span>
-      );
-    }
-    if (subName) {
-      return <span className="font-bold text-[#1E3A8A] uppercase">{subName}</span>;
-    }
-    if (catName) {
-      return <span className="font-bold text-[#1E3A8A] uppercase">{catName}</span>;
+    if (subName && subName.trim() !== '' && subName.trim().toUpperCase() !== 'WHITE') {
+      return subName.trim();
     }
     if (ath.belt && ath.belt.trim().toUpperCase() !== 'WHITE') {
-      return <span className="font-bold text-slate-700 uppercase">{ath.belt}</span>;
+      return ath.belt.trim();
     }
-    return <span className="font-bold text-slate-500 uppercase">Standard Open</span>;
+    return 'Open Division';
   };
 
   const filteredAthletes = currentTabAthletes.filter((a) => {
@@ -389,8 +400,8 @@ export default function MyTeamPortalPage() {
                             <th className="py-4 pl-6 pr-3 w-12">#</th>
                             <th className="py-4 px-4">Athlete Name</th>
                             <th className="py-4 px-4">Age / Gender</th>
-                            <th className="py-4 px-4">CNIC / B-Form</th>
-                            <th className="py-4 px-4">Belt / Division</th>
+                            <th className="py-4 px-4">Main Category</th>
+                            <th className="py-4 px-4">Sub-Category / Division</th>
                             <th className="py-4 px-4">Registered Club / Team</th>
                             <th className="py-4 px-4 text-right pr-6">Status</th>
                           </tr>
@@ -403,11 +414,15 @@ export default function MyTeamPortalPage() {
                               <td className="py-4 px-4 text-slate-600">
                                 {athlete.age ? `${athlete.age} Yrs` : '—'} / {athlete.gender || 'Male'}
                               </td>
-                              <td className="py-4 px-4 font-mono text-[11px] text-slate-500">
-                                {athlete.cnic || athlete.cnicOrBForm || 'N/A'}
+                              <td className="py-4 px-4">
+                                <span className="font-bold text-[#1E3A8A] uppercase">
+                                  {getMainCategory(athlete)}
+                                </span>
                               </td>
                               <td className="py-4 px-4 text-xs">
-                                {renderBeltOrDivision(athlete)}
+                                <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-semibold text-[11px] uppercase border border-slate-200 inline-block">
+                                  {getSubCategory(athlete)}
+                                </span>
                               </td>
                               <td className="py-4 px-4 text-slate-600 font-medium">
                                 {athlete.teamName || 'Registered Team'}
@@ -513,8 +528,8 @@ export default function MyTeamPortalPage() {
                                       <th className="py-3 pl-6 pr-3 w-10">#</th>
                                       <th className="py-3 px-4">Athlete Name</th>
                                       <th className="py-3 px-4">Age / Gender</th>
-                                      <th className="py-3 px-4">CNIC / B-Form</th>
-                                      <th className="py-3 px-4">Belt / Division</th>
+                                      <th className="py-3 px-4">Main Category</th>
+                                      <th className="py-3 px-4">Sub-Category / Division</th>
                                       <th className="py-3 px-4 text-right pr-6">Status</th>
                                     </tr>
                                   </thead>
@@ -526,11 +541,15 @@ export default function MyTeamPortalPage() {
                                         <td className="py-3 px-4 text-slate-600">
                                           {ath.age ? `${ath.age} Yrs` : '—'} / {ath.gender || 'Male'}
                                         </td>
-                                        <td className="py-3 px-4 font-mono text-[11px] text-slate-500">
-                                          {ath.cnic || ath.cnicOrBForm || 'N/A'}
+                                        <td className="py-3 px-4">
+                                          <span className="font-bold text-[#1E3A8A] uppercase">
+                                            {getMainCategory(ath)}
+                                          </span>
                                         </td>
                                         <td className="py-3 px-4 text-xs">
-                                          {renderBeltOrDivision(ath)}
+                                          <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-semibold text-[11px] uppercase border border-slate-200 inline-block">
+                                            {getSubCategory(ath)}
+                                          </span>
                                         </td>
                                         <td className="py-3 px-4 text-right pr-6">
                                           <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-200">
