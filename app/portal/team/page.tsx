@@ -42,11 +42,19 @@ export default function MyTeamPortalPage() {
   const [categoriesMap, setCategoriesMap] = useState<{ [id: string]: string }>({});
   const [selectedTab, setSelectedTab] = useState<string>('all');
   const [expandedBatches, setExpandedBatches] = useState<Record<string, boolean>>({});
+  const [expandedAthleteCategories, setExpandedAthleteCategories] = useState<Record<string, boolean>>({});
   const [searchQuery, setSearchQuery] = useState('');
   const [notice, setNotice] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
   const toggleBatch = (key: string) => {
     setExpandedBatches((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  const toggleAthleteCategories = (key: string) => {
+    setExpandedAthleteCategories((prev) => ({
+      ...prev,
+      [key]: prev[key] === false ? true : false,
+    }));
   };
 
   const showNotice = (message: string, type: 'success' | 'error' = 'success') => {
@@ -170,8 +178,7 @@ export default function MyTeamPortalPage() {
   })();
 
   const allClubAthletes = (() => {
-    const seen = new Set<string>();
-    const list: any[] = [];
+    const map = new Map<string, any>();
 
     registrations.forEach((reg) => {
       const aths = Array.isArray(reg.athletes) && reg.athletes.length > 0
@@ -180,14 +187,37 @@ export default function MyTeamPortalPage() {
         ? reg.players
         : [];
       aths.forEach((a: any) => {
-        const key = `${a.name || ''}_${a.cnic || a.cnicOrBForm || a._id || ''}`.toLowerCase();
-        if (!seen.has(key)) {
-          seen.add(key);
-          list.push({ ...a, teamName: reg.teamName || 'Registered Team' });
+        const cnic = String(a.cnic || a.cnicOrBForm || '').trim().toLowerCase();
+        const key = cnic ? cnic : `${a.name || ''}_${a._id || ''}`.toLowerCase().trim();
+
+        if (map.has(key)) {
+          const existing = map.get(key);
+          const existingCats = Array.isArray(existing.selectedCategories)
+            ? existing.selectedCategories
+            : Array.isArray(existing.categories)
+            ? existing.categories
+            : [];
+          const incomingCats = Array.isArray(a.selectedCategories)
+            ? a.selectedCategories
+            : Array.isArray(a.categories)
+            ? a.categories
+            : [];
+
+          map.set(key, {
+            ...existing,
+            selectedCategories: [...existingCats, ...incomingCats],
+            categories: [...existingCats, ...incomingCats],
+          });
+        } else {
+          map.set(key, {
+            ...a,
+            teamName: reg.teamName || 'Registered Team',
+          });
         }
       });
     });
 
+    const list = Array.from(map.values());
     if (list.length === 0 && athletes.length > 0) return athletes;
     return list;
   })();
@@ -212,6 +242,109 @@ export default function MyTeamPortalPage() {
   const isObjectId = (val: any): boolean => {
     if (!val || typeof val !== 'string') return false;
     return /^[0-9a-fA-F]{24}$/.test(val.trim());
+  };
+
+  interface AthleteCategoryPair {
+    mainCategory: string;
+    subCategory: string;
+    fee?: number;
+  }
+
+  // Extracts all categories and sub-categories an athlete is registered in
+  const getAthleteCategories = (ath: any): AthleteCategoryPair[] => {
+    const rawList = Array.isArray(ath.selectedCategories) && ath.selectedCategories.length > 0
+      ? ath.selectedCategories
+      : Array.isArray(ath.categories) && ath.categories.length > 0
+      ? ath.categories
+      : [];
+
+    const getFallbackSub = () => {
+      const sub =
+        ath.subCategory ||
+        ath.selectedSubcategory ||
+        ath.division ||
+        ath.subDivision ||
+        ath.weightCategory ||
+        ath.weight ||
+        '';
+      if (sub && !isObjectId(sub) && sub.trim().toUpperCase() !== 'WHITE') {
+        return sub.trim();
+      }
+      if (ath.belt && !isObjectId(ath.belt) && ath.belt.trim().toUpperCase() !== 'WHITE') {
+        return ath.belt.trim();
+      }
+      return 'Open Division';
+    };
+
+    const pairs: AthleteCategoryPair[] = [];
+
+    if (rawList.length > 0) {
+      rawList.forEach((item: any, idx: number) => {
+        let main = '';
+        let sub = '';
+
+        if (typeof item === 'object' && item !== null) {
+          const rawName = item.name || item.categoryName || item.title || '';
+          if (rawName && typeof rawName === 'string' && !isObjectId(rawName)) {
+            main = rawName.trim();
+          } else {
+            const cid = String(item.categoryId || item._id || item.id || '').trim();
+            if (cid && categoriesMap[cid]) {
+              main = categoriesMap[cid];
+            } else if (cid && !isObjectId(cid)) {
+              main = cid;
+            }
+          }
+
+          const rawSub = item.subCategory || item.selectedSubcategory || item.division || item.subDivision || '';
+          if (rawSub && typeof rawSub === 'string' && rawSub.trim() !== '' && rawSub.trim().toUpperCase() !== 'WHITE' && !isObjectId(rawSub)) {
+            sub = rawSub.trim();
+          }
+        } else if (typeof item === 'string' && item.trim() !== '') {
+          const trimmed = item.trim();
+          if (categoriesMap[trimmed]) {
+            main = categoriesMap[trimmed];
+          } else if (!isObjectId(trimmed)) {
+            main = trimmed;
+          }
+        }
+
+        if (!main) {
+          if (idx === 0 && ath.categoryName && !isObjectId(ath.categoryName)) {
+            main = ath.categoryName.trim();
+          } else if (idx === 0 && ath.category && !isObjectId(ath.category)) {
+            main = ath.category.trim();
+          } else {
+            const cid = String(item?.categoryId || item?._id || item || '');
+            main = categoriesMap[cid] || 'General Category';
+          }
+        }
+
+        if (!sub) {
+          sub = getFallbackSub();
+        }
+
+        const exists = pairs.some(
+          (p) => p.mainCategory.toLowerCase() === main.toLowerCase() && p.subCategory.toLowerCase() === sub.toLowerCase()
+        );
+        if (!exists) {
+          pairs.push({
+            mainCategory: main || 'General Category',
+            subCategory: sub || 'Open Division',
+            fee: item?.fee,
+          });
+        }
+      });
+    }
+
+    if (pairs.length === 0) {
+      pairs.push({
+        mainCategory: getMainCategory(ath),
+        subCategory: getSubCategory(ath),
+      });
+    }
+
+    return pairs;
   };
 
   // Extracts Main Category Name cleanly (resolves MongoDB ObjectId to readable category name)
@@ -298,15 +431,19 @@ export default function MyTeamPortalPage() {
   };
 
   const filteredAthletes = currentTabAthletes.filter((a) => {
-    const q = searchQuery.toLowerCase();
-    const mainCat = getMainCategory(a).toLowerCase();
-    const subName = getSubCategory(a).toLowerCase();
+    const q = searchQuery.toLowerCase().trim();
+    if (!q) return true;
+
+    const pairs = getAthleteCategories(a);
+    const matchesCat = pairs.some(
+      (p) => p.mainCategory.toLowerCase().includes(q) || p.subCategory.toLowerCase().includes(q)
+    );
+
     return (
       (a.name || '').toLowerCase().includes(q) ||
       (a.cnic || a.cnicOrBForm || '').toLowerCase().includes(q) ||
       (a.belt || '').toLowerCase().includes(q) ||
-      mainCat.includes(q) ||
-      subName.includes(q)
+      matchesCat
     );
   });
 
@@ -482,33 +619,103 @@ export default function MyTeamPortalPage() {
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100 text-slate-700">
-                          {filteredAthletes.map((athlete, idx) => (
-                            <tr key={athlete._id || idx} className="hover:bg-slate-50/80 transition">
-                              <td className="py-4 pl-6 pr-3 font-bold text-slate-400">{idx + 1}</td>
-                              <td className="py-4 px-4 font-black text-slate-900">{athlete.name}</td>
-                              <td className="py-4 px-4 text-slate-600">
-                                {athlete.age ? `${athlete.age} Yrs` : '—'} / {athlete.gender || 'Male'}
-                              </td>
-                              <td className="py-4 px-4">
-                                <span className="font-bold text-[#1E3A8A] uppercase">
-                                  {getMainCategory(athlete)}
-                                </span>
-                              </td>
-                              <td className="py-4 px-4 text-xs">
-                                <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-semibold text-[11px] uppercase border border-slate-200 inline-block">
-                                  {getSubCategory(athlete)}
-                                </span>
-                              </td>
-                              <td className="py-4 px-4 text-slate-600 font-medium">
-                                {athlete.teamName || 'Registered Team'}
-                              </td>
-                              <td className="py-4 px-4 text-right pr-6">
-                                <span className="px-3 py-1 rounded-full text-[10px] font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                  Active
-                                </span>
-                              </td>
-                            </tr>
-                          ))}
+                          {filteredAthletes.map((athlete, idx) => {
+                            const pairs = getAthleteCategories(athlete);
+                            const athKey = `all_${athlete._id || athlete.cnic || idx}`;
+                            const isExpanded = expandedAthleteCategories[athKey] !== false;
+
+                            return (
+                              <tr key={athlete._id || idx} className="hover:bg-slate-50/80 transition align-top">
+                                <td className="py-4 pl-6 pr-3 font-bold text-slate-400">{idx + 1}</td>
+                                <td className="py-4 px-4 font-black text-slate-900">{athlete.name}</td>
+                                <td className="py-4 px-4 text-slate-600 whitespace-nowrap">
+                                  {athlete.age ? `${athlete.age} Yrs` : '—'} / {athlete.gender || 'Male'}
+                                </td>
+                                <td className="py-4 px-4">
+                                  {pairs.length <= 1 ? (
+                                    <span className="font-bold text-[#1E3A8A] uppercase">
+                                      {pairs[0]?.mainCategory || 'General Category'}
+                                    </span>
+                                  ) : (
+                                    <div className="flex flex-col gap-1.5">
+                                      <button
+                                        type="button"
+                                        onClick={() => toggleAthleteCategories(athKey)}
+                                        className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-blue-50 text-[#1E3A8A] border border-blue-200 hover:bg-blue-100 transition cursor-pointer w-fit"
+                                      >
+                                        <Layers className="w-3 h-3 text-[#1E3A8A]" />
+                                        <span>{pairs.length} Categories</span>
+                                        <ChevronDown
+                                          className={`w-3 h-3 text-[#1E3A8A] transition-transform duration-200 ${
+                                            isExpanded ? 'rotate-180' : ''
+                                          }`}
+                                        />
+                                      </button>
+
+                                      {isExpanded ? (
+                                        <div className="space-y-1.5 pt-0.5 animate-in fade-in duration-150">
+                                          {pairs.map((p, pIdx) => (
+                                            <div key={pIdx} className="flex items-center gap-1.5">
+                                              <span className="w-4 h-4 rounded-md bg-blue-100 text-[#1E3A8A] text-[9px] font-black flex items-center justify-center shrink-0">
+                                                #{pIdx + 1}
+                                              </span>
+                                              <span className="font-bold text-[#1E3A8A] uppercase text-xs leading-tight">
+                                                {p.mainCategory}
+                                              </span>
+                                            </div>
+                                          ))}
+                                        </div>
+                                      ) : (
+                                        <div className="text-[11px] font-bold text-slate-600">
+                                          {pairs[0]?.mainCategory} <span className="text-[#1E3A8A] font-black">+{pairs.length - 1} more</span>
+                                        </div>
+                                      )}
+                                    </div>
+                                  )}
+                                </td>
+                                <td className="py-4 px-4 text-xs">
+                                  {pairs.length <= 1 ? (
+                                    <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-semibold text-[11px] uppercase border border-slate-200 inline-block">
+                                      {pairs[0]?.subCategory || 'Open Division'}
+                                    </span>
+                                  ) : (
+                                    <div className="flex flex-col gap-1.5">
+                                      <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-slate-100 text-slate-600 border border-slate-200 w-fit">
+                                        <span>{pairs.length} Divisions</span>
+                                      </div>
+
+                                      {isExpanded ? (
+                                        <div className="space-y-1.5 pt-0.5 animate-in fade-in duration-150">
+                                          {pairs.map((p, pIdx) => (
+                                            <div key={pIdx} className="flex items-center gap-1.5">
+                                              <span className="w-4 h-4 rounded-md bg-slate-200 text-slate-700 text-[9px] font-bold flex items-center justify-center shrink-0">
+                                                #{pIdx + 1}
+                                              </span>
+                                              <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-semibold text-[10px] uppercase border border-slate-200 inline-block leading-tight">
+                                                {p.subCategory}
+                                              </span>
+                                            </div>
+                                          ))}
+                                        </div>
+                                      ) : (
+                                        <div className="text-[11px] font-semibold text-slate-600">
+                                          {pairs[0]?.subCategory} <span className="text-slate-400 font-black">+{pairs.length - 1} more</span>
+                                        </div>
+                                      )}
+                                    </div>
+                                  )}
+                                </td>
+                                <td className="py-4 px-4 text-slate-600 font-medium">
+                                  {athlete.teamName || 'Registered Team'}
+                                </td>
+                                <td className="py-4 px-4 text-right pr-6">
+                                  <span className="px-3 py-1 rounded-full text-[10px] font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                    Active
+                                  </span>
+                                </td>
+                              </tr>
+                            );
+                          })}
                         </tbody>
                       </table>
                     </div>
@@ -541,15 +748,17 @@ export default function MyTeamPortalPage() {
                         ? reg.players
                         : [];
                       const batchAthletes = rawAths.filter((a: any) => {
-                        const q = searchQuery.toLowerCase();
-                        const mainCat = getMainCategory(a).toLowerCase();
-                        const subName = getSubCategory(a).toLowerCase();
+                        const q = searchQuery.toLowerCase().trim();
+                        if (!q) return true;
+                        const pairs = getAthleteCategories(a);
+                        const matchesCat = pairs.some(
+                          (p) => p.mainCategory.toLowerCase().includes(q) || p.subCategory.toLowerCase().includes(q)
+                        );
                         return (
                           (a.name || '').toLowerCase().includes(q) ||
                           (a.cnic || a.cnicOrBForm || '').toLowerCase().includes(q) ||
                           (a.belt || '').toLowerCase().includes(q) ||
-                          mainCat.includes(q) ||
-                          subName.includes(q)
+                          matchesCat
                         );
                       });
                       const batchCode = `#TLP-${String(reg._id || '').slice(-8).toUpperCase()}`;
@@ -608,30 +817,100 @@ export default function MyTeamPortalPage() {
                                     </tr>
                                   </thead>
                                   <tbody className="divide-y divide-slate-100 text-slate-700">
-                                    {batchAthletes.map((ath: any, i: number) => (
-                                      <tr key={i} className="hover:bg-slate-50 transition">
-                                        <td className="py-3 pl-6 pr-3 font-bold text-slate-400">{i + 1}</td>
-                                        <td className="py-3 px-4 font-black text-slate-900">{ath.name}</td>
-                                        <td className="py-3 px-4 text-slate-600">
-                                          {ath.age ? `${ath.age} Yrs` : '—'} / {ath.gender || 'Male'}
-                                        </td>
-                                        <td className="py-3 px-4">
-                                          <span className="font-bold text-[#1E3A8A] uppercase">
-                                            {getMainCategory(ath)}
-                                          </span>
-                                        </td>
-                                        <td className="py-3 px-4 text-xs">
-                                          <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-semibold text-[11px] uppercase border border-slate-200 inline-block">
-                                            {getSubCategory(ath)}
-                                          </span>
-                                        </td>
-                                        <td className="py-3 px-4 text-right pr-6">
-                                          <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                            Active
-                                          </span>
-                                        </td>
-                                      </tr>
-                                    ))}
+                                    {batchAthletes.map((ath: any, i: number) => {
+                                      const pairs = getAthleteCategories(ath);
+                                      const athKey = `batch_${reg._id || bIdx}_ath_${ath._id || ath.name || i}`;
+                                      const isCatExpanded = expandedAthleteCategories[athKey] !== false;
+
+                                      return (
+                                        <tr key={i} className="hover:bg-slate-50 transition align-top">
+                                          <td className="py-3 pl-6 pr-3 font-bold text-slate-400">{i + 1}</td>
+                                          <td className="py-3 px-4 font-black text-slate-900">{ath.name}</td>
+                                          <td className="py-3 px-4 text-slate-600 whitespace-nowrap">
+                                            {ath.age ? `${ath.age} Yrs` : '—'} / {ath.gender || 'Male'}
+                                          </td>
+                                          <td className="py-3 px-4">
+                                            {pairs.length <= 1 ? (
+                                              <span className="font-bold text-[#1E3A8A] uppercase">
+                                                {pairs[0]?.mainCategory || 'General Category'}
+                                              </span>
+                                            ) : (
+                                              <div className="flex flex-col gap-1.5">
+                                                <button
+                                                  type="button"
+                                                  onClick={() => toggleAthleteCategories(athKey)}
+                                                  className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-blue-50 text-[#1E3A8A] border border-blue-200 hover:bg-blue-100 transition cursor-pointer w-fit"
+                                                >
+                                                  <Layers className="w-3 h-3 text-[#1E3A8A]" />
+                                                  <span>{pairs.length} Categories</span>
+                                                  <ChevronDown
+                                                    className={`w-3 h-3 text-[#1E3A8A] transition-transform duration-200 ${
+                                                      isCatExpanded ? 'rotate-180' : ''
+                                                    }`}
+                                                  />
+                                                </button>
+
+                                                {isCatExpanded ? (
+                                                  <div className="space-y-1 pt-0.5 animate-in fade-in duration-150">
+                                                    {pairs.map((p, pIdx) => (
+                                                      <div key={pIdx} className="flex items-center gap-1.5">
+                                                        <span className="w-4 h-4 rounded-md bg-blue-100 text-[#1E3A8A] text-[9px] font-black flex items-center justify-center shrink-0">
+                                                          #{pIdx + 1}
+                                                        </span>
+                                                        <span className="font-bold text-[#1E3A8A] uppercase text-xs leading-tight">
+                                                          {p.mainCategory}
+                                                        </span>
+                                                      </div>
+                                                    ))}
+                                                  </div>
+                                                ) : (
+                                                  <div className="text-[11px] font-bold text-slate-600">
+                                                    {pairs[0]?.mainCategory} <span className="text-[#1E3A8A] font-black">+{pairs.length - 1} more</span>
+                                                  </div>
+                                                )}
+                                              </div>
+                                            )}
+                                          </td>
+                                          <td className="py-3 px-4 text-xs">
+                                            {pairs.length <= 1 ? (
+                                              <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-semibold text-[11px] uppercase border border-slate-200 inline-block">
+                                                {pairs[0]?.subCategory || 'Open Division'}
+                                              </span>
+                                            ) : (
+                                              <div className="flex flex-col gap-1.5">
+                                                <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-slate-100 text-slate-600 border border-slate-200 w-fit">
+                                                  <span>{pairs.length} Divisions</span>
+                                                </div>
+
+                                                {isCatExpanded ? (
+                                                  <div className="space-y-1 pt-0.5 animate-in fade-in duration-150">
+                                                    {pairs.map((p, pIdx) => (
+                                                      <div key={pIdx} className="flex items-center gap-1.5">
+                                                        <span className="w-4 h-4 rounded-md bg-slate-200 text-slate-700 text-[9px] font-bold flex items-center justify-center shrink-0">
+                                                          #{pIdx + 1}
+                                                        </span>
+                                                        <span className="px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700 font-semibold text-[10px] uppercase border border-slate-200 inline-block leading-tight">
+                                                          {p.subCategory}
+                                                        </span>
+                                                      </div>
+                                                    ))}
+                                                  </div>
+                                                ) : (
+                                                  <div className="text-[11px] font-semibold text-slate-600">
+                                                    {pairs[0]?.subCategory} <span className="text-slate-400 font-black">+{pairs.length - 1} more</span>
+                                                  </div>
+                                                )}
+                                              </div>
+                                            )}
+                                          </td>
+                                          <td className="py-3 px-4 text-right pr-6">
+                                            <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                              Active
+                                            </span>
+                                          </td>
+                                        </tr>
+                                      );
+                                    })}
                                   </tbody>
                                 </table>
                               )}
