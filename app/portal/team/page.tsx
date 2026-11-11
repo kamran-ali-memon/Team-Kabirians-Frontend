@@ -39,6 +39,7 @@ export default function MyTeamPortalPage() {
   const [athletes, setAthletes] = useState<any[]>([]);
   const [registrations, setRegistrations] = useState<any[]>([]);
   const [eventsMap, setEventsMap] = useState<{ [key: string]: any }>({});
+  const [categoriesMap, setCategoriesMap] = useState<{ [id: string]: string }>({});
   const [selectedTab, setSelectedTab] = useState<string>('all');
   const [expandedBatches, setExpandedBatches] = useState<Record<string, boolean>>({});
   const [searchQuery, setSearchQuery] = useState('');
@@ -68,6 +69,39 @@ export default function MyTeamPortalPage() {
       let roster: any[] = [];
       let myRegs: any[] = [];
       const evMap: { [key: string]: any } = {};
+      const catMap: { [key: string]: string } = {};
+
+      try {
+        const catRes = await api.get('/categories');
+        const cList = catRes.data?.data || catRes.data?.categories || catRes.data || [];
+        if (Array.isArray(cList)) {
+          cList.forEach((c: any) => {
+            const cid = String(c._id || c.id || '').trim();
+            const cname = c.name || c.title || c.categoryName || '';
+            if (cid && cname) catMap[cid] = cname;
+          });
+        }
+      } catch (err) {
+        // Fallback handled below
+      }
+
+      try {
+        const pEvRes = await api.get('/portal/events');
+        const pEvs = pEvRes.data?.data || [];
+        if (Array.isArray(pEvs)) {
+          pEvs.forEach((ev: any) => {
+            if (Array.isArray(ev.categories)) {
+              ev.categories.forEach((c: any) => {
+                const cid = String(c._id || c.id || '').trim();
+                const cname = c.name || c.title || c.categoryName || '';
+                if (cid && cname) catMap[cid] = cname;
+              });
+            }
+          });
+        }
+      } catch (err) {
+        // Fallback handled below
+      }
 
       try {
         const res2 = await api.get('/portal/dashboard');
@@ -78,6 +112,13 @@ export default function MyTeamPortalPage() {
           d.events.forEach((ev: any) => {
             const id = String(ev._id || ev.id);
             evMap[id] = ev;
+            if (Array.isArray(ev.categories)) {
+              ev.categories.forEach((c: any) => {
+                const cid = String(c._id || c.id || '').trim();
+                const cname = c.name || c.title || c.categoryName || '';
+                if (cid && cname) catMap[cid] = cname;
+              });
+            }
           });
         }
         if (Array.isArray(d.athletes)) roster = d.athletes;
@@ -93,6 +134,7 @@ export default function MyTeamPortalPage() {
 
       setRegistrations(myRegs);
       setEventsMap(evMap);
+      setCategoriesMap(catMap);
       setAthletes(roster);
     } catch (err) {
       console.error('Error fetching team:', err);
@@ -166,28 +208,62 @@ export default function MyTeamPortalPage() {
     });
   })();
 
-  // Extracts Main Category Name cleanly
+  // Helper to check if a string is a 24-character hexadecimal MongoDB ObjectId
+  const isObjectId = (val: any): boolean => {
+    if (!val || typeof val !== 'string') return false;
+    return /^[0-9a-fA-F]{24}$/.test(val.trim());
+  };
+
+  // Extracts Main Category Name cleanly (resolves MongoDB ObjectId to readable category name)
   const getMainCategory = (ath: any): string => {
+    // 1. Direct athlete categoryName if valid string and not ObjectId
+    if (ath.categoryName && typeof ath.categoryName === 'string') {
+      const trimmed = ath.categoryName.trim();
+      if (!isObjectId(trimmed)) return trimmed;
+      if (categoriesMap[trimmed]) return categoriesMap[trimmed];
+    }
+
+    // 2. Check selectedCategories or categories array
     const catArray = Array.isArray(ath.selectedCategories) && ath.selectedCategories.length > 0
       ? ath.selectedCategories
       : Array.isArray(ath.categories) && ath.categories.length > 0
       ? ath.categories
       : [];
 
-    const firstCat = catArray[0];
-    const catName =
-      (typeof firstCat === 'object' && firstCat !== null
-        ? firstCat.name || firstCat.categoryName || firstCat.title
-        : typeof firstCat === 'string' && firstCat.trim() !== ''
-        ? firstCat
-        : '') ||
-      ath.categoryName ||
-      ath.category ||
-      ath.tournamentCategory ||
-      '';
+    for (const cat of catArray) {
+      if (typeof cat === 'object' && cat !== null) {
+        const name = cat.name || cat.categoryName || cat.title || '';
+        if (name && typeof name === 'string' && !isObjectId(name)) {
+          return name.trim();
+        }
+        const cid = String(cat.categoryId || cat._id || cat.id || '').trim();
+        if (cid && categoriesMap[cid]) {
+          return categoriesMap[cid];
+        }
+      } else if (typeof cat === 'string' && cat.trim() !== '') {
+        const trimmed = cat.trim();
+        if (categoriesMap[trimmed]) {
+          return categoriesMap[trimmed];
+        }
+        if (!isObjectId(trimmed)) {
+          return trimmed;
+        }
+      }
+    }
 
-    if (catName && catName.trim() !== '') return catName.trim();
-    if (ath.belt && ath.belt.trim().toUpperCase() !== 'WHITE') return ath.belt.trim();
+    // 3. Fallbacks: category, tournamentCategory
+    const otherCat = ath.category || ath.tournamentCategory;
+    if (otherCat && typeof otherCat === 'string') {
+      const trimmed = otherCat.trim();
+      if (categoriesMap[trimmed]) return categoriesMap[trimmed];
+      if (!isObjectId(trimmed)) return trimmed;
+    }
+
+    // 4. Belt fallback if meaningful
+    if (ath.belt && typeof ath.belt === 'string' && ath.belt.trim().toUpperCase() !== 'WHITE' && !isObjectId(ath.belt)) {
+      return ath.belt.trim();
+    }
+
     return 'General Category';
   };
 
@@ -212,10 +288,10 @@ export default function MyTeamPortalPage() {
       ath.weight ||
       '';
 
-    if (subName && subName.trim() !== '' && subName.trim().toUpperCase() !== 'WHITE') {
+    if (subName && typeof subName === 'string' && subName.trim() !== '' && subName.trim().toUpperCase() !== 'WHITE' && !isObjectId(subName)) {
       return subName.trim();
     }
-    if (ath.belt && ath.belt.trim().toUpperCase() !== 'WHITE') {
+    if (ath.belt && typeof ath.belt === 'string' && ath.belt.trim().toUpperCase() !== 'WHITE' && !isObjectId(ath.belt)) {
       return ath.belt.trim();
     }
     return 'Open Division';
@@ -223,15 +299,14 @@ export default function MyTeamPortalPage() {
 
   const filteredAthletes = currentTabAthletes.filter((a) => {
     const q = searchQuery.toLowerCase();
-    const firstCat = (Array.isArray(a.selectedCategories) && a.selectedCategories[0]) || (Array.isArray(a.categories) && a.categories[0]);
-    const catName = (typeof firstCat === 'object' && firstCat !== null ? firstCat.name || firstCat.categoryName : '') || a.categoryName || '';
-    const subName = (typeof firstCat === 'object' && firstCat !== null ? firstCat.subCategory || firstCat.selectedSubcategory : '') || a.subCategory || a.division || '';
+    const mainCat = getMainCategory(a).toLowerCase();
+    const subName = getSubCategory(a).toLowerCase();
     return (
       (a.name || '').toLowerCase().includes(q) ||
       (a.cnic || a.cnicOrBForm || '').toLowerCase().includes(q) ||
       (a.belt || '').toLowerCase().includes(q) ||
-      catName.toLowerCase().includes(q) ||
-      subName.toLowerCase().includes(q)
+      mainCat.includes(q) ||
+      subName.includes(q)
     );
   });
 
@@ -467,15 +542,14 @@ export default function MyTeamPortalPage() {
                         : [];
                       const batchAthletes = rawAths.filter((a: any) => {
                         const q = searchQuery.toLowerCase();
-                        const firstCat = (Array.isArray(a.selectedCategories) && a.selectedCategories[0]) || (Array.isArray(a.categories) && a.categories[0]);
-                        const catName = (typeof firstCat === 'object' && firstCat !== null ? firstCat.name || firstCat.categoryName : '') || a.categoryName || '';
-                        const subName = (typeof firstCat === 'object' && firstCat !== null ? firstCat.subCategory || firstCat.selectedSubcategory : '') || a.subCategory || a.division || '';
+                        const mainCat = getMainCategory(a).toLowerCase();
+                        const subName = getSubCategory(a).toLowerCase();
                         return (
                           (a.name || '').toLowerCase().includes(q) ||
                           (a.cnic || a.cnicOrBForm || '').toLowerCase().includes(q) ||
                           (a.belt || '').toLowerCase().includes(q) ||
-                          catName.toLowerCase().includes(q) ||
-                          subName.toLowerCase().includes(q)
+                          mainCat.includes(q) ||
+                          subName.includes(q)
                         );
                       });
                       const batchCode = `#TLP-${String(reg._id || '').slice(-8).toUpperCase()}`;
