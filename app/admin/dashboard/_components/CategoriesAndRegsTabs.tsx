@@ -1,8 +1,9 @@
 'use client';
 
+import { useState } from 'react';
 import {
   Plus, ArrowRight, FileSpreadsheet, ArrowLeft, Layers,
-  Trash2, Download, CreditCard, CheckCircle2, X
+  Trash2, Download, CreditCard, CheckCircle2, X, ChevronDown, ChevronUp, Eye
 } from 'lucide-react';
 import {
   getAthletes,
@@ -294,6 +295,9 @@ export function RegistrationsTab({
   setDetailActiveTab,
   handleVerifyPayment,
 }: any) {
+  const [expandedBatchIdx, setExpandedBatchIdx] = useState<number | null>(null);
+  const [batchFilter, setBatchFilter] = useState<number | 'all'>('all');
+
   const targetEvId = selectedRegEvent ? String(selectedRegEvent._id || selectedRegEvent.id) : '';
   const evRegs = selectedRegEvent
     ? registrations.filter((r: any) => getEntityEventId(r) === targetEvId)
@@ -542,36 +546,193 @@ export function RegistrationsTab({
 
               {inspectReg.batches && inspectReg.batches.length > 1 && (
                 <div className="bg-white p-6 rounded-3xl border shadow-2xs space-y-3">
-                  <h4 className="font-black text-sm text-slate-900 uppercase tracking-wide">
-                    Registration Batches Breakdown ({inspectReg.batches.length} Batches)
-                  </h4>
-                  <div className="divide-y border rounded-2xl overflow-hidden text-xs">
+                  <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+                    <div>
+                      <h4 className="font-black text-sm text-slate-900 uppercase tracking-wide">
+                        Registration Batches Breakdown ({inspectReg.batches.length} Batches)
+                      </h4>
+                      <p className="text-[11px] text-slate-500 mt-0.5">
+                        Click on any batch to view its registered team members and attached payment slip.
+                      </p>
+                    </div>
+                    <span className="text-[10px] font-black uppercase tracking-wider text-blue-700 bg-blue-50 px-2.5 py-1 rounded-full border border-blue-200">
+                      Interactive Breakdown
+                    </span>
+                  </div>
+
+                  <div className="divide-y border border-slate-200 rounded-2xl overflow-hidden text-xs">
                     {inspectReg.batches.map((b: any, bIdx: number) => {
                       const bAthletes = getAthletes(b);
+                      const isExpanded = expandedBatchIdx === bIdx;
+                      const slipForBatch = inspectReg.paymentSlips?.find(
+                        (s: any) => s.batchNumber === bIdx + 1 || s.batchId === getRegId(b)
+                      );
+
                       return (
-                        <div key={bIdx} className="p-3.5 flex justify-between items-center bg-slate-50/50 hover:bg-slate-50">
-                          <div>
-                            <span className="font-bold text-slate-900 mr-2">Batch #{bIdx + 1}</span>
-                            <span className="text-[11px] text-slate-400">
-                              Submitted on {new Date(b.createdAt || b.paymentDate || Date.now()).toLocaleDateString()}
-                            </span>
+                        <div key={bIdx} className="transition">
+                          <div
+                            onClick={() => setExpandedBatchIdx(isExpanded ? null : bIdx)}
+                            className={`p-3.5 flex justify-between items-center cursor-pointer transition select-none ${
+                              isExpanded ? 'bg-blue-50/70 font-bold' : 'bg-slate-50/50 hover:bg-slate-100/70'
+                            }`}
+                          >
+                            <div className="flex items-center gap-2.5">
+                              <span className="w-6 h-6 rounded-lg bg-[#0B132B] text-white flex items-center justify-center font-black text-[11px]">
+                                #{bIdx + 1}
+                              </span>
+                              <div>
+                                <span className="font-black text-slate-900 text-xs mr-2">
+                                  Batch #{bIdx + 1}
+                                </span>
+                                <span className="text-[11px] text-slate-400">
+                                  Submitted on {new Date(b.createdAt || b.paymentDate || Date.now()).toLocaleDateString()}
+                                </span>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-2">
+                              <span className="px-2.5 py-1 rounded-md font-bold bg-blue-50 text-[#1E3A8A] border border-blue-200">
+                                {bAthletes.length} {bAthletes.length === 1 ? 'Athlete' : 'Athletes'}
+                              </span>
+                              <span
+                                className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase ${
+                                  (b.registrationStatus || b.status) === 'approved'
+                                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                    : (b.registrationStatus || b.status) === 'rejected'
+                                    ? 'bg-red-50 text-red-700 border border-red-200'
+                                    : 'bg-amber-50 text-amber-700 border border-amber-200'
+                                }`}
+                              >
+                                {b.registrationStatus || b.status || 'under_review'}
+                              </span>
+                              {isExpanded ? (
+                                <ChevronUp className="w-4 h-4 text-slate-500" />
+                              ) : (
+                                <ChevronDown className="w-4 h-4 text-slate-500" />
+                              )}
+                            </div>
                           </div>
-                          <div className="flex items-center gap-2">
-                            <span className="px-2 py-0.5 rounded-md font-bold bg-blue-50 text-blue-700">
-                              {bAthletes.length} {bAthletes.length === 1 ? 'Athlete' : 'Athletes'}
-                            </span>
-                            <span
-                              className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase ${
-                                (b.registrationStatus || b.status) === 'approved'
-                                ? 'bg-emerald-50 text-emerald-700'
-                                : (b.registrationStatus || b.status) === 'rejected'
-                                ? 'bg-red-50 text-red-700'
-                                : 'bg-amber-50 text-amber-700'
-                              }`}
-                            >
-                              {b.registrationStatus || b.status || 'under_review'}
-                            </span>
-                          </div>
+
+                          {isExpanded && (
+                            <div className="p-4 bg-white border-t border-slate-200 space-y-4 animate-in fade-in">
+                              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 pb-2 border-b border-slate-100">
+                                <span className="font-black text-xs text-slate-800 uppercase tracking-wide">
+                                  🥋 Athletes in Batch #{bIdx + 1} ({bAthletes.length} Competitors)
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setBatchFilter(bIdx + 1);
+                                    setDetailActiveTab('team_members');
+                                  }}
+                                  className="text-xs font-bold text-blue-600 hover:text-blue-800 flex items-center gap-1 cursor-pointer"
+                                >
+                                  <span>View in Athletes Tab</span>
+                                  <ArrowRight className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+
+                              {bAthletes.length === 0 ? (
+                                <div className="p-4 text-center text-slate-400 text-xs">
+                                  Is batch mein koi athlete registered nahi hai.
+                                </div>
+                              ) : (
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                  {bAthletes.map((ath: any, aIdx: number) => {
+                                    const cnic = ath.cnic || ath.cnicOrBForm || ath.bForm || 'N/A';
+                                    const belt = ath.subCategory || ath.division || ath.belt || 'Standard Open';
+                                    const cat =
+                                      ath.categoryName ||
+                                      (Array.isArray(ath.selectedCategories) && ath.selectedCategories[0]?.name) ||
+                                      'Standard Category';
+
+                                    return (
+                                      <div
+                                        key={aIdx}
+                                        className="p-3 bg-slate-50/80 rounded-xl border border-slate-200 text-xs space-y-2 hover:bg-slate-50 transition"
+                                      >
+                                        <div className="flex justify-between items-start">
+                                          <div>
+                                            <div className="font-black text-slate-900 text-sm">{ath.name}</div>
+                                            <span className="text-[10px] text-slate-400 font-bold uppercase">
+                                              Athlete ID: #{ath._id ? ath._id.toString().slice(-6).toUpperCase() : `ATH-${aIdx + 1}`}
+                                            </span>
+                                          </div>
+                                          <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase bg-blue-100 text-[#1E3A8A]">
+                                            {belt}
+                                          </span>
+                                        </div>
+
+                                        <div className="grid grid-cols-3 gap-2 bg-white p-2 rounded-lg border border-slate-200/80 text-[11px]">
+                                          <div>
+                                            <span className="text-slate-400 block text-[9px] font-bold uppercase">Age</span>
+                                            <span className="font-bold text-slate-800">{ath.age ? `${ath.age} Yrs` : 'N/A'}</span>
+                                          </div>
+                                          <div>
+                                            <span className="text-slate-400 block text-[9px] font-bold uppercase">Gender</span>
+                                            <span className="font-bold text-slate-800 capitalize">{ath.gender || 'N/A'}</span>
+                                          </div>
+                                          <div>
+                                            <span className="text-slate-400 block text-[9px] font-bold uppercase">CNIC</span>
+                                            <span className="font-mono font-bold text-slate-800 text-[10px]">{cnic}</span>
+                                          </div>
+                                        </div>
+
+                                        <div className="text-[11px] font-bold text-emerald-800 flex items-center gap-1.5 pt-1">
+                                          <span>🥋</span>
+                                          <span>Category: {cat}</span>
+                                        </div>
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              )}
+
+                              {slipForBatch && (
+                                <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 text-xs">
+                                  <div className="space-y-0.5">
+                                    <div className="font-bold text-slate-800">
+                                      Batch #{bIdx + 1} Payment:{' '}
+                                      <span className="text-emerald-700 font-black">
+                                        PKR {Number(slipForBatch.amountPaid).toLocaleString()}
+                                      </span>
+                                    </div>
+                                    <div className="text-[11px] text-slate-500">
+                                      Method: <b>{slipForBatch.paymentMethod || 'Bank Transfer'}</b> &bull; Tx ID:{' '}
+                                      <b className="font-mono">{slipForBatch.transactionId}</b>
+                                    </div>
+                                  </div>
+
+                                  <div className="flex items-center gap-2">
+                                    {slipForBatch.slipUrl && (
+                                      <button
+                                        type="button"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          window.open(slipForBatch.slipUrl, '_blank');
+                                        }}
+                                        className="px-2.5 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-lg text-xs font-bold transition flex items-center gap-1 cursor-pointer"
+                                      >
+                                        <Eye className="w-3.5 h-3.5" />
+                                        <span>View Slip</span>
+                                      </button>
+                                    )}
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleVerifyPayment(slipForBatch.batchId, 'approved');
+                                      }}
+                                      className="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold transition cursor-pointer"
+                                    >
+                                      Approve Batch
+                                    </button>
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          )}
                         </div>
                       );
                     })}
@@ -583,7 +744,7 @@ export function RegistrationsTab({
 
           {detailActiveTab === 'team_members' && (
             <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-2xs space-y-5 animate-in fade-in">
-              <div className="flex justify-between items-center pb-3 border-b border-slate-100">
+              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-3 border-b border-slate-100">
                 <div>
                   <h4 className="font-black text-base text-slate-900">
                     Registered Athletes / Competitors
@@ -597,13 +758,53 @@ export function RegistrationsTab({
                 </span>
               </div>
 
+              {/* Batch Filter Pills */}
+              {inspectReg.batches && inspectReg.batches.length > 1 && (
+                <div className="flex flex-wrap items-center gap-2 bg-slate-50 p-2.5 rounded-2xl border border-slate-200 text-xs">
+                  <span className="text-[10px] font-black uppercase text-slate-400 mr-1">Filter Batch:</span>
+                  <button
+                    type="button"
+                    onClick={() => setBatchFilter('all')}
+                    className={`px-3 py-1 rounded-full text-xs font-bold transition cursor-pointer ${
+                      batchFilter === 'all'
+                        ? 'bg-[#1E3A8A] text-white shadow-2xs'
+                        : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'
+                    }`}
+                  >
+                    All Athletes ({getAthletes(inspectReg).length})
+                  </button>
+                  {inspectReg.batches.map((b: any, bIdx: number) => {
+                    const bCount = getAthletes(b).length;
+                    return (
+                      <button
+                        key={bIdx}
+                        type="button"
+                        onClick={() => setBatchFilter(bIdx + 1)}
+                        className={`px-3 py-1 rounded-full text-xs font-bold transition cursor-pointer ${
+                          batchFilter === bIdx + 1
+                            ? 'bg-purple-600 text-white shadow-2xs'
+                            : 'bg-white text-purple-700 border border-purple-200 hover:bg-purple-50'
+                        }`}
+                      >
+                        Batch #{bIdx + 1} ({bCount})
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
               {getAthletes(inspectReg).length === 0 ? (
                 <div className="p-8 text-center text-slate-400 text-xs font-semibold bg-slate-50 rounded-2xl border border-dashed border-slate-200">
                   Is team registration mein koi athlete mojood nahi hai.
                 </div>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {getAthletes(inspectReg).map((p: any, idx: number) => {
+                  {getAthletes(inspectReg)
+                    .filter((p: any) => {
+                      if (batchFilter === 'all') return true;
+                      return p._batchNumber === batchFilter;
+                    })
+                    .map((p: any, idx: number) => {
                     const resolvedCategories = (() => {
                       if (p.categoryName) return [p.categoryName];
 

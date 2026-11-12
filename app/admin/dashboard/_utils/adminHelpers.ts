@@ -50,6 +50,9 @@ export const isRegRejected = (st: string) => (st || '').toLowerCase() === 'rejec
 
 export const isInternationalReg = (reg: any): boolean => {
   if (!reg) return false;
+  if (Array.isArray(reg.batches) && reg.batches.length > 0) {
+    if (reg.batches.some((b: any) => isInternationalReg(b))) return true;
+  }
   const curr = String(
     reg.currency || reg.paymentCurrency || reg.regCurrency || ''
   ).trim().toUpperCase();

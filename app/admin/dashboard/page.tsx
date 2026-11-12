@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, Fragment } from 'react';
+import { useEffect, useState, useMemo, Fragment } from 'react';
 import { useRouter } from 'next/navigation';
 import api from '@/lib/api';
 import { uploadDirectToCloudinary } from '@/lib/upload';
@@ -23,7 +23,8 @@ import {
   getSubcategoryAthletesCount as helperSubCount,
   getAthletes,
   getEntityEventId,
-  getPlayerVideoUrl
+  getPlayerVideoUrl,
+  groupRegistrationsByTeam,
 } from './_utils/adminHelpers';
 
 export default function AdminDashboardPage() {
@@ -397,8 +398,12 @@ export default function AdminDashboardPage() {
       })
     : [];
 
-  const filteredPayments = currentEventRegistrations.filter((r) => {
-    const st = (r.registrationStatus || r.status || '').toLowerCase();
+  const consolidatedPaymentTeams = useMemo(() => {
+    return groupRegistrationsByTeam(currentEventRegistrations);
+  }, [currentEventRegistrations]);
+
+  const filteredPayments = consolidatedPaymentTeams.filter((team: any) => {
+    const st = (team.registrationStatus || team.status || '').toLowerCase();
     if (paymentFilterTab === 'pending') return isRegPending(st);
     if (paymentFilterTab === 'full') return isRegApproved(st);
     if (paymentFilterTab === 'rejected') return isRegRejected(st);
@@ -1776,6 +1781,7 @@ export default function AdminDashboardPage() {
               setPaymentPage={setPaymentPage}
               itemsPerPage={itemsPerPage}
               currentEventRegistrations={currentEventRegistrations}
+              consolidatedPaymentTeams={consolidatedPaymentTeams}
               filteredPayments={filteredPayments}
               totalPaymentPages={totalPaymentPages}
               paginatedPayments={paginatedPayments}

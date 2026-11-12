@@ -935,6 +935,217 @@ export default function AdminModals({
                 selectedPaymentProof.remainingBalance ?? (isHalf ? totalDue - totalPaid : 0)
               );
 
+              const isMultiBatch = Boolean(
+                selectedPaymentProof.batches && selectedPaymentProof.batches.length > 1
+              );
+
+              if (isMultiBatch) {
+                return (
+                  <div className="space-y-6">
+                    {/* Multi-Batch Header Info */}
+                    <div className="flex flex-wrap items-center justify-between gap-3 p-4 bg-purple-50/70 rounded-2xl border border-purple-200 text-xs">
+                      <div className="flex items-center gap-2">
+                        <span className="font-black text-slate-900 text-sm">
+                          {selectedPaymentProof.teamName || 'Team'}
+                        </span>
+                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-purple-100 text-purple-800 border border-purple-300">
+                          {selectedPaymentProof.batches.length} Batches Consolidated
+                        </span>
+                      </div>
+                      <span className="text-slate-600 font-semibold">
+                        Coach: <b>{selectedPaymentProof.coachName}</b> &bull; Total Athletes: <b>{selectedPaymentProof.totalAthletesCount || selectedPaymentProof.allAthletes?.length || 0}</b>
+                      </span>
+                    </div>
+
+                    {/* Financial Summary */}
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200 text-xs">
+                      <div>
+                        <span className="text-slate-400 block text-[10px] font-bold uppercase">Total Due</span>
+                        <span className="font-mono font-bold text-slate-800 text-sm">
+                          PKR {Number(selectedPaymentProof.totalAmountDue || 0).toLocaleString()}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-slate-400 block text-[10px] font-bold uppercase">Total Paid</span>
+                        <span className="font-mono font-black text-emerald-700 text-sm">
+                          PKR {Number(selectedPaymentProof.totalAmountPaid || 0).toLocaleString()}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-slate-400 block text-[10px] font-bold uppercase">Remaining Balance</span>
+                        <span className={`font-mono font-black text-sm ${Number(selectedPaymentProof.remainingBalance || 0) > 0 ? 'text-red-600' : 'text-slate-700'}`}>
+                          PKR {Number(selectedPaymentProof.remainingBalance || 0).toLocaleString()}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-slate-400 block text-[10px] font-bold uppercase">Overall Status</span>
+                        <span className={`inline-block mt-0.5 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase ${
+                          selectedPaymentProof.registrationStatus === 'approved'
+                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                            : selectedPaymentProof.registrationStatus === 'rejected'
+                            ? 'bg-red-50 text-red-700 border border-red-200'
+                            : 'bg-amber-50 text-amber-700 border border-amber-200'
+                        }`}>
+                          {selectedPaymentProof.registrationStatus || 'Under Review'}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Batches Slips Grid */}
+                    <div className="space-y-3">
+                      <div className="flex justify-between items-center">
+                        <span className="font-black text-xs text-slate-900 uppercase tracking-wide">
+                          Attached Payment Proofs ({(selectedPaymentProof.paymentSlips || []).length} Receipts)
+                        </span>
+                        <span className="text-[11px] text-slate-400">Review receipts for each submitted batch</span>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-h-[50vh] overflow-y-auto pr-1">
+                        {(selectedPaymentProof.paymentSlips || []).map((slip: any, sIdx: number) => (
+                          <div key={sIdx} className="p-4 bg-slate-50/80 rounded-2xl border border-slate-200 space-y-3">
+                            <div className="flex justify-between items-center pb-2 border-b">
+                              <span className="font-black text-xs text-slate-900">
+                                Batch #{slip.batchNumber} Receipt
+                              </span>
+                              <span className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase ${
+                                slip.status === 'approved'
+                                  ? 'bg-emerald-50 text-emerald-700'
+                                  : slip.status === 'rejected'
+                                  ? 'bg-red-50 text-red-700'
+                                  : 'bg-amber-50 text-amber-700'
+                              }`}>
+                                {slip.status}
+                              </span>
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-2 text-xs">
+                              <div>
+                                <span className="text-[10px] text-slate-400 block font-bold uppercase">Method</span>
+                                <span className="font-bold text-slate-800">{slip.paymentMethod || 'Bank Transfer'}</span>
+                              </div>
+                              <div>
+                                <span className="text-[10px] text-slate-400 block font-bold uppercase">Tx ID</span>
+                                <span className="font-mono font-bold text-slate-900 text-[11px] truncate block">{slip.transactionId}</span>
+                              </div>
+                              <div>
+                                <span className="text-[10px] text-slate-400 block font-bold uppercase">Amount Paid</span>
+                                <span className="font-bold text-emerald-700">PKR {Number(slip.amountPaid).toLocaleString()}</span>
+                              </div>
+                              <div>
+                                <span className="text-[10px] text-slate-400 block font-bold uppercase">Date</span>
+                                <span className="font-semibold text-slate-700">{new Date(slip.paymentDate).toLocaleDateString()}</span>
+                              </div>
+                            </div>
+
+                            <div className="rounded-xl border border-slate-200 overflow-hidden bg-white h-44 flex items-center justify-center p-2 relative group">
+                              {slip.slipUrl ? (
+                                <img
+                                  src={slip.slipUrl}
+                                  alt={`Batch #${slip.batchNumber} Receipt`}
+                                  className="w-full h-full object-contain cursor-pointer hover:scale-105 transition-transform"
+                                  onClick={() => window.open(slip.slipUrl, '_blank')}
+                                />
+                              ) : (
+                                <div className="text-center p-4 text-slate-400">
+                                  <CreditCard className="w-6 h-6 mx-auto mb-1 opacity-40 text-blue-900" />
+                                  <p className="text-[11px]">No receipt image attached</p>
+                                </div>
+                              )}
+                            </div>
+
+                            <div className="flex items-center justify-between gap-2 pt-2 border-t">
+                              {slip.slipUrl && (
+                                <button
+                                  type="button"
+                                  onClick={() => downloadReceiptImage(slip.slipUrl, `Receipt_${selectedPaymentProof.teamName}_Batch${slip.batchNumber}.jpg`)}
+                                  className="text-blue-600 font-bold hover:underline inline-flex items-center gap-1 text-[11px] cursor-pointer"
+                                >
+                                  <Download className="w-3 h-3" /> Download
+                                </button>
+                              )}
+
+                              <div className="flex items-center gap-1.5 ml-auto">
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    await handleVerifyPayment(slip.batchId, 'approved');
+                                    setSelectedPaymentProof((prev: any) => {
+                                      if (!prev) return null;
+                                      const updatedSlips = (prev.paymentSlips || []).map((s: any) =>
+                                        s.batchId === slip.batchId ? { ...s, status: 'approved' } : s
+                                      );
+                                      return { ...prev, paymentSlips: updatedSlips };
+                                    });
+                                  }}
+                                  className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold cursor-pointer"
+                                >
+                                  Approve
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    await handleVerifyPayment(slip.batchId, 'rejected');
+                                    setSelectedPaymentProof((prev: any) => {
+                                      if (!prev) return null;
+                                      const updatedSlips = (prev.paymentSlips || []).map((s: any) =>
+                                        s.batchId === slip.batchId ? { ...s, status: 'rejected' } : s
+                                      );
+                                      return { ...prev, paymentSlips: updatedSlips };
+                                    });
+                                  }}
+                                  className="px-2.5 py-1 bg-red-50 hover:bg-red-100 text-red-600 rounded-lg text-xs font-bold cursor-pointer"
+                                >
+                                  Reject
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Multi-Batch Bottom Actions */}
+                    <div className="flex flex-col sm:flex-row justify-between items-center gap-3 pt-4 border-t border-slate-200">
+                      <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            for (const b of selectedPaymentProof.batches) {
+                              await handleVerifyPayment(getRegId(b), 'approved');
+                            }
+                            setSelectedPaymentProof(null);
+                          }}
+                          className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold cursor-pointer shadow-xs transition"
+                        >
+                          ✓ Approve Entire Team ({selectedPaymentProof.batches.length} Batches)
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            for (const b of selectedPaymentProof.batches) {
+                              await handleVerifyPayment(getRegId(b), 'rejected');
+                            }
+                            setSelectedPaymentProof(null);
+                          }}
+                          className="px-4 py-2.5 bg-red-50 hover:bg-red-100 text-red-600 rounded-xl text-xs font-bold cursor-pointer transition"
+                        >
+                          Reject Entire Team
+                        </button>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => setSelectedPaymentProof(null)}
+                        className="w-full sm:w-auto px-5 py-2.5 bg-white border border-slate-200 text-slate-700 rounded-xl text-xs font-bold cursor-pointer hover:bg-slate-50 transition"
+                      >
+                        Close
+                      </button>
+                    </div>
+                  </div>
+                );
+              }
+
               return (
                 <div className="space-y-6">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-5">

@@ -20,6 +20,7 @@ import {
   getSubcategoryAthletesCount,
   exportCategoryWiseCSV,
   getPlayerVideoUrl,
+  groupRegistrationsByTeam,
 } from '../_utils/adminHelpers';
 
 export function PaymentsTab({
@@ -33,11 +34,14 @@ export function PaymentsTab({
   setPaymentPage,
   itemsPerPage,
   currentEventRegistrations,
+  consolidatedPaymentTeams,
   filteredPayments,
   totalPaymentPages,
   paginatedPayments,
   setSelectedPaymentProof,
 }: any) {
+  const teamsList = consolidatedPaymentTeams || groupRegistrationsByTeam(currentEventRegistrations || []);
+
   return (
     <div className="space-y-6 animate-in fade-in">
       {!selectedPaymentEvent && (
@@ -52,16 +56,17 @@ export function PaymentsTab({
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {events.map((ev: any) => {
               const evId = String(ev._id || ev.id);
-              const evRegs = registrations.filter((r: any) => getEntityEventId(r) === evId);
-              const evPending = evRegs.filter((r: any) =>
+              const eventRegs = registrations.filter((r: any) => getEntityEventId(r) === evId);
+              const consolidatedEvTeams = groupRegistrationsByTeam(eventRegs);
+              const evPending = consolidatedEvTeams.filter((r: any) =>
                 isRegPending(r.registrationStatus || r.status)
               ).length;
 
-              const pkrTotal = evRegs
+              const pkrTotal = consolidatedEvTeams
                 .filter((r: any) => !isInternationalReg(r))
                 .reduce((sum: number, r: any) => sum + (Number(r.totalAmountPaid || r.totalAmountDue) || 0), 0);
 
-              const usdTotal = evRegs
+              const usdTotal = consolidatedEvTeams
                 .filter((r: any) => isInternationalReg(r))
                 .reduce((sum: number, r: any) => sum + (Number(r.totalAmountPaid || r.totalAmountDue) || 0), 0);
 
@@ -99,7 +104,7 @@ export function PaymentsTab({
                       </span>
                       {usdTotal > 0 && (
                         <span className="text-xs font-mono font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md border border-blue-200">
-                          \${usdTotal.toLocaleString()} USD
+                          ${usdTotal.toLocaleString()} USD
                         </span>
                       )}
                     </div>
@@ -141,24 +146,24 @@ export function PaymentsTab({
 
           {/* SEPARATE PKR & USD METRIC CARDS */}
           {(() => {
-            const pkrRegs = currentEventRegistrations.filter((r: any) => !isInternationalReg(r));
-            const usdRegs = currentEventRegistrations.filter((r: any) => isInternationalReg(r));
+            const pkrTeams = teamsList.filter((r: any) => !isInternationalReg(r));
+            const usdTeams = teamsList.filter((r: any) => isInternationalReg(r));
 
-            const pkrTotalAmount = pkrRegs.reduce(
+            const pkrTotalAmount = pkrTeams.reduce(
               (sum: number, r: any) => sum + (Number(r.totalAmountPaid) || Number(r.totalAmountDue) || 0),
               0
             );
 
-            const usdTotalAmount = usdRegs.reduce(
+            const usdTotalAmount = usdTeams.reduce(
               (sum: number, r: any) => sum + (Number(r.totalAmountPaid) || Number(r.totalAmountDue) || 0),
               0
             );
 
-            const pendingCount = currentEventRegistrations.filter((r: any) =>
+            const pendingCount = teamsList.filter((r: any) =>
               isRegPending(r.registrationStatus || r.status)
             ).length;
 
-            const approvedCount = currentEventRegistrations.filter((r: any) =>
+            const approvedCount = teamsList.filter((r: any) =>
               isRegApproved(r.registrationStatus || r.status)
             ).length;
 
@@ -172,7 +177,7 @@ export function PaymentsTab({
                     PKR {pkrTotalAmount.toLocaleString()}
                   </div>
                   <div className="text-[11px] font-bold text-emerald-600 mt-2">
-                    {pkrRegs.length} {pkrRegs.length === 1 ? 'Team' : 'Teams'} Registered
+                    {pkrTeams.length} {pkrTeams.length === 1 ? 'Team' : 'Teams'} Registered
                   </div>
                 </div>
 
@@ -181,10 +186,10 @@ export function PaymentsTab({
                     International Teams (USD)
                   </span>
                   <div className="text-2xl font-black text-blue-600 font-mono mt-1">
-                    \${usdTotalAmount.toLocaleString()} USD
+                    ${usdTotalAmount.toLocaleString()} USD
                   </div>
                   <div className="text-[11px] font-bold text-blue-600 mt-2">
-                    {usdRegs.length} International {usdRegs.length === 1 ? 'Team' : 'Teams'}
+                    {usdTeams.length} International {usdTeams.length === 1 ? 'Team' : 'Teams'}
                   </div>
                 </div>
 
@@ -218,11 +223,11 @@ export function PaymentsTab({
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <div className="flex flex-wrap items-center gap-2.5">
               {[
-                { id: 'all', label: `All (${currentEventRegistrations.length})` },
+                { id: 'all', label: `All (${teamsList.length})` },
                 {
                   id: 'pending',
                   label: `Pending (${
-                    currentEventRegistrations.filter((r: any) =>
+                    teamsList.filter((r: any) =>
                       isRegPending(r.registrationStatus || r.status)
                     ).length
                   })`,
@@ -230,7 +235,7 @@ export function PaymentsTab({
                 {
                   id: 'full',
                   label: `Approved (Full) (${
-                    currentEventRegistrations.filter((r: any) =>
+                    teamsList.filter((r: any) =>
                       isRegApproved(r.registrationStatus || r.status)
                     ).length
                   })`,
@@ -238,7 +243,7 @@ export function PaymentsTab({
                 {
                   id: 'rejected',
                   label: `Rejected (${
-                    currentEventRegistrations.filter((r: any) =>
+                    teamsList.filter((r: any) =>
                       isRegRejected(r.registrationStatus || r.status)
                     ).length
                   })`,
@@ -288,14 +293,20 @@ export function PaymentsTab({
                   const isPending = !isApproved && !isRejected;
 
                   const isInt = isInternationalReg(reg);
-                  const amountDisplay = Number(reg.totalAmountPaid || reg.totalAmountDue || 0);
+                  const amountDisplay = Number(reg.totalAmountPaid !== undefined ? reg.totalAmountPaid : (reg.totalAmountDue || 0));
+                  const batchCount = reg.batches?.length || 1;
 
                   return (
                     <tr key={getRegId(reg) || idx} className="hover:bg-slate-50/70 transition">
                       <td className="py-4 px-6 font-bold text-slate-400">{globalIndex}</td>
                       <td className="py-4 px-6 font-black text-slate-900">
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2 flex-wrap">
                           <span>{reg.teamName || reg.teamId?.teamName || 'Team Name'}</span>
+                          {batchCount > 1 && (
+                            <span className="px-2 py-0.5 text-[9px] font-black bg-purple-50 text-purple-700 border border-purple-200 rounded-md">
+                              {batchCount} Batches
+                            </span>
+                          )}
                           {isInt && (
                             <span className="px-2 py-0.5 text-[9px] font-black uppercase bg-blue-50 text-blue-700 border border-blue-200 rounded-md">
                               🌐 INTL
@@ -308,14 +319,14 @@ export function PaymentsTab({
                       </td>
                       <td className="py-4 px-6 font-mono font-bold text-slate-900">
                         {isInt ? (
-                          <span className="text-blue-700 font-black">\${amountDisplay.toLocaleString()} USD</span>
+                          <span className="text-blue-700 font-black">${amountDisplay.toLocaleString()} USD</span>
                         ) : (
                           <span>PKR {amountDisplay.toLocaleString()}</span>
                         )}
                       </td>
                       <td className="py-4 px-6">
                         <span className="px-3 py-1 rounded-full text-[10px] font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-200">
-                          FULL PAYMENT
+                          {reg.paymentOption === 'half' ? 'HALF PAYMENT' : 'FULL PAYMENT'}
                         </span>
                       </td>
                       <td className="py-4 px-6">
