@@ -25,6 +25,7 @@ import {
   getEntityEventId,
   getPlayerVideoUrl,
   groupRegistrationsByTeam,
+  downloadReceiptImage,
 } from './_utils/adminHelpers';
 
 export default function AdminDashboardPage() {
@@ -88,6 +89,8 @@ export default function AdminDashboardPage() {
   const [selectedPaymentProof, setSelectedPaymentProof] = useState<any | null>(null);
   const [editingPaymentAmount, setEditingPaymentAmount] = useState<number | string>('');
   const [zoomedReceiptUrl, setZoomedReceiptUrl] = useState<string | null>(null);
+  const [perSlipAmounts, setPerSlipAmounts] = useState<Record<string, number>>({});
+  const [activeSlipTab, setActiveSlipTab] = useState<'all' | number>('all');
   const [paymentPage, setPaymentPage] = useState(1);
   const itemsPerPage = 6;
 
@@ -600,6 +603,178 @@ export default function AdminDashboardPage() {
     } catch (err: any) {
       console.error('Verify Payment Error:', err);
       showNotice(err.response?.data?.message || 'Payment verification failed.', 'error');
+    }
+  };
+
+  // Compile all payment slips across batches for selectedPaymentProof
+  const selectedPaymentSlips = useMemo(() => {
+    if (!selectedPaymentProof) return [];
+    if (Array.isArray(selectedPaymentProof.paymentSlips) && selectedPaymentProof.paymentSlips.length > 0) {
+      return selectedPaymentProof.paymentSlips;
+    }
+    if (Array.isArray(selectedPaymentProof.batches) && selectedPaymentProof.batches.length > 0) {
+      const list: any[] = [];
+      selectedPaymentProof.batches.forEach((b: any, bIdx: number) => {
+        const bNum = bIdx + 1;
+        const bId = getRegId(b);
+        const sUrl =
+          b.paymentSlipUrl ||
+          b.paymentProofUrl ||
+          b.slipUrl ||
+          b.receiptUrl ||
+          b.proofUrl ||
+          b.paymentProof ||
+          b.paymentSlip ||
+          '';
+        list.push({
+          batchId: bId,
+          batchNumber: bNum,
+          transactionId: b.transactionId || `TX-BATCH-${bNum}`,
+          paymentMethod: b.paymentMethod || 'Bank Transfer',
+          paymentDate: b.paymentDate || b.createdAt,
+          amountPaid: Number(b.totalAmountPaid !== undefined ? b.totalAmountPaid : (b.totalAmountDue || 0)),
+          amountDue: Number(b.totalAmountDue || 0),
+          remainingBalance: Number(b.remainingBalance || 0),
+          slipUrl: sUrl,
+          status: b.registrationStatus || b.status || 'under_review',
+          registration: b,
+        });
+        if (b.remainingSlipUrl || b.remainingPaymentSlipUrl) {
+          list.push({
+            batchId: bId,
+            batchNumber: bNum,
+            transactionId: b.remainingTransactionId || `REM-${bNum}`,
+            paymentMethod: b.paymentMethod || 'Bank Transfer',
+            paymentDate: b.remainingPaymentDate || b.updatedAt,
+            amountPaid: Number(b.remainingBalance || 0),
+            amountDue: Number(b.remainingBalance || 0),
+            remainingBalance: 0,
+            slipUrl: b.remainingSlipUrl || b.remainingPaymentSlipUrl,
+            status: b.registrationStatus || b.status || 'under_review',
+            registration: b,
+          });
+        }
+      });
+      return list;
+    }
+    const sUrl =
+      selectedPaymentProof.paymentSlipUrl ||
+      selectedPaymentProof.paymentProofUrl ||
+      selectedPaymentProof.slipUrl ||
+      selectedPaymentProof.receiptUrl ||
+      selectedPaymentProof.proofUrl ||
+      selectedPaymentProof.paymentProof ||
+      selectedPaymentProof.paymentSlip ||
+      '';
+    const singleList: any[] = [
+      {
+        batchId: getRegId(selectedPaymentProof),
+        batchNumber: 1,
+        transactionId: selectedPaymentProof.transactionId || 'N/A',
+        paymentMethod: selectedPaymentProof.paymentMethod || 'Bank Transfer',
+        paymentDate: selectedPaymentProof.paymentDate || selectedPaymentProof.createdAt,
+        amountPaid: Number(
+          selectedPaymentProof.totalAmountPaid !== undefined
+            ? selectedPaymentProof.totalAmountPaid
+            : (selectedPaymentProof.totalAmountDue || 0)
+        ),
+        amountDue: Number(selectedPaymentProof.totalAmountDue || 0),
+        remainingBalance: Number(selectedPaymentProof.remainingBalance || 0),
+        slipUrl: sUrl,
+        status: selectedPaymentProof.registrationStatus || selectedPaymentProof.status || 'under_review',
+        registration: selectedPaymentProof,
+      },
+    ];
+    if (selectedPaymentProof.remainingSlipUrl || selectedPaymentProof.remainingPaymentSlipUrl) {
+      singleList.push({
+        batchId: getRegId(selectedPaymentProof),
+        batchNumber: 1,
+        transactionId: selectedPaymentProof.remainingTransactionId || `REM-2`,
+        paymentMethod: selectedPaymentProof.paymentMethod || 'Bank Transfer',
+        paymentDate: selectedPaymentProof.remainingPaymentDate || selectedPaymentProof.updatedAt,
+        amountPaid: Number(selectedPaymentProof.remainingBalance || 0),
+        amountDue: Number(selectedPaymentProof.remainingBalance || 0),
+        remainingBalance: 0,
+        slipUrl: selectedPaymentProof.remainingSlipUrl || selectedPaymentProof.remainingPaymentSlipUrl,
+        status: selectedPaymentProof.registrationStatus || selectedPaymentProof.status || 'under_review',
+        registration: selectedPaymentProof,
+      });
+    }
+    return singleList;
+  }, [selectedPaymentProof]);
+
+  // Sync editable fees when selectedPaymentProof opens
+  useEffect(() => {
+    if (selectedPaymentProof) {
+      const map: Record<string, number> = {};
+      selectedPaymentSlips.forEach((s: any, idx: number) => {
+        const key = s.batchId ? `${s.batchId}_${idx}` : `slip_${idx}`;
+        map[key] = Number(s.amountPaid !== undefined ? s.amountPaid : (s.amountDue || 0));
+      });
+      setPerSlipAmounts(map);
+      setActiveSlipTab('all');
+    }
+  }, [selectedPaymentProof, selectedPaymentSlips]);
+
+  // Dynamic sum of all edited slips
+  const totalVerifiedModalAmount = useMemo(() => {
+    if (selectedPaymentSlips.length === 0) return Number(editingPaymentAmount) || 0;
+    let sum = 0;
+    selectedPaymentSlips.forEach((s: any, idx: number) => {
+      const key = s.batchId ? `${s.batchId}_${idx}` : `slip_${idx}`;
+      const val = perSlipAmounts[key];
+      sum += val !== undefined ? Number(val) : Number(s.amountPaid || s.amountDue || 0);
+    });
+    return sum;
+  }, [selectedPaymentSlips, perSlipAmounts, editingPaymentAmount]);
+
+  // Handler to approve all slips and batches in a consolidated team
+  const handleVerifyAllSlips = async (status: 'approved' | 'rejected') => {
+    if (!selectedPaymentProof) return;
+    try {
+      if (selectedPaymentSlips.length === 0) {
+        await handleVerifyPayment(getRegId(selectedPaymentProof), status, Number(editingPaymentAmount));
+        return;
+      }
+
+      const processedBatchIds = new Set<string>();
+      for (let idx = 0; idx < selectedPaymentSlips.length; idx++) {
+        const s = selectedPaymentSlips[idx];
+        const bId = s.batchId || getRegId(selectedPaymentProof);
+        if (!bId || processedBatchIds.has(bId)) continue;
+        processedBatchIds.add(bId);
+
+        const key = s.batchId ? `${s.batchId}_${idx}` : `slip_${idx}`;
+        const slipAmt = perSlipAmounts[key] !== undefined ? perSlipAmounts[key] : (s.amountPaid || s.amountDue || 0);
+
+        const bodyPayload = {
+          id: bId,
+          _id: bId,
+          registrationId: bId,
+          status,
+          registrationStatus: status,
+          customAmount: slipAmt,
+          totalAmountPaid: slipAmt,
+          totalAmountDue: slipAmt,
+        };
+
+        try {
+          await api.put(`/portal/registrations/${bId}/payment-status`, bodyPayload);
+        } catch (e1) {
+          try {
+            await api.put(`/admin/registrations/${bId}/status`, bodyPayload);
+          } catch (e2) {}
+        }
+      }
+
+      setSelectedPaymentProof(null);
+      await fetchAdminData();
+      showNotice(
+        `Team ke tamam receipts aur batches ki payment successfully ${status.toUpperCase()} kar di gayi hai!`,
+        'success'
+      );
+    } catch (err: any) {
+      showNotice(err.message || 'Payment verify karne mein masla hua.', 'error');
     }
   };
 
@@ -3400,102 +3575,312 @@ export default function AdminDashboardPage() {
   </div>
 )}
 
-      {/* MODAL: PAYMENT VERIFICATION & SLIPS WITH EDITABLE AMOUNT */}
+      {/* MODAL: PAYMENT VERIFICATION & MULTI-RECEIPT INSPECTION WITH EDITABLE FEES */}
       {selectedPaymentProof && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/70 backdrop-blur-xs p-4 sm:py-8 flex justify-center items-start animate-in fade-in" onClick={() => setSelectedPaymentProof(null)}>
-          <div className="bg-white rounded-3xl max-w-4xl w-full p-6 sm:p-8 shadow-2xl relative border border-slate-200 space-y-6 my-auto" onClick={(e) => e.stopPropagation()}>
-            <div className="flex justify-between items-center pb-3 border-b border-slate-100">
+        <div
+          className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/70 backdrop-blur-xs p-3 sm:p-6 flex justify-center items-start animate-in fade-in"
+          onClick={() => setSelectedPaymentProof(null)}
+        >
+          <div
+            className="bg-white rounded-3xl max-w-4xl w-full p-5 sm:p-7 shadow-2xl relative border border-slate-200 space-y-6 my-auto max-h-[92vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header */}
+            <div className="flex justify-between items-start pb-4 border-b border-slate-100">
               <div>
-                <h3 className="text-xl font-black text-slate-900 tracking-tight">Payment Verification &amp; Slips</h3>
-                <p className="text-xs text-slate-500 mt-0.5">Inspect deposit slip in high resolution, adjust verified amount, and approve.</p>
+                <div className="flex items-center gap-2">
+                  <h3 className="text-xl font-black text-slate-900 tracking-tight">
+                    Payment Verification &amp; Slips
+                  </h3>
+                  <span className="px-2.5 py-0.5 rounded-full text-xs font-black bg-blue-50 text-[#1E3A8A] border border-blue-200">
+                    {selectedPaymentSlips.length} {selectedPaymentSlips.length === 1 ? 'Receipt' : 'Receipts'}
+                  </span>
+                </div>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Inspect attached bank receipts, adjust verified fees per batch, and verify registration.
+                </p>
               </div>
-              <button type="button" onClick={() => setSelectedPaymentProof(null)} className="p-1.5 text-slate-400 hover:text-slate-700 rounded-xl cursor-pointer"><X className="w-5 h-5" /></button>
+              <button
+                type="button"
+                onClick={() => setSelectedPaymentProof(null)}
+                className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-xl cursor-pointer transition"
+              >
+                <X className="w-5 h-5" />
+              </button>
             </div>
 
-            <div className="space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
-                <div className="space-y-2">
-                  <div className="flex justify-between items-center">
-                    <span className="font-bold text-slate-700 uppercase text-[11px]">Payment Proof Slip</span>
-                    {(selectedPaymentProof.paymentSlipUrl || selectedPaymentProof.slipUrl) && (
-                      <button
-                        type="button"
-                        onClick={() => setZoomedReceiptUrl(selectedPaymentProof.paymentSlipUrl || selectedPaymentProof.slipUrl)}
-                        className="text-[11px] font-bold text-blue-600 hover:underline flex items-center gap-1 cursor-pointer"
-                      >
-                        <ExternalLink className="w-3.5 h-3.5" />
-                        <span>Zoom High-Res</span>
-                      </button>
-                    )}
-                  </div>
-                  <div className="rounded-2xl border border-slate-200 overflow-hidden bg-slate-50 h-64 flex items-center justify-center p-2 relative group">
-                    {(selectedPaymentProof.paymentSlipUrl || selectedPaymentProof.slipUrl) ? (
-                      <img
-                        src={selectedPaymentProof.paymentSlipUrl || selectedPaymentProof.slipUrl}
-                        alt="Payment Slip"
-                        className="w-full h-full object-contain cursor-pointer transition group-hover:scale-102"
-                        onClick={() => setZoomedReceiptUrl(selectedPaymentProof.paymentSlipUrl || selectedPaymentProof.slipUrl)}
-                      />
-                    ) : (
-                      <p className="text-xs text-slate-400">No payment receipt attached</p>
-                    )}
-                  </div>
-                </div>
-
-                <div className="space-y-4">
-                  <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-3 text-xs">
-                    <div className="flex justify-between items-center py-1 border-b border-slate-200/60">
-                      <span className="text-slate-500 font-bold">Team Name:</span>
-                      <span className="font-black text-slate-900">{selectedPaymentProof.teamName || selectedPaymentProof.teamId?.teamName || '—'}</span>
-                    </div>
-
-                    <div className="flex justify-between items-center py-1 border-b border-slate-200/60">
-                      <span className="text-slate-500 font-bold">Registered Currency:</span>
-                      <span className="font-black text-slate-800">
-                        {isInternationalReg(selectedPaymentProof) ? 'USD ($)' : 'PKR (Rs)'}
-                      </span>
-                    </div>
-
-                    {/* EDITABLE CUSTOM AMOUNT SECTION */}
-                    <div className="flex justify-between items-center pt-2">
-                      <div>
-                        <span className="font-bold text-slate-700 block text-xs">Verified Amount:</span>
-                        <span className="text-[10px] text-slate-400">Admin can manually edit amount</span>
-                      </div>
-
-                      <div className="flex items-center gap-1.5">
-                        <span className="font-black text-xs text-slate-600">
-                          {isInternationalReg(selectedPaymentProof) ? '$' : 'Rs'}
-                        </span>
-                        <input
-                          type="number"
-                          value={editingPaymentAmount}
-                          onChange={(e) => setEditingPaymentAmount(e.target.value)}
-                          className="w-28 px-3 py-1.5 bg-white border border-slate-300 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 rounded-xl font-mono font-black text-xs text-right outline-none shadow-2xs"
-                        />
-                        <span className="font-bold text-[11px] text-slate-500">
-                          {isInternationalReg(selectedPaymentProof) ? 'USD' : 'PKR'}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
+            {/* Team Summary Bar */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200 text-xs">
+              <div>
+                <span className="text-slate-400 block text-[10px] font-bold uppercase">Team Name</span>
+                <span className="font-black text-slate-900 truncate block">
+                  {selectedPaymentProof.teamName || selectedPaymentProof.teamId?.teamName || '—'}
+                </span>
               </div>
+              <div>
+                <span className="text-slate-400 block text-[10px] font-bold uppercase">Currency</span>
+                <span className="font-black text-slate-800">
+                  {isInternationalReg(selectedPaymentProof) ? 'USD ($)' : 'PKR (Rs)'}
+                </span>
+              </div>
+              <div>
+                <span className="text-slate-400 block text-[10px] font-bold uppercase">Total Athletes</span>
+                <span className="font-black text-slate-800">
+                  {getAthletes(selectedPaymentProof).length} Athletes
+                </span>
+              </div>
+              <div>
+                <span className="text-slate-400 block text-[10px] font-bold uppercase">Total Verified Fee</span>
+                <span className="font-black text-emerald-700 text-sm">
+                  {isInternationalReg(selectedPaymentProof) ? '$' : 'Rs'}{' '}
+                  {totalVerifiedModalAmount.toLocaleString()}{' '}
+                  {isInternationalReg(selectedPaymentProof) ? 'USD' : 'PKR'}
+                </span>
+              </div>
+            </div>
 
-              <div className="flex justify-end gap-3 pt-3 border-t">
+            {/* Multi-Receipt Filter Tabs (if more than 1 slip) */}
+            {selectedPaymentSlips.length > 1 && (
+              <div className="flex flex-wrap items-center gap-2 bg-slate-100/70 p-2 rounded-2xl border border-slate-200 text-xs">
+                <span className="text-[10px] font-black uppercase text-slate-400 mr-1">View Receipts:</span>
                 <button
                   type="button"
-                  onClick={() => handleVerifyPayment(getRegId(selectedPaymentProof), 'approved', Number(editingPaymentAmount))}
-                  className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold cursor-pointer transition shadow-xs"
+                  onClick={() => setActiveSlipTab('all')}
+                  className={`px-3 py-1 rounded-xl text-xs font-bold transition cursor-pointer ${
+                    activeSlipTab === 'all'
+                      ? 'bg-[#1E3A8A] text-white shadow-2xs'
+                      : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
+                  }`}
                 >
-                  Approve Payment
+                  All Receipts ({selectedPaymentSlips.length})
+                </button>
+                {selectedPaymentSlips.map((s: any, idx: number) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => setActiveSlipTab(idx)}
+                    className={`px-3 py-1 rounded-xl text-xs font-bold transition cursor-pointer ${
+                      activeSlipTab === idx
+                        ? 'bg-purple-600 text-white shadow-2xs'
+                        : 'bg-white text-purple-700 border border-purple-200 hover:bg-purple-50'
+                    }`}
+                  >
+                    Receipt #{idx + 1} (Batch #{s.batchNumber})
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {/* Receipts List */}
+            <div className="space-y-4">
+              {selectedPaymentSlips
+                .filter((_: any, idx: number) => activeSlipTab === 'all' || activeSlipTab === idx)
+                .map((slip: any, idx: number) => {
+                  const slipKey = slip.batchId ? `${slip.batchId}_${idx}` : `slip_${idx}`;
+                  const currentSlipFee =
+                    perSlipAmounts[slipKey] !== undefined
+                      ? perSlipAmounts[slipKey]
+                      : Number(slip.amountPaid !== undefined ? slip.amountPaid : (slip.amountDue || 0));
+
+                  const isSlipApproved = (slip.status || '').toLowerCase() === 'approved';
+                  const isSlipPending =
+                    (slip.status || '').toLowerCase() === 'under_review' ||
+                    (slip.status || '').toLowerCase() === 'pending';
+
+                  return (
+                    <div
+                      key={idx}
+                      className="p-4 sm:p-5 bg-slate-50/70 rounded-3xl border border-slate-200 shadow-2xs space-y-4 transition"
+                    >
+                      <div className="flex justify-between items-center pb-2 border-b border-slate-200/60">
+                        <div className="flex items-center gap-2">
+                          <span className="w-6 h-6 rounded-lg bg-[#0B132B] text-white flex items-center justify-center font-black text-xs">
+                            #{idx + 1}
+                          </span>
+                          <h4 className="font-black text-sm text-slate-900">
+                            Payment Receipt #{idx + 1}{' '}
+                            <span className="text-purple-700 font-bold ml-1">
+                              (Batch #{slip.batchNumber})
+                            </span>
+                          </h4>
+                        </div>
+                        <span
+                          className={`px-3 py-0.5 rounded-full text-[10px] font-black uppercase ${
+                            isSlipApproved
+                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                              : isSlipPending
+                              ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                              : 'bg-red-50 text-red-700 border border-red-200'
+                          }`}
+                        >
+                          {isSlipApproved ? 'Approved' : isSlipPending ? 'Pending' : 'Rejected'}
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+                        {/* Receipt Image Box */}
+                        <div className="space-y-2">
+                          <div className="flex justify-between items-center">
+                            <span className="font-bold text-slate-700 uppercase text-[10px]">
+                              Receipt Image / Slip
+                            </span>
+                            {slip.slipUrl && (
+                              <div className="flex items-center gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => setZoomedReceiptUrl(slip.slipUrl)}
+                                  className="text-[11px] font-bold text-blue-600 hover:underline flex items-center gap-1 cursor-pointer"
+                                >
+                                  <ExternalLink className="w-3.5 h-3.5" />
+                                  <span>Zoom High-Res</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    downloadReceiptImage(
+                                      slip.slipUrl,
+                                      `Receipt_Batch_${slip.batchNumber}_${slip.transactionId}.jpg`
+                                    )
+                                  }
+                                  className="text-[11px] font-bold text-slate-600 hover:text-slate-900 flex items-center gap-1 cursor-pointer"
+                                >
+                                  <Download className="w-3.5 h-3.5" />
+                                  <span>Download</span>
+                                </button>
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="rounded-2xl border border-slate-200 overflow-hidden bg-white h-56 flex items-center justify-center p-2 relative group shadow-2xs">
+                            {slip.slipUrl ? (
+                              <img
+                                src={slip.slipUrl}
+                                alt={`Batch #${slip.batchNumber} Receipt`}
+                                className="w-full h-full object-contain cursor-pointer transition group-hover:scale-102"
+                                onClick={() => setZoomedReceiptUrl(slip.slipUrl)}
+                              />
+                            ) : (
+                              <div className="text-center p-4">
+                                <AlertCircle className="w-6 h-6 text-slate-300 mx-auto mb-1.5" />
+                                <p className="text-xs font-semibold text-slate-400">
+                                  No receipt image attached
+                                </p>
+                                <span className="text-[10px] text-slate-400 font-mono">
+                                  Tx ID: {slip.transactionId || 'None'}
+                                </span>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Slip Details & Editable Fee */}
+                        <div className="space-y-3">
+                          <div className="bg-white p-3.5 rounded-2xl border border-slate-200 space-y-2 text-xs shadow-2xs">
+                            <div className="flex justify-between items-center py-0.5 border-b border-slate-100">
+                              <span className="text-slate-400 font-bold">Registration Batch:</span>
+                              <span className="font-black text-purple-700">Batch #{slip.batchNumber}</span>
+                            </div>
+                            <div className="flex justify-between items-center py-0.5 border-b border-slate-100">
+                              <span className="text-slate-400 font-bold">Payment Method:</span>
+                              <span className="font-black text-slate-900">{slip.paymentMethod || 'Bank Transfer'}</span>
+                            </div>
+                            <div className="flex justify-between items-center py-0.5 border-b border-slate-100">
+                              <span className="text-slate-400 font-bold">Transaction ID:</span>
+                              <span className="font-mono font-bold text-slate-900">{slip.transactionId || '—'}</span>
+                            </div>
+                            <div className="flex justify-between items-center py-0.5">
+                              <span className="text-slate-400 font-bold">Payment Date:</span>
+                              <span className="font-bold text-slate-800">
+                                {slip.paymentDate ? new Date(slip.paymentDate).toLocaleDateString() : '—'}
+                              </span>
+                            </div>
+                          </div>
+
+                          {/* Editable Fee Input */}
+                          <div className="bg-white p-3.5 rounded-2xl border-2 border-emerald-200/80 space-y-2 shadow-2xs">
+                            <div className="flex justify-between items-center">
+                              <div>
+                                <span className="font-black text-slate-900 block text-xs">
+                                  Verified Fee / Amount:
+                                </span>
+                                <span className="text-[10px] text-slate-400">Admin can manually edit amount</span>
+                              </div>
+                              <span className="text-[10px] font-black uppercase text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                                Editable
+                              </span>
+                            </div>
+
+                            <div className="flex items-center gap-1.5">
+                              <span className="font-black text-xs text-slate-600">
+                                {isInternationalReg(selectedPaymentProof) ? '$' : 'Rs'}
+                              </span>
+                              <input
+                                type="number"
+                                value={currentSlipFee}
+                                onChange={(e) => {
+                                  const val = Number(e.target.value);
+                                  setPerSlipAmounts((prev) => ({
+                                    ...prev,
+                                    [slipKey]: val,
+                                  }));
+                                }}
+                                className="w-full px-3 py-2 bg-slate-50 border border-slate-300 focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 rounded-xl font-mono font-black text-xs text-right outline-none transition"
+                              />
+                              <span className="font-bold text-[11px] text-slate-500">
+                                {isInternationalReg(selectedPaymentProof) ? 'USD' : 'PKR'}
+                              </span>
+                            </div>
+                          </div>
+
+                          {/* Per-Batch Action Buttons */}
+                          <div className="flex items-center gap-2 pt-1">
+                            <button
+                              type="button"
+                              onClick={() => handleVerifyPayment(slip.batchId, 'approved', currentSlipFee)}
+                              className="flex-1 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold cursor-pointer transition shadow-xs text-center"
+                            >
+                              Approve Batch #{slip.batchNumber}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleVerifyPayment(slip.batchId, 'rejected')}
+                              className="px-3 py-2 bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 rounded-xl text-xs font-bold cursor-pointer transition"
+                            >
+                              Reject
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+            </div>
+
+            {/* Bottom Overall Actions */}
+            <div className="flex flex-col sm:flex-row justify-between items-center gap-3 pt-4 border-t border-slate-100">
+              <div className="text-xs font-bold text-slate-600">
+                Total Team Verified Fee:{' '}
+                <span className="font-black text-emerald-700 text-base">
+                  {isInternationalReg(selectedPaymentProof) ? '$' : 'Rs'}{' '}
+                  {totalVerifiedModalAmount.toLocaleString()}{' '}
+                  {isInternationalReg(selectedPaymentProof) ? 'USD' : 'PKR'}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end">
+                <button
+                  type="button"
+                  onClick={() => handleVerifyAllSlips('approved')}
+                  className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black cursor-pointer transition shadow-xs"
+                >
+                  Approve All ({selectedPaymentSlips.length} Batches)
                 </button>
                 <button
                   type="button"
-                  onClick={() => handleVerifyPayment(getRegId(selectedPaymentProof), 'rejected')}
+                  onClick={() => handleVerifyAllSlips('rejected')}
                   className="px-4 py-2.5 bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 rounded-xl text-xs font-bold cursor-pointer transition"
                 >
-                  Reject
+                  Reject All
                 </button>
                 <button
                   type="button"

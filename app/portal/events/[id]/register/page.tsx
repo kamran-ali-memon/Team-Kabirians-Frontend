@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useRouter, useParams } from 'next/navigation';
+import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import api from '@/lib/api';
 import { uploadDirectToCloudinary } from '@/lib/upload';
@@ -9,7 +9,8 @@ import {
   LayoutDashboard, Calendar, Users, FileText, CreditCard,
   Video, Trophy, User as UserIcon, ArrowRight, ArrowLeft,
   LogOut, Upload, Check, Plus, Trash2, AlertCircle, 
-  Layers, X, CheckCircle2, Clock, AlertTriangle, Bell, CheckCheck, Menu
+  Layers, X, CheckCircle2, Clock, AlertTriangle, Bell, CheckCheck, Menu,
+  Folder, Edit, RefreshCw, FileCheck
 } from 'lucide-react';
 import PortalSidebar from '@/components/PortalSidebar';
 
@@ -65,6 +66,15 @@ export default function EventRegistrationPage() {
   const [slipFile, setSlipFile] = useState<File | null>(null);
   const [userProfile, setUserProfile] = useState({ name: 'Team Head', role: 'Team Head' });
   const [draftSuccessModalOpen, setDraftSuccessModalOpen] = useState(false);
+
+  // Draft Management States
+  const searchParams = useSearchParams();
+  const urlDraftId = searchParams ? searchParams.get('draftId') : null;
+  const [activeDraftId, setActiveDraftId] = useState<string | null>(urlDraftId);
+  const [savedDrafts, setSavedDrafts] = useState<any[]>([]);
+  const [draftsModalOpen, setDraftsModalOpen] = useState(false);
+  const [loadingDrafts, setLoadingDrafts] = useState(false);
+  const [draftNotice, setDraftNotice] = useState<string | null>(null);
 
   // Notifications Popover Dropdown States
   const [showNotifDropdown, setShowNotifDropdown] = useState(false);
@@ -339,6 +349,18 @@ export default function EventRegistrationPage() {
       setLoading(false);
     }
 
+    if (urlDraftId) {
+      api
+        .get(`/portal/registrations/${urlDraftId}`)
+        .then((res) => {
+          if (res.data?.data) {
+            loadDraftIntoForm(res.data.data);
+          }
+        })
+        .catch((err) => console.error('Failed to load draft from URL:', err));
+    }
+    fetchSavedDrafts();
+
     fetchHeaderNotifications();
     const interval = setInterval(() => {
       fetchHeaderNotifications();
@@ -474,6 +496,110 @@ export default function EventRegistrationPage() {
       console.error('Error fetching event details:', err);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchSavedDrafts = async () => {
+    try {
+      setLoadingDrafts(true);
+      const res = await api.get('/portal/registrations/drafts');
+      const list = res.data?.data || [];
+      setSavedDrafts(list);
+    } catch (e) {
+      try {
+        const resAll = await api.get('/portal/registrations');
+        const all = resAll.data?.data || [];
+        const drafts = all.filter((r: any) => {
+          const st = (r.registrationStatus || r.status || '').toLowerCase();
+          const ps = (r.paymentStatus || '').toLowerCase();
+          return st === 'draft' || ps === 'unpaid';
+        });
+        setSavedDrafts(drafts);
+      } catch (err) {}
+    } finally {
+      setLoadingDrafts(false);
+    }
+  };
+
+  const loadDraftIntoForm = (draft: any) => {
+    if (!draft) return;
+    setActiveDraftId(draft._id);
+    if (draft.currency) setRegistrationCurrency(draft.currency);
+    if (draft.paymentMethod) setPaymentMethod(draft.paymentMethod);
+
+    if (Array.isArray(draft.athletes) && draft.athletes.length > 0) {
+      const loaded: Athlete[] = draft.athletes.map((ath: any) => {
+        const rawCats = ath.selectedCategories || ath.categories || [];
+        const catsList: SelectedCategory[] =
+          Array.isArray(rawCats) && rawCats.length > 0
+            ? rawCats.map((c: any) => ({
+                categoryId: c.categoryId || c._id || c.id || 'cat-0',
+                categoryName: c.categoryName || c.name || 'Standard Category',
+                subCategory: c.subCategory || c.selectedSubcategory || c.division || 'Standard Open',
+                fee: Number(c.fee) || 0,
+                lateFee: Number(c.lateFee) || 0,
+              }))
+            : [
+                {
+                  categoryId: 'cat-0',
+                  categoryName: ath.categoryName || 'Standard Category',
+                  subCategory: ath.subCategory || ath.division || 'Standard Open',
+                  fee: 0,
+                  lateFee: 0,
+                },
+              ];
+
+        return {
+          name: ath.name || '',
+          age: ath.age ? String(ath.age) : '',
+          gender: ath.gender || 'Male',
+          cnic: ath.cnic || ath.cnicOrBForm || '',
+          categoryName: ath.categoryName || catsList[0]?.categoryName,
+          subCategory: ath.subCategory || ath.division || catsList[0]?.subCategory,
+          division: ath.division || catsList[0]?.subCategory,
+          belt: ath.belt || catsList[0]?.subCategory,
+          selectedCategories: catsList,
+        };
+      });
+
+      setAthletes(loaded);
+      const picks: { [key: number]: { catIndex: number; subCat: string } } = {};
+      loaded.forEach((_, idx) => {
+        picks[idx] = { catIndex: 0, subCat: '' };
+      });
+      setAthletePicks(picks);
+    }
+
+    setDraftsModalOpen(false);
+    setDraftNotice(
+      `Draft #${draft._id.slice(-6).toUpperCase()} loaded (${draft.athletes?.length || 0} athletes). You can now edit, add players, or complete payment.`
+    );
+    setTimeout(() => setDraftNotice(null), 5000);
+  };
+
+  const handleDiscardDraft = async (draftId: string) => {
+    if (!confirm('Kya aap is draft registration ko delete/discard karna chahte hain?')) return;
+    try {
+      await api.delete(`/portal/registrations/${draftId}`);
+      setSavedDrafts((prev) => prev.filter((d) => d._id !== draftId));
+      if (activeDraftId === draftId) {
+        setActiveDraftId(null);
+        setAthletes([
+          {
+            name: '',
+            age: '',
+            gender: 'Male',
+            cnic: '',
+            categoryName: '',
+            subCategory: '',
+            division: '',
+            belt: '',
+            selectedCategories: [],
+          },
+        ]);
+      }
+    } catch (err: any) {
+      alert(err.response?.data?.message || err.message || 'Failed to delete draft.');
     }
   };
 
@@ -748,9 +874,19 @@ export default function EventRegistrationPage() {
         paymentSlip: '',
       };
 
-      const res = await api.post('/portal/registrations', payload);
+      let res;
+      if (activeDraftId) {
+        res = await api.put(`/portal/registrations/${activeDraftId}`, payload);
+      } else {
+        res = await api.post('/portal/registrations', payload);
+        if (res.data?.data?._id) {
+          setActiveDraftId(res.data.data._id);
+        }
+      }
+
       if (res.data?.success || res.status === 200 || res.status === 201) {
         setDraftSuccessModalOpen(true);
+        fetchSavedDrafts();
       }
     } catch (err: any) {
       console.error('Draft registration error:', err);
@@ -865,10 +1001,16 @@ export default function EventRegistrationPage() {
         status: 'under_review',
       };
 
-      const res = await api.post('/portal/registrations', payload);
+      let res;
+      if (activeDraftId) {
+        res = await api.put(`/portal/registrations/${activeDraftId}`, { ...payload, isDraft: false });
+      } else {
+        res = await api.post('/portal/registrations', payload);
+      }
 
       if (res.data?.success || res.status === 200 || res.status === 201) {
         setStep(3);
+        fetchSavedDrafts();
       }
     } catch (err: any) {
       console.error('Registration submission error:', err);
@@ -1030,6 +1172,105 @@ export default function EventRegistrationPage() {
         </header>
 
         <main className="p-4 sm:p-8 space-y-6 flex-1 overflow-y-auto max-w-5xl mx-auto w-full">
+          {/* Top Bar with Back to Events & Saved Drafts Button */}
+          {step !== 3 && (
+            <div className="flex flex-wrap justify-between items-center gap-3">
+              <Link
+                href="/portal/events"
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 hover:text-blue-800 transition"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Back to Events</span>
+              </Link>
+
+              <button
+                type="button"
+                onClick={() => {
+                  fetchSavedDrafts();
+                  setDraftsModalOpen(true);
+                }}
+                className="px-4 py-2 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 rounded-2xl font-black text-xs flex items-center gap-2 cursor-pointer shadow-2xs transition"
+              >
+                <Folder className="w-4 h-4 text-amber-600" />
+                <span>Saved Drafts</span>
+                {savedDrafts.length > 0 && (
+                  <span className="px-2 py-0.5 rounded-full bg-amber-200 text-amber-900 font-black text-[10px]">
+                    {savedDrafts.length}
+                  </span>
+                )}
+              </button>
+            </div>
+          )}
+
+          {draftNotice && (
+            <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-300 flex items-center justify-between gap-3 text-emerald-900 text-xs font-bold shadow-2xs animate-in fade-in">
+              <div className="flex items-center gap-2">
+                <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+                <span>{draftNotice}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDraftNotice(null)}
+                className="text-emerald-700 hover:text-emerald-950 p-1 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          )}
+
+          {/* EDITING SAVED DRAFT BANNER */}
+          {activeDraftId && step === 1 && (
+            <div className="bg-amber-50 border-2 border-amber-300 rounded-3xl p-5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 shadow-sm animate-in fade-in">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-2xl bg-amber-500 text-white flex items-center justify-center font-black text-lg">
+                  ✏️
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h4 className="font-black text-amber-950 text-sm">Editing Saved Draft Registration</h4>
+                    <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase bg-amber-200 text-amber-900 font-mono">
+                      DRAFT #{activeDraftId.slice(-6).toUpperCase()}
+                    </span>
+                  </div>
+                  <p className="text-xs text-amber-800 mt-0.5">
+                    Aap is draft mein naye players add kar saktay hain, info tabdeel kar saktay hain, ya payment karke submit kar saktay hain.
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <button
+                  type="button"
+                  onClick={handleSaveDraft}
+                  disabled={submitting}
+                  className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl font-bold text-xs cursor-pointer shadow-xs transition"
+                >
+                  {submitting ? 'Saving...' : 'Save Draft Changes'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveDraftId(null);
+                    setAthletes([
+                      {
+                        name: '',
+                        age: '',
+                        gender: 'Male',
+                        cnic: '',
+                        categoryName: '',
+                        subCategory: '',
+                        division: '',
+                        belt: '',
+                        selectedCategories: [],
+                      },
+                    ]);
+                  }}
+                  className="px-3.5 py-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 rounded-xl font-bold text-xs cursor-pointer transition"
+                >
+                  Exit Draft (Start Fresh)
+                </button>
+              </div>
+            </div>
+          )}
           {step !== 3 && (
             <div className="relative h-36 rounded-3xl bg-gradient-to-r from-slate-900 to-[#101b3b] overflow-hidden p-6 flex flex-col justify-between shadow-xs">
               {event?.coverImageUrl && (
@@ -1662,6 +1903,141 @@ export default function EventRegistrationPage() {
                 className="w-full py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition cursor-pointer"
               >
                 Go to Portal Dashboard
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL: SAVED DRAFTS SECTION */}
+      {draftsModalOpen && (
+        <div
+          className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/70 backdrop-blur-xs p-4 flex justify-center items-center animate-in fade-in"
+          onClick={() => setDraftsModalOpen(false)}
+        >
+          <div
+            className="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-7 shadow-2xl relative border border-slate-200 space-y-5 my-auto max-h-[88vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex justify-between items-start pb-3 border-b border-slate-100">
+              <div>
+                <div className="flex items-center gap-2">
+                  <h3 className="text-lg font-black text-slate-900 tracking-tight">Saved Draft Registrations</h3>
+                  <span className="px-2 py-0.5 rounded-full text-xs font-black bg-amber-100 text-amber-900">
+                    {savedDrafts.length} Saved
+                  </span>
+                </div>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Aap ke portal mein mehfooz draft registrations. Kisi bhi draft ko edit ya resume karein.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDraftsModalOpen(false)}
+                className="p-1.5 text-slate-400 hover:text-slate-700 rounded-xl cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {loadingDrafts ? (
+              <div className="py-12 text-center text-slate-400 text-xs font-bold">
+                Draft registrations load ho rahi hain...
+              </div>
+            ) : savedDrafts.length === 0 ? (
+              <div className="py-12 text-center space-y-2 bg-slate-50 rounded-2xl border border-dashed border-slate-200">
+                <Folder className="w-8 h-8 text-slate-300 mx-auto" />
+                <p className="text-xs font-bold text-slate-600">Koi saved draft registration nahi mili.</p>
+                <p className="text-[11px] text-slate-400">
+                  Aap registration bharte waqt "Save Draft (Pay Later)" par click karke draft bana saktay hain.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {savedDrafts.map((d: any, idx: number) => {
+                  const evTitle = d.eventId?.title || event?.title || 'Tournament';
+                  const athCount = (d.athletes || []).length;
+                  let totalCats = 0;
+                  (d.athletes || []).forEach((ath: any) => {
+                    const cats = ath.selectedCategories || ath.categories || [];
+                    totalCats += Array.isArray(cats) && cats.length > 0 ? cats.length : 1;
+                  });
+                  const isCurrUSD = d.currency === 'USD' || d.isUSD === true;
+                  const amt = Number(d.totalAmountDue || d.totalAmount || 0);
+                  const isCurrentDraft = activeDraftId === d._id;
+
+                  return (
+                    <div
+                      key={d._id || idx}
+                      className={`p-4 rounded-2xl border transition space-y-3 ${
+                        isCurrentDraft
+                          ? 'bg-amber-50/70 border-amber-300 ring-2 ring-amber-200'
+                          : 'bg-slate-50 hover:bg-slate-100/70 border-slate-200'
+                      }`}
+                    >
+                      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+                        <div>
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="font-black text-slate-900 text-sm">
+                              {evTitle}
+                            </span>
+                            <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase bg-amber-100 text-amber-800 border border-amber-200">
+                              Draft (Unpaid)
+                            </span>
+                            {isCurrentDraft && (
+                              <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase bg-blue-100 text-blue-800 border border-blue-200">
+                                Active Form
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-[11px] text-slate-500 mt-0.5">
+                            {athCount} {athCount === 1 ? 'Athlete' : 'Athletes'} &bull; {totalCats} Category{' '}
+                            {totalCats === 1 ? 'Entry' : 'Entries'}
+                            {d.updatedAt && (
+                              <span> &bull; Saved on {new Date(d.updatedAt).toLocaleDateString()}</span>
+                            )}
+                          </p>
+                        </div>
+
+                        <div className="text-right">
+                          <span className="text-[10px] font-bold text-slate-400 block uppercase">Estimated Amount</span>
+                          <span className="font-mono font-black text-sm text-slate-900">
+                            {isCurrUSD ? `$${amt}` : `PKR ${amt.toLocaleString()}`}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200/60">
+                        <button
+                          type="button"
+                          onClick={() => handleDiscardDraft(d._id)}
+                          className="px-3 py-1.5 bg-red-50 hover:bg-red-100 text-red-600 rounded-xl text-xs font-bold border border-red-200 cursor-pointer transition flex items-center gap-1"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>Discard Draft</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => loadDraftIntoForm(d)}
+                          className="px-4 py-1.5 bg-[#1E3A8A] hover:bg-blue-900 text-white rounded-xl text-xs font-bold cursor-pointer transition shadow-xs flex items-center gap-1.5"
+                        >
+                          <Edit className="w-3.5 h-3.5" />
+                          <span>{isCurrentDraft ? 'Currently Active (Close)' : 'Edit & Continue Draft'}</span>
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            <div className="flex justify-end pt-3 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => setDraftsModalOpen(false)}
+                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-xs cursor-pointer transition"
+              >
+                Close
               </button>
             </div>
           </div>

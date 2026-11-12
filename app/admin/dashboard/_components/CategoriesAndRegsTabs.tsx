@@ -1,9 +1,11 @@
 'use client';
 
 import { useState } from 'react';
+import api from '@/lib/api';
 import {
   Plus, ArrowRight, FileSpreadsheet, ArrowLeft, Layers,
-  Trash2, Download, CreditCard, CheckCircle2, X, ChevronDown, ChevronUp, Eye
+  Trash2, Download, CreditCard, CheckCircle2, X, ChevronDown, ChevronUp, Eye,
+  Edit, AlertTriangle, AlertCircle, Check
 } from 'lucide-react';
 import {
   getAthletes,
@@ -297,6 +299,165 @@ export function RegistrationsTab({
 }: any) {
   const [expandedBatchIdx, setExpandedBatchIdx] = useState<number | null>(null);
   const [batchFilter, setBatchFilter] = useState<number | 'all'>('all');
+
+  // Athlete Edit & Remove States
+  const [editingAthlete, setEditingAthlete] = useState<{
+    athlete: any;
+    index: number;
+    batchId: string;
+  } | null>(null);
+
+  const [athleteForm, setAthleteForm] = useState({
+    name: '',
+    age: '',
+    gender: 'Male',
+    cnic: '',
+    subCategory: '',
+    categoryName: '',
+  });
+
+  const [deletingAthlete, setDeletingAthlete] = useState<{
+    athlete: any;
+    index: number;
+    batchId: string;
+  } | null>(null);
+
+  const [actionLoading, setActionLoading] = useState(false);
+  const [actionSuccess, setActionSuccess] = useState<string | null>(null);
+
+  const handleOpenEditAthlete = (athlete: any, index: number, batchId: string) => {
+    setEditingAthlete({ athlete, index, batchId });
+    const rawCats = athlete.selectedCategories || athlete.categories || [];
+    const primaryCatName =
+      athlete.categoryName ||
+      (Array.isArray(rawCats) && rawCats[0]?.name) ||
+      (Array.isArray(rawCats) && rawCats[0]?.categoryName) ||
+      '';
+    setAthleteForm({
+      name: athlete.name || '',
+      age: athlete.age ? String(athlete.age) : '',
+      gender: athlete.gender || 'Male',
+      cnic: athlete.cnic || athlete.cnicOrBForm || athlete.bForm || '',
+      subCategory: athlete.subCategory || athlete.division || athlete.belt || '',
+      categoryName: primaryCatName,
+    });
+  };
+
+  const handleSaveAthleteEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingAthlete) return;
+    try {
+      setActionLoading(true);
+      const { athlete, index, batchId } = editingAthlete;
+      const athleteId = athlete._id || index;
+
+      const body = {
+        name: athleteForm.name.trim(),
+        age: Number(athleteForm.age) || 0,
+        gender: athleteForm.gender,
+        cnic: athleteForm.cnic.trim(),
+        cnicOrBForm: athleteForm.cnic.trim(),
+        subCategory: athleteForm.subCategory.trim(),
+        division: athleteForm.subCategory.trim(),
+        belt: athleteForm.subCategory.trim(),
+        categoryName: athleteForm.categoryName.trim(),
+      };
+
+      try {
+        await api.put(`/admin/registrations/${batchId}/athletes/${athleteId}`, body);
+      } catch (e1) {
+        await api.put(`/portal/registrations/${batchId}/athletes/${athleteId}`, body);
+      }
+
+      setInspectReg((prev: any) => {
+        if (!prev) return prev;
+        const updateList = (list: any[]) =>
+          list.map((ath, i) => {
+            if ((ath._id && athlete._id && ath._id === athlete._id) || i === index) {
+              return {
+                ...ath,
+                ...body,
+              };
+            }
+            return ath;
+          });
+
+        return {
+          ...prev,
+          athletes: updateList(prev.athletes || []),
+          batches: Array.isArray(prev.batches)
+            ? prev.batches.map((b: any) =>
+                getRegId(b) === batchId
+                  ? { ...b, athletes: updateList(b.athletes || []) }
+                  : b
+              )
+            : prev.batches,
+        };
+      });
+
+      setEditingAthlete(null);
+      setActionSuccess('Athlete details updated successfully!');
+      setTimeout(() => setActionSuccess(null), 3500);
+    } catch (err: any) {
+      alert(err.response?.data?.message || err.message || 'Failed to update athlete.');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleConfirmDeleteAthlete = async () => {
+    if (!deletingAthlete) return;
+    try {
+      setActionLoading(true);
+      const { athlete, index, batchId } = deletingAthlete;
+      const athleteId = athlete._id || index;
+
+      try {
+        await api.delete(`/admin/registrations/${batchId}/athletes/${athleteId}`);
+      } catch (e1) {
+        await api.delete(`/portal/registrations/${batchId}/athletes/${athleteId}`);
+      }
+
+      setInspectReg((prev: any) => {
+        if (!prev) return prev;
+        const filterList = (list: any[]) =>
+          list.filter((ath, i) => {
+            if (ath._id && athlete._id) return ath._id !== athlete._id;
+            return i !== index;
+          });
+
+        const newAthletes = filterList(prev.athletes || []);
+        const newBatches = Array.isArray(prev.batches)
+          ? prev.batches.map((b: any) =>
+              getRegId(b) === batchId
+                ? {
+                    ...b,
+                    athletes: filterList(b.athletes || []),
+                    totalAthletes: Math.max(0, (b.totalAthletes || 1) - 1),
+                    athletesCount: Math.max(0, (b.athletesCount || 1) - 1),
+                  }
+                : b
+            )
+          : prev.batches;
+
+        return {
+          ...prev,
+          athletes: newAthletes,
+          totalAthletes: Math.max(0, (prev.totalAthletes || 1) - 1),
+          athletesCount: Math.max(0, (prev.athletesCount || 1) - 1),
+          batches: newBatches,
+        };
+      });
+
+      setDeletingAthlete(null);
+      setActionSuccess('Athlete removed from registration.');
+      setTimeout(() => setActionSuccess(null), 3500);
+    } catch (err: any) {
+      alert(err.response?.data?.message || err.message || 'Failed to remove athlete.');
+    } finally {
+      setActionLoading(false);
+    }
+  };
 
   const targetEvId = selectedRegEvent ? String(selectedRegEvent._id || selectedRegEvent.id) : '';
   const evRegs = selectedRegEvent
@@ -758,6 +919,13 @@ export function RegistrationsTab({
                 </span>
               </div>
 
+              {actionSuccess && (
+                <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center gap-2 text-emerald-800 text-xs font-bold animate-in fade-in">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span>{actionSuccess}</span>
+                </div>
+              )}
+
               {/* Batch Filter Pills */}
               {inspectReg.batches && inspectReg.batches.length > 1 && (
                 <div className="flex flex-wrap items-center gap-2 bg-slate-50 p-2.5 rounded-2xl border border-slate-200 text-xs">
@@ -884,9 +1052,29 @@ export function RegistrationsTab({
                             </div>
                           </div>
 
-                          <span className="px-3 py-1 rounded-full text-[10px] font-black uppercase bg-blue-100 text-[#1E3A8A] border border-blue-200">
-                            {beltOrDivision}
-                          </span>
+                          <div className="flex items-center gap-1.5 flex-wrap justify-end">
+                            <span className="px-3 py-1 rounded-full text-[10px] font-black uppercase bg-blue-100 text-[#1E3A8A] border border-blue-200">
+                              {beltOrDivision}
+                            </span>
+                            <button
+                              type="button"
+                              title="Edit Athlete Info"
+                              onClick={() => handleOpenEditAthlete(p, idx, p._batchId || getRegId(inspectReg))}
+                              className="px-2.5 py-1 rounded-lg bg-white hover:bg-blue-50 text-blue-700 font-bold text-xs border border-slate-200 hover:border-blue-300 flex items-center gap-1 cursor-pointer transition shadow-2xs"
+                            >
+                              <Edit className="w-3.5 h-3.5" />
+                              <span>Edit</span>
+                            </button>
+                            <button
+                              type="button"
+                              title="Remove Athlete"
+                              onClick={() => setDeletingAthlete({ athlete: p, index: idx, batchId: p._batchId || getRegId(inspectReg) })}
+                              className="px-2.5 py-1 rounded-lg bg-white hover:bg-red-50 text-red-600 font-bold text-xs border border-slate-200 hover:border-red-300 flex items-center gap-1 cursor-pointer transition shadow-2xs"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                              <span>Remove</span>
+                            </button>
+                          </div>
                         </div>
 
                         <div className="grid grid-cols-3 gap-2 bg-white p-3 rounded-xl border border-slate-200 text-xs">
@@ -1168,6 +1356,181 @@ export function RegistrationsTab({
                 </button>
               </>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* MODAL: EDIT ATHLETE */}
+      {editingAthlete && (
+        <div
+          className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/70 backdrop-blur-xs p-4 flex justify-center items-center animate-in fade-in"
+          onClick={() => !actionLoading && setEditingAthlete(null)}
+        >
+          <div
+            className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl relative border border-slate-200 space-y-5 my-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex justify-between items-center pb-3 border-b border-slate-100">
+              <div>
+                <h3 className="text-lg font-black text-slate-900 tracking-tight">Edit Athlete Details</h3>
+                <p className="text-xs text-slate-500">Update name, age, CNIC, and category for this athlete.</p>
+              </div>
+              <button
+                type="button"
+                disabled={actionLoading}
+                onClick={() => setEditingAthlete(null)}
+                className="p-1.5 text-slate-400 hover:text-slate-700 rounded-xl cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveAthleteEdit} className="space-y-4">
+              <div>
+                <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
+                  Athlete Full Name *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={athleteForm.name}
+                  onChange={(e) => setAthleteForm({ ...athleteForm, name: e.target.value })}
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 rounded-xl font-bold text-xs outline-none"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
+                    Age (Years) *
+                  </label>
+                  <input
+                    type="number"
+                    required
+                    min={3}
+                    max={90}
+                    value={athleteForm.age}
+                    onChange={(e) => setAthleteForm({ ...athleteForm, age: e.target.value })}
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 rounded-xl font-bold text-xs outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
+                    Gender
+                  </label>
+                  <select
+                    value={athleteForm.gender}
+                    onChange={(e) => setAthleteForm({ ...athleteForm, gender: e.target.value })}
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 rounded-xl font-bold text-xs outline-none cursor-pointer"
+                  >
+                    <option value="Male">Male</option>
+                    <option value="Female">Female</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
+                  CNIC / B-Form Number *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={athleteForm.cnic}
+                  onChange={(e) => setAthleteForm({ ...athleteForm, cnic: e.target.value })}
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 rounded-xl font-mono font-bold text-xs outline-none"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
+                    Belt / Sub-Division
+                  </label>
+                  <input
+                    type="text"
+                    value={athleteForm.subCategory}
+                    onChange={(e) => setAthleteForm({ ...athleteForm, subCategory: e.target.value })}
+                    placeholder="e.g. Yellow Belt, Under 50kg"
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 rounded-xl font-bold text-xs outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
+                    Category Name
+                  </label>
+                  <input
+                    type="text"
+                    value={athleteForm.categoryName}
+                    onChange={(e) => setAthleteForm({ ...athleteForm, categoryName: e.target.value })}
+                    placeholder="e.g. Kyorugi, Poomsae"
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 rounded-xl font-bold text-xs outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2.5 pt-3 border-t border-slate-100">
+                <button
+                  type="button"
+                  disabled={actionLoading}
+                  onClick={() => setEditingAthlete(null)}
+                  className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-xs cursor-pointer transition"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={actionLoading}
+                  className="px-5 py-2.5 bg-[#1E3A8A] hover:bg-blue-900 text-white rounded-xl font-bold text-xs cursor-pointer transition shadow-xs"
+                >
+                  {actionLoading ? 'Saving...' : 'Save Changes'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL: DELETE ATHLETE CONFIRMATION */}
+      {deletingAthlete && (
+        <div
+          className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/70 backdrop-blur-xs p-4 flex justify-center items-center animate-in fade-in"
+          onClick={() => !actionLoading && setDeletingAthlete(null)}
+        >
+          <div
+            className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl relative border border-slate-200 space-y-4 my-auto text-center"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="w-12 h-12 rounded-2xl bg-red-100 text-red-600 flex items-center justify-center mx-auto">
+              <Trash2 className="w-6 h-6" />
+            </div>
+            <div>
+              <h3 className="text-lg font-black text-slate-900">Remove Athlete from Registration?</h3>
+              <p className="text-xs text-slate-500 mt-1">
+                Kya aap waqai <strong className="text-slate-800">{deletingAthlete.athlete.name}</strong> ko is team registration se delete karna chahte hain? Yeh amal wapas nahi ho sakta.
+              </p>
+            </div>
+
+            <div className="flex justify-center gap-3 pt-2">
+              <button
+                type="button"
+                disabled={actionLoading}
+                onClick={() => setDeletingAthlete(null)}
+                className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-xs cursor-pointer transition"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={actionLoading}
+                onClick={handleConfirmDeleteAthlete}
+                className="px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-xl font-bold text-xs cursor-pointer transition shadow-xs"
+              >
+                {actionLoading ? 'Removing...' : 'Yes, Remove Athlete'}
+              </button>
+            </div>
           </div>
         </div>
       )}

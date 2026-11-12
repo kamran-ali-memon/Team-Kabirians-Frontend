@@ -27,6 +27,7 @@ export default function PortalEventsPage() {
   // Notifications Dropdown Popover States
   const [showNotifDropdown, setShowNotifDropdown] = useState(false);
   const [portalNotifications, setPortalNotifications] = useState<any[]>([]);
+  const [drafts, setDrafts] = useState<any[]>([]);
 
   useEffect(() => {
     const storedUser = localStorage.getItem('user');
@@ -37,6 +38,7 @@ export default function PortalEventsPage() {
       } catch (e) {}
     }
     fetchPortalEvents();
+    fetchDrafts();
     fetchHeaderNotifications();
 
     // 15 seconds real-time auto-polling
@@ -58,6 +60,15 @@ export default function PortalEventsPage() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const fetchDrafts = async () => {
+    try {
+      const res = await api.get('/portal/registrations/drafts');
+      if (Array.isArray(res.data?.data)) {
+        setDrafts(res.data.data);
+      }
+    } catch (e) {}
   };
 
   const fetchHeaderNotifications = async () => {
@@ -454,6 +465,20 @@ export default function PortalEventsPage() {
 
                     {/* Action Button: Live par active, Upcoming par disabled */}
                     <div className="p-5 pt-0">
+                      {(() => {
+                        const matchingDraft = drafts.find(
+                          (d: any) => String(d.eventId?._id || d.eventId) === String(ev._id || ev.id)
+                        );
+                        return matchingDraft ? (
+                          <Link
+                            href={`/portal/events/${ev._id}/register?draftId=${matchingDraft._id}`}
+                            className="w-full py-2.5 mb-2.5 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold rounded-2xl transition flex items-center justify-center gap-1.5 shadow-2xs"
+                          >
+                            <span>✏️ Resume Saved Draft ({(matchingDraft.athletes || []).length} Athletes)</span>
+                          </Link>
+                        ) : null;
+                      })()}
+
                       {isLive ? (
                         <Link
                           href={`/portal/events/${ev._id}/register`}
