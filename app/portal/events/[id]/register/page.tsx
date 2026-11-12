@@ -59,6 +59,7 @@ export default function EventRegistrationPage() {
   });
 
   const [paymentOption, setPaymentOption] = useState<'full'>('full');
+  const [paymentMethod, setPaymentMethod] = useState<string>('Bank Transfer');
   const [transactionId, setTransactionId] = useState('');
   const [paymentDate, setPaymentDate] = useState('');
   const [slipFile, setSlipFile] = useState<File | null>(null);
@@ -840,6 +841,7 @@ export default function EventRegistrationPage() {
         eventId: eventId,
         athletes: formattedAthletes,
         paymentOption,
+        paymentMethod: paymentMethod || 'Bank Transfer',
         currency: isInt ? 'USD' : 'PKR',
         paymentCurrency: isInt ? 'USD' : 'PKR',
         regCurrency: isInt ? 'USD' : 'PKR',
@@ -1469,6 +1471,24 @@ export default function EventRegistrationPage() {
                     100% Full Payment
                   </span>
                 </div>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-700">Payment Method</label>
+                <select
+                  value={paymentMethod}
+                  onChange={(e) => setPaymentMethod(e.target.value)}
+                  className="w-full px-4 py-2.5 text-xs border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-600 bg-white cursor-pointer font-semibold"
+                >
+                  <option value="Bank Transfer">Bank Transfer / Online Banking</option>
+                  <option value="EasyPaisa">EasyPaisa</option>
+                  <option value="JazzCash">JazzCash</option>
+                  <option value="SadaPay">SadaPay</option>
+                  <option value="NayaPay">NayaPay</option>
+                  <option value="Raast">Raast (Instant Transfer)</option>
+                  <option value="International Wire">International Wire / Remittance</option>
+                  <option value="Cash / Other">Cash / In-Person</option>
+                </select>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

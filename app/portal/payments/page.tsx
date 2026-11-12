@@ -46,6 +46,7 @@ export default function PortalPaymentsPage() {
 
   // Draft Registration Pay Later State
   const [activeDraftPaymentReg, setActiveDraftPaymentReg] = useState<any | null>(null);
+  const [draftPaymentMethod, setDraftPaymentMethod] = useState<string>('Bank Transfer');
   const [draftTxId, setDraftTxId] = useState('');
   const [draftPayDate, setDraftPayDate] = useState(() => new Date().toISOString().split('T')[0]);
   const [draftSlipFile, setDraftSlipFile] = useState<File | null>(null);
@@ -100,6 +101,7 @@ export default function PortalPaymentsPage() {
       const res = await api.post('/portal/registrations/' + activeDraftPaymentReg._id + '/pay', {
         transactionId: draftTxId.trim(),
         paymentDate: draftPayDate,
+        paymentMethod: draftPaymentMethod,
         paymentSlipUrl: slipUrl,
         slipUrl,
       });
@@ -283,11 +285,17 @@ export default function PortalPaymentsPage() {
       let allEvents: any[] = [];
 
       try {
-        const evRes = await api.get('/events');
-        const eData = evRes.data?.data || evRes.data || [];
-        if (Array.isArray(eData)) allEvents = eData;
-      } catch (e) {
-        console.warn('Events fetch fallback');
+        const pEvRes = await api.get('/portal/events');
+        const pData = pEvRes.data?.data || [];
+        if (Array.isArray(pData) && pData.length > 0) allEvents = pData;
+      } catch (err1) {
+        try {
+          const evRes = await api.get('/events');
+          const eData = evRes.data?.data || evRes.data || [];
+          if (Array.isArray(eData)) allEvents = eData;
+        } catch (e) {
+          console.warn('Events fetch fallback');
+        }
       }
 
       try {
@@ -345,11 +353,29 @@ export default function PortalPaymentsPage() {
     const rawEv = reg.eventId || reg.event;
     if (typeof rawEv === 'object' && rawEv !== null && (rawEv._id || rawEv.id)) {
       const id = String(rawEv._id || rawEv.id);
+      const evFromMap = eventsMap[id] || {};
+      const merged = { ...evFromMap, ...rawEv };
+      const bName = merged.bankName || merged.bankDetails?.bankName || '';
+      const aTitle = merged.accountTitle || merged.bankDetails?.accountTitle || '';
+      const aNum = merged.accountNumber || merged.bankDetails?.accountNumber || '';
+      const ib = merged.iban || merged.bankDetails?.iban || '';
       return {
+        ...merged,
         _id: id,
-        title: rawEv.title || eventsMap[id]?.title || reg.eventTitle || 'Tournament Event',
-        eventType: rawEv.eventType || eventsMap[id]?.eventType || 'physical',
-        eventDate: rawEv.eventDate || eventsMap[id]?.eventDate || reg.createdAt,
+        title: merged.title || reg.eventTitle || 'Tournament Event',
+        eventType: merged.eventType || 'physical',
+        eventDate: merged.eventDate || reg.createdAt,
+        bankName: bName,
+        accountTitle: aTitle,
+        accountNumber: aNum,
+        iban: ib,
+        bankDetails: {
+          bankName: bName,
+          accountTitle: aTitle,
+          accountNumber: aNum,
+          iban: ib,
+          qrCodeUrl: merged.bankDetails?.qrCodeUrl || '',
+        },
       };
     }
     const idStr = String(rawEv || 'unknown');
@@ -1191,6 +1217,26 @@ export default function PortalPaymentsPage() {
 
                       {/* Payment Slip Upload Form */}
                       <form onSubmit={handleSubmitDraftPayment} className="space-y-4">
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
+                            Payment Method <span className="text-red-500">*</span>
+                          </label>
+                          <select
+                            value={draftPaymentMethod}
+                            onChange={(e) => setDraftPaymentMethod(e.target.value)}
+                            className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold focus:outline-hidden focus:ring-2 focus:ring-[#1E3A8A] bg-white cursor-pointer"
+                          >
+                            <option value="Bank Transfer">Bank Transfer / Online Banking</option>
+                            <option value="EasyPaisa">EasyPaisa</option>
+                            <option value="JazzCash">JazzCash</option>
+                            <option value="SadaPay">SadaPay</option>
+                            <option value="NayaPay">NayaPay</option>
+                            <option value="Raast">Raast (Instant Transfer)</option>
+                            <option value="International Wire">International Wire / Remittance</option>
+                            <option value="Cash / Other">Cash / In-Person</option>
+                          </select>
+                        </div>
+
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                           <div>
                             <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">

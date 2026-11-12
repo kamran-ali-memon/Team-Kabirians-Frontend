@@ -2,16 +2,20 @@
 
 import {
   Plus, ArrowRight, FileSpreadsheet, ArrowLeft, Layers,
-  Trash2, Download, CreditCard
+  Trash2, Download, CreditCard, CheckCircle2, X
 } from 'lucide-react';
 import {
   getAthletes,
   getRegId,
+  getEntityEventId,
   getCategoryAthletesCount,
   getSubcategoryAthletesCount,
   exportCategoryWiseCSV,
   exportSingleCategoryCSV,
   downloadReceiptImage,
+  groupRegistrationsByTeam,
+  ConsolidatedTeamGroup,
+  ConsolidatedPaymentSlip,
 } from '../_utils/adminHelpers';
 
 export function CategoriesTab({
@@ -290,6 +294,12 @@ export function RegistrationsTab({
   setDetailActiveTab,
   handleVerifyPayment,
 }: any) {
+  const targetEvId = selectedRegEvent ? String(selectedRegEvent._id || selectedRegEvent.id) : '';
+  const evRegs = selectedRegEvent
+    ? registrations.filter((r: any) => getEntityEventId(r) === targetEvId)
+    : [];
+  const consolidatedTeams = selectedRegEvent ? groupRegistrationsByTeam(evRegs) : [];
+
   return (
     <div className="space-y-6 animate-in fade-in">
       {!selectedRegEvent && (
@@ -303,9 +313,11 @@ export function RegistrationsTab({
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {events.map((ev: any) => {
-              const evRegs = registrations.filter(
-                (r: any) => r.eventId?._id === ev._id || r.eventId === ev._id
+              const evId = String(ev._id || ev.id);
+              const eventRegs = registrations.filter(
+                (r: any) => getEntityEventId(r) === evId
               );
+              const consolidated = groupRegistrationsByTeam(eventRegs);
               return (
                 <div
                   key={ev._id}
@@ -316,7 +328,14 @@ export function RegistrationsTab({
                     <span className="text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700">
                       {ev.eventType}
                     </span>
-                    <span className="text-xs font-bold text-slate-500">{evRegs.length} Teams</span>
+                    <span className="text-xs font-bold text-slate-500">
+                      {consolidated.length} {consolidated.length === 1 ? 'Team' : 'Teams'}
+                      {eventRegs.length > consolidated.length && (
+                        <span className="text-[10px] text-purple-600 ml-1 font-semibold">
+                          ({eventRegs.length} Batches)
+                        </span>
+                      )}
+                    </span>
                   </div>
                   <h3 className="font-black text-slate-900 text-base">{ev.title}</h3>
                   <div className="text-xs text-blue-600 font-bold pt-2 border-t flex items-center justify-between">
@@ -347,10 +366,6 @@ export function RegistrationsTab({
 
             <button
               onClick={() => {
-                const evRegs = registrations.filter(
-                  (r: any) =>
-                    r.eventId?._id === selectedRegEvent._id || r.eventId === selectedRegEvent._id
-                );
                 exportCategoryWiseCSV(selectedRegEvent, evRegs);
               }}
               className="w-full sm:w-auto px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
@@ -374,41 +389,62 @@ export function RegistrationsTab({
                 </tr>
               </thead>
               <tbody className="divide-y text-slate-700">
-                {registrations
-                  .filter(
-                    (r: any) =>
-                      r.eventId?._id === selectedRegEvent._id || r.eventId === selectedRegEvent._id
-                  )
-                  .map((reg: any, idx: number) => (
-                    <tr key={getRegId(reg) || idx} className="hover:bg-slate-50">
-                      <td className="py-3 px-5 font-bold text-slate-400">{idx + 1}</td>
-                      <td className="py-3 px-5 font-black text-slate-900">
-                        {reg.teamName || reg.teamId?.teamName || 'Registered Team'}
-                      </td>
-                      <td className="py-3 px-5">
-                        {reg.coachName || reg.teamHead?.name || reg.teamId?.teamHeadName || 'Coach'}
-                      </td>
-                      <td className="py-3 px-5 font-bold">{getAthletes(reg).length}</td>
-                      <td className="py-3 px-5">
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 uppercase">
-                          {reg.paymentOption}
-                        </span>
-                      </td>
-                      <td className="py-3 px-5">
-                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase bg-emerald-50 text-emerald-700">
-                          {reg.registrationStatus}
-                        </span>
-                      </td>
-                      <td className="py-3 px-5 text-right">
-                        <button
-                          onClick={() => setInspectReg(reg)}
-                          className="px-3.5 py-1.5 border rounded-xl text-blue-700 font-bold hover:bg-blue-50 cursor-pointer"
-                        >
-                          View
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
+                {consolidatedTeams.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="py-8 text-center text-slate-400 font-semibold">
+                      Is event ke liye abhi koi team register nahi hui.
+                    </td>
+                  </tr>
+                ) : (
+                  consolidatedTeams.map((team: ConsolidatedTeamGroup, idx: number) => {
+                    const batchCount = team.batches.length;
+                    return (
+                      <tr key={team.id || idx} className="hover:bg-slate-50 transition">
+                        <td className="py-3 px-5 font-bold text-slate-400">{idx + 1}</td>
+                        <td className="py-3 px-5 font-black text-slate-900">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span>{team.teamName}</span>
+                            {batchCount > 1 && (
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-purple-50 text-purple-700 border border-purple-200">
+                                {batchCount} Batches
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                        <td className="py-3 px-5 font-medium text-slate-700">{team.coachName}</td>
+                        <td className="py-3 px-5 font-bold text-slate-900">
+                          {team.totalAthletesCount}
+                        </td>
+                        <td className="py-3 px-5">
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 uppercase">
+                            {team.paymentOption}
+                          </span>
+                        </td>
+                        <td className="py-3 px-5">
+                          <span
+                            className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase ${
+                              team.registrationStatus === 'approved'
+                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                : team.registrationStatus === 'rejected'
+                                ? 'bg-red-50 text-red-700 border border-red-200'
+                                : 'bg-amber-50 text-amber-700 border border-amber-200'
+                            }`}
+                          >
+                            {team.registrationStatus.replace('_', ' ')}
+                          </span>
+                        </td>
+                        <td className="py-3 px-5 text-right">
+                          <button
+                            onClick={() => setInspectReg(team)}
+                            className="px-3.5 py-1.5 border border-slate-200 rounded-xl text-blue-700 font-bold hover:bg-blue-50 cursor-pointer transition shadow-2xs"
+                          >
+                            View
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
               </tbody>
             </table>
           </div>
@@ -434,11 +470,26 @@ export function RegistrationsTab({
                   <h2 className="text-xl sm:text-2xl font-black text-slate-900">
                     {inspectReg.teamName || inspectReg.teamId?.teamName || 'Team'}
                   </h2>
-                  <span className="px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 uppercase">
+                  <span
+                    className={`px-3 py-1 rounded-full text-xs font-bold uppercase ${
+                      inspectReg.registrationStatus === 'approved'
+                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                        : inspectReg.registrationStatus === 'rejected'
+                        ? 'bg-red-50 text-red-700 border border-red-200'
+                        : 'bg-amber-50 text-amber-700 border border-amber-200'
+                    }`}
+                  >
                     {inspectReg.registrationStatus}
                   </span>
+                  {inspectReg.batches && inspectReg.batches.length > 1 && (
+                    <span className="px-3 py-1 rounded-full text-xs font-bold bg-purple-50 text-purple-700 border border-purple-200">
+                      {inspectReg.batches.length} Batches Consolidated
+                    </span>
+                  )}
                 </div>
-                <p className="text-xs text-slate-500 mt-1">Event: {selectedRegEvent.title}</p>
+                <p className="text-xs text-slate-500 mt-1">
+                  Event: {selectedRegEvent.title} &bull; {getAthletes(inspectReg).length} Athletes Total
+                </p>
               </div>
             </div>
           </div>
@@ -458,29 +509,75 @@ export function RegistrationsTab({
           </div>
 
           {detailActiveTab === 'team_head' && (
-            <div className="bg-white p-6 rounded-3xl border shadow-2xs space-y-2 text-xs">
-              <div className="font-bold text-sm text-slate-900">
-                {inspectReg.coachName ||
-                  inspectReg.teamHead?.name ||
-                  inspectReg.teamId?.teamHeadName ||
-                  'Head Coach'}
+            <div className="space-y-4">
+              <div className="bg-white p-6 rounded-3xl border shadow-2xs space-y-2 text-xs">
+                <h4 className="font-black text-sm text-slate-900 uppercase tracking-wide mb-3">Head Coach Information</h4>
+                <div className="font-bold text-sm text-slate-900">
+                  {inspectReg.coachName ||
+                    inspectReg.teamHead?.name ||
+                    inspectReg.teamId?.teamHeadName ||
+                    'Head Coach'}
+                </div>
+                <div className="text-slate-500">
+                  Phone:{' '}
+                  <span className="font-semibold text-slate-800">
+                    {inspectReg.coachPhone ||
+                      inspectReg.phone ||
+                      inspectReg.teamHead?.phone ||
+                      inspectReg.teamId?.contactPhone ||
+                      '—'}
+                  </span>
+                </div>
+                <div className="text-slate-500">
+                  Email:{' '}
+                  <span className="font-semibold text-slate-800">
+                    {inspectReg.coachEmail ||
+                      inspectReg.email ||
+                      inspectReg.teamHead?.email ||
+                      inspectReg.teamId?.email ||
+                      '—'}
+                  </span>
+                </div>
               </div>
-              <div className="text-slate-500">
-                Phone:{' '}
-                {inspectReg.coachPhone ||
-                  inspectReg.phone ||
-                  inspectReg.teamHead?.phone ||
-                  inspectReg.teamId?.contactPhone ||
-                  '—'}
-              </div>
-              <div className="text-slate-500">
-                Email:{' '}
-                {inspectReg.coachEmail ||
-                  inspectReg.email ||
-                  inspectReg.teamHead?.email ||
-                  inspectReg.teamId?.email ||
-                  '—'}
-              </div>
+
+              {inspectReg.batches && inspectReg.batches.length > 1 && (
+                <div className="bg-white p-6 rounded-3xl border shadow-2xs space-y-3">
+                  <h4 className="font-black text-sm text-slate-900 uppercase tracking-wide">
+                    Registration Batches Breakdown ({inspectReg.batches.length} Batches)
+                  </h4>
+                  <div className="divide-y border rounded-2xl overflow-hidden text-xs">
+                    {inspectReg.batches.map((b: any, bIdx: number) => {
+                      const bAthletes = getAthletes(b);
+                      return (
+                        <div key={bIdx} className="p-3.5 flex justify-between items-center bg-slate-50/50 hover:bg-slate-50">
+                          <div>
+                            <span className="font-bold text-slate-900 mr-2">Batch #{bIdx + 1}</span>
+                            <span className="text-[11px] text-slate-400">
+                              Submitted on {new Date(b.createdAt || b.paymentDate || Date.now()).toLocaleDateString()}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span className="px-2 py-0.5 rounded-md font-bold bg-blue-50 text-blue-700">
+                              {bAthletes.length} {bAthletes.length === 1 ? 'Athlete' : 'Athletes'}
+                            </span>
+                            <span
+                              className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase ${
+                                (b.registrationStatus || b.status) === 'approved'
+                                ? 'bg-emerald-50 text-emerald-700'
+                                : (b.registrationStatus || b.status) === 'rejected'
+                                ? 'bg-red-50 text-red-700'
+                                : 'bg-amber-50 text-amber-700'
+                              }`}
+                            >
+                              {b.registrationStatus || b.status || 'under_review'}
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
@@ -569,9 +666,16 @@ export function RegistrationsTab({
                               #{idx + 1}
                             </div>
                             <div>
-                              <h5 className="font-black text-sm text-slate-900 leading-tight">
-                                {p.name}
-                              </h5>
+                              <div className="flex items-center gap-2">
+                                <h5 className="font-black text-sm text-slate-900 leading-tight">
+                                  {p.name}
+                                </h5>
+                                {p._batchNumber && inspectReg.batches && inspectReg.batches.length > 1 && (
+                                  <span className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-purple-50 text-purple-700 border border-purple-200">
+                                    Batch #{p._batchNumber}
+                                  </span>
+                                )}
+                              </div>
                               <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">
                                 Athlete ID: #
                                 {p._id ? p._id.toString().slice(-6).toUpperCase() : `ATH-${idx + 1}`}
@@ -634,14 +738,14 @@ export function RegistrationsTab({
           )}
 
           {detailActiveTab === 'payment_details' && (
-            <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-2xs space-y-5 animate-in fade-in">
+            <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-2xs space-y-6 animate-in fade-in">
               <div className="flex justify-between items-center pb-3 border-b border-slate-100">
                 <div>
-                  <h4 className="font-bold text-sm text-slate-900">
+                  <h4 className="font-black text-sm text-slate-900">
                     Payment &amp; Transaction Details
                   </h4>
                   <p className="text-[11px] text-slate-400">
-                    Payment verification summary for this registration
+                    Payment verification summary across all batches for this team
                   </p>
                 </div>
                 <span
@@ -655,138 +759,214 @@ export function RegistrationsTab({
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
-                <div className="space-y-3 text-xs">
-                  <div className="flex justify-between items-center py-2 border-b border-slate-100">
-                    <span className="text-slate-400 font-bold">Transaction ID:</span>
-                    <span className="font-mono font-black text-slate-900 text-sm">
-                      {inspectReg.transactionId || inspectReg.lastTransactionId || 'N/A'}
-                    </span>
-                  </div>
+              {/* Consolidated Financial Summary Cards */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200 text-xs">
+                <div>
+                  <span className="text-[10px] font-bold text-slate-400 uppercase block">Total Due</span>
+                  <span className="text-sm font-black text-slate-900">
+                    PKR {Number(inspectReg.totalAmountDue || 0).toLocaleString()}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[10px] font-bold text-slate-400 uppercase block">Total Paid</span>
+                  <span className="text-sm font-black text-emerald-700">
+                    PKR {Number(inspectReg.totalAmountPaid || 0).toLocaleString()}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[10px] font-bold text-slate-400 uppercase block">Remaining</span>
+                  <span className={`text-sm font-black ${Number(inspectReg.remainingBalance || 0) > 0 ? 'text-red-600' : 'text-slate-600'}`}>
+                    PKR {Number(inspectReg.remainingBalance || 0).toLocaleString()}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[10px] font-bold text-slate-400 uppercase block">Batches</span>
+                  <span className="text-sm font-black text-purple-700">
+                    {inspectReg.batches?.length || 1} Batch{(inspectReg.batches?.length || 1) > 1 ? 'es' : ''}
+                  </span>
+                </div>
+              </div>
 
-                  <div className="flex justify-between items-center py-2 border-b border-slate-100">
-                    <span className="text-slate-400 font-bold">Payment Date:</span>
-                    <span className="font-bold text-slate-800">
-                      {new Date(
-                        inspectReg.paymentDate || inspectReg.createdAt || Date.now()
-                      ).toLocaleDateString()}
-                    </span>
-                  </div>
-
-                  <div className="flex justify-between items-center py-2 border-b border-slate-100">
-                    <span className="text-slate-400 font-bold">Total Amount Due:</span>
-                    <span className="font-mono font-bold text-slate-900">
-                      PKR {Number(inspectReg.totalAmountDue || 0).toLocaleString()}
-                    </span>
-                  </div>
-
-                  <div className="flex justify-between items-center py-2 border-b border-slate-100">
-                    <span className="text-slate-400 font-bold">Total Amount Paid:</span>
-                    <span className="font-mono font-black text-emerald-700 text-sm">
-                      PKR{' '}
-                      {Number(
-                        inspectReg.totalAmountPaid || inspectReg.totalAmountDue || 0
-                      ).toLocaleString()}
-                    </span>
-                  </div>
-
-                  <div className="flex justify-between items-center py-2 border-b border-slate-100">
-                    <span className="text-slate-400 font-bold">Remaining Balance:</span>
-                    <span
-                      className={`font-mono font-bold ${
-                        Number(inspectReg.remainingBalance || 0) > 0
-                          ? 'text-red-600'
-                          : 'text-slate-500'
-                      }`}
-                    >
-                      PKR {Number(inspectReg.remainingBalance || 0).toLocaleString()}
-                    </span>
-                  </div>
-
-                  <div className="flex justify-between items-center py-2">
-                    <span className="text-slate-400 font-bold">Payment Status:</span>
-                    <span
-                      className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase ${
-                        inspectReg.registrationStatus === 'approved'
-                          ? 'bg-emerald-50 text-emerald-700'
-                          : inspectReg.registrationStatus === 'rejected'
-                          ? 'bg-red-50 text-red-700'
-                          : 'bg-amber-50 text-amber-700'
-                      }`}
-                    >
-                      {inspectReg.registrationStatus || 'Under Review'}
-                    </span>
-                  </div>
+              {/* Payment Proofs Grid */}
+              <div className="space-y-4">
+                <div className="flex justify-between items-center">
+                  <h5 className="font-black text-xs text-slate-900 uppercase tracking-wide">
+                    Attached Payment Proofs &amp; Bank Slips ({(inspectReg.paymentSlips || []).length} Receipts)
+                  </h5>
+                  <span className="text-[11px] text-slate-400">
+                    Review and verify batch payment receipts
+                  </span>
                 </div>
 
-                <div className="space-y-2">
-                  <span className="text-[10px] font-black uppercase text-slate-400 block tracking-wider">
-                    Payment Proof Receipt:
-                  </span>
-                  {(() => {
-                    const slip =
-                      inspectReg.paymentSlipUrl ||
-                      inspectReg.paymentProofUrl ||
-                      inspectReg.slipUrl ||
-                      inspectReg.receiptUrl ||
-                      inspectReg.proofUrl ||
-                      inspectReg.paymentProof ||
-                      inspectReg.paymentSlip;
-
-                    return slip ? (
-                      <div className="rounded-2xl border border-slate-200 bg-slate-50 p-2 overflow-hidden flex flex-col items-center gap-2">
-                        <div className="w-full h-48 rounded-xl overflow-hidden bg-slate-900 flex items-center justify-center">
-                          <img
-                            src={slip}
-                            alt="Payment Receipt"
-                            className="w-full h-full object-contain cursor-pointer hover:scale-105 transition-transform"
-                            onClick={() => window.open(slip, '_blank')}
-                          />
-                        </div>
-                        <div className="w-full flex items-center justify-between px-1">
-                          <span className="text-[10px] text-slate-400 font-bold">
-                            Click image to enlarge
+                {(!inspectReg.paymentSlips || inspectReg.paymentSlips.length === 0) ? (
+                  <div className="h-40 rounded-2xl border border-dashed border-slate-200 bg-slate-50 flex flex-col items-center justify-center text-slate-400">
+                    <CreditCard className="w-8 h-8 opacity-40 mb-1" />
+                    <span className="text-xs font-bold">No receipt image or payment proof attached</span>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {inspectReg.paymentSlips.map((slip: ConsolidatedPaymentSlip, sIdx: number) => (
+                      <div
+                        key={sIdx}
+                        className="p-4 bg-slate-50/70 hover:bg-slate-50 rounded-2xl border border-slate-200 space-y-3 transition"
+                      >
+                        <div className="flex justify-between items-center pb-2 border-b border-slate-200/80">
+                          <div className="flex items-center gap-2">
+                            <span className="font-black text-xs text-slate-900">
+                              Batch #{slip.batchNumber} Receipt
+                            </span>
+                            <span className="text-[10px] text-slate-400">
+                              {new Date(slip.paymentDate).toLocaleDateString()}
+                            </span>
+                          </div>
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase ${
+                              slip.status === 'approved'
+                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                : slip.status === 'rejected'
+                                ? 'bg-red-50 text-red-700 border border-red-200'
+                                : 'bg-amber-50 text-amber-700 border border-amber-200'
+                            }`}
+                          >
+                            {slip.status}
                           </span>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-2 text-xs">
+                          <div>
+                            <span className="text-[10px] text-slate-400 block font-bold uppercase">Method</span>
+                            <span className="font-bold text-slate-800">{slip.paymentMethod || 'Bank Transfer'}</span>
+                          </div>
+                          <div>
+                            <span className="text-[10px] text-slate-400 block font-bold uppercase">Tx ID</span>
+                            <span className="font-mono font-bold text-slate-900 text-[11px] truncate block">
+                              {slip.transactionId}
+                            </span>
+                          </div>
+                          <div>
+                            <span className="text-[10px] text-slate-400 block font-bold uppercase">Amount Paid</span>
+                            <span className="font-bold text-emerald-700">
+                              PKR {Number(slip.amountPaid).toLocaleString()}
+                            </span>
+                          </div>
+                          <div>
+                            <span className="text-[10px] text-slate-400 block font-bold uppercase">Amount Due</span>
+                            <span className="font-bold text-slate-700">
+                              PKR {Number(slip.amountDue).toLocaleString()}
+                            </span>
+                          </div>
+                        </div>
+
+                        {slip.slipUrl ? (
+                          <div className="rounded-xl border border-slate-200 bg-white p-2 flex flex-col items-center gap-2">
+                            <div className="w-full h-44 rounded-lg overflow-hidden bg-slate-900 flex items-center justify-center">
+                              <img
+                                src={slip.slipUrl}
+                                alt={`Batch #${slip.batchNumber} Receipt`}
+                                className="w-full h-full object-contain cursor-pointer hover:scale-105 transition-transform"
+                                onClick={() => window.open(slip.slipUrl, '_blank')}
+                              />
+                            </div>
+                            <div className="w-full flex items-center justify-between px-1">
+                              <span className="text-[10px] text-slate-400 font-bold">Click to enlarge</span>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  downloadReceiptImage(
+                                    slip.slipUrl,
+                                    `Receipt_${inspectReg.teamName}_Batch${slip.batchNumber}.jpg`
+                                  )
+                                }
+                                className="px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-lg text-xs font-bold transition inline-flex items-center gap-1 cursor-pointer"
+                              >
+                                <Download className="w-3 h-3" />
+                                <span>Download</span>
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="h-32 rounded-xl border border-dashed border-slate-200 bg-white flex flex-col items-center justify-center text-slate-400">
+                            <CreditCard className="w-6 h-6 opacity-40 mb-1" />
+                            <span className="text-[11px] font-bold">No receipt image attached</span>
+                          </div>
+                        )}
+
+                        <div className="flex items-center gap-2 pt-2 border-t border-slate-200">
                           <button
                             type="button"
-                            onClick={() =>
-                              downloadReceiptImage(
-                                slip,
-                                `Receipt_${inspectReg.teamName || 'Team'}.jpg`
-                              )
-                            }
-                            className="px-3 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-lg text-xs font-bold transition inline-flex items-center gap-1 cursor-pointer"
+                            onClick={() => handleVerifyPayment(slip.batchId, 'approved')}
+                            className={`flex-1 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer flex items-center justify-center gap-1 ${
+                              slip.status === 'approved'
+                                ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                                : 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                            }`}
                           >
-                            <Download className="w-3 h-3" />
-                            <span>Download</span>
+                            <CheckCircle2 className="w-3 h-3" />
+                            <span>{slip.status === 'approved' ? 'Approved' : 'Approve Batch'}</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleVerifyPayment(slip.batchId, 'rejected')}
+                            className={`flex-1 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer flex items-center justify-center gap-1 ${
+                              slip.status === 'rejected'
+                                ? 'bg-red-100 text-red-800 border border-red-300'
+                                : 'bg-[#E63946] hover:bg-red-700 text-white'
+                            }`}
+                          >
+                            <X className="w-3 h-3" />
+                            <span>{slip.status === 'rejected' ? 'Rejected' : 'Reject Batch'}</span>
                           </button>
                         </div>
                       </div>
-                    ) : (
-                      <div className="h-48 rounded-2xl border border-dashed border-slate-200 bg-slate-50 flex flex-col items-center justify-center text-slate-400">
-                        <CreditCard className="w-8 h-8 opacity-40 mb-1" />
-                        <span className="text-xs font-bold">No receipt image attached</span>
-                      </div>
-                    );
-                  })()}
-                </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           )}
 
-          <div className="flex gap-3 pt-2">
-            <button
-              onClick={() => handleVerifyPayment(getRegId(inspectReg), 'approved')}
-              className="px-5 py-2.5 bg-emerald-600 text-white rounded-xl text-xs font-bold cursor-pointer"
-            >
-              Approve
-            </button>
-            <button
-              onClick={() => handleVerifyPayment(getRegId(inspectReg), 'rejected')}
-              className="px-5 py-2.5 bg-[#E63946] text-white rounded-xl text-xs font-bold cursor-pointer"
-            >
-              Reject
-            </button>
+          <div className="flex flex-wrap gap-3 pt-3 border-t">
+            {inspectReg.batches && inspectReg.batches.length > 1 ? (
+              <>
+                <button
+                  onClick={async () => {
+                    for (const b of inspectReg.batches) {
+                      await handleVerifyPayment(getRegId(b), 'approved');
+                    }
+                  }}
+                  className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold cursor-pointer transition shadow-xs flex items-center gap-1.5"
+                >
+                  <CheckCircle2 className="w-4 h-4" />
+                  <span>Approve Entire Team ({inspectReg.batches.length} Batches)</span>
+                </button>
+                <button
+                  onClick={async () => {
+                    for (const b of inspectReg.batches) {
+                      await handleVerifyPayment(getRegId(b), 'rejected');
+                    }
+                  }}
+                  className="px-5 py-2.5 bg-[#E63946] hover:bg-red-700 text-white rounded-xl text-xs font-bold cursor-pointer transition shadow-xs flex items-center gap-1.5"
+                >
+                  <X className="w-4 h-4" />
+                  <span>Reject Entire Team ({inspectReg.batches.length} Batches)</span>
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  onClick={() => handleVerifyPayment(getRegId(inspectReg), 'approved')}
+                  className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold cursor-pointer transition shadow-xs"
+                >
+                  Approve
+                </button>
+                <button
+                  onClick={() => handleVerifyPayment(getRegId(inspectReg), 'rejected')}
+                  className="px-5 py-2.5 bg-[#E63946] hover:bg-red-700 text-white rounded-xl text-xs font-bold cursor-pointer transition shadow-xs"
+                >
+                  Reject
+                </button>
+              </>
+            )}
           </div>
         </div>
       )}

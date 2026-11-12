@@ -400,3 +400,221 @@ export const exportSingleCategoryCSV = (
   link.click();
   document.body.removeChild(link);
 };
+
+export interface ConsolidatedPaymentSlip {
+  batchId: string;
+  batchNumber: number;
+  transactionId: string;
+  paymentMethod: string;
+  paymentDate: string | Date;
+  amountPaid: number;
+  amountDue: number;
+  remainingBalance: number;
+  slipUrl: string;
+  status: string;
+  registration: any;
+}
+
+export interface ConsolidatedTeamGroup {
+  _id: string;
+  id: string;
+  groupKey: string;
+  teamName: string;
+  coachName: string;
+  coachPhone: string;
+  coachEmail: string;
+  eventId: any;
+  batches: any[];
+  allAthletes: any[];
+  athletes: any[];
+  totalAthletesCount: number;
+  totalAmountDue: number;
+  totalAmountPaid: number;
+  remainingBalance: number;
+  paymentOption: string;
+  registrationStatus: string;
+  status: string;
+  paymentSlips: ConsolidatedPaymentSlip[];
+}
+
+export const getTeamGroupKey = (r: any): string => {
+  if (!r) return '';
+  const rawName = (r.teamName || r.teamId?.teamName || '').trim();
+  const cleanName = rawName.toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (cleanName && cleanName !== 'registeredteam' && cleanName !== 'team') {
+    return `name_${cleanName}`;
+  }
+
+  const teamId = r.teamId?._id ? String(r.teamId._id) : (r.teamId && typeof r.teamId === 'string' ? r.teamId : '');
+  if (teamId && teamId !== 'undefined' && teamId !== 'null') {
+    return `team_${teamId}`;
+  }
+
+  const userId = r.userId?._id ? String(r.userId._id) : (r.userId && typeof r.userId === 'string' ? r.userId : '');
+  if (userId && userId !== 'undefined' && userId !== 'null') {
+    return `user_${userId}`;
+  }
+
+  return `reg_${getRegId(r)}`;
+};
+
+export const groupRegistrationsByTeam = (regs: any[]): ConsolidatedTeamGroup[] => {
+  if (!Array.isArray(regs) || regs.length === 0) return [];
+
+  const groupsMap = new Map<string, any[]>();
+
+  regs.forEach((reg) => {
+    const groupKey = getTeamGroupKey(reg);
+    if (!groupsMap.has(groupKey)) {
+      groupsMap.set(groupKey, []);
+    }
+    groupsMap.get(groupKey)!.push(reg);
+  });
+
+  const consolidated: ConsolidatedTeamGroup[] = [];
+
+  groupsMap.forEach((batchList, groupKey) => {
+    // Sort batches by creation date ascending (oldest first: Batch #1, Batch #2, etc.)
+    batchList.sort((a, b) => {
+      const tA = new Date(a.createdAt || a.paymentDate || 0).getTime();
+      const tB = new Date(b.createdAt || b.paymentDate || 0).getTime();
+      return tA - tB;
+    });
+
+    const primaryReg = batchList[0];
+    const latestReg = batchList[batchList.length - 1];
+
+    const teamName = primaryReg.teamName || primaryReg.teamId?.teamName || latestReg.teamName || 'Registered Team';
+    const coachName = primaryReg.coachName || primaryReg.teamHead?.name || primaryReg.teamId?.teamHeadName || latestReg.coachName || 'Coach';
+    const coachPhone = primaryReg.coachPhone || primaryReg.phone || primaryReg.teamHead?.phone || primaryReg.teamId?.contactPhone || latestReg.coachPhone || '—';
+    const coachEmail = primaryReg.coachEmail || primaryReg.email || primaryReg.teamHead?.email || primaryReg.teamId?.email || latestReg.coachEmail || '—';
+
+    // Compile athletes across all batches with batch tags
+    const allAthletes: any[] = [];
+    batchList.forEach((b, bIdx) => {
+      const bAthletes = getAthletes(b);
+      const bNumber = bIdx + 1;
+      const bId = getRegId(b);
+      bAthletes.forEach((ath: any) => {
+        allAthletes.push({
+          ...ath,
+          _batchNumber: bNumber,
+          _batchId: bId,
+          _batchCreatedAt: b.createdAt || b.paymentDate,
+          _batchStatus: b.registrationStatus || b.status,
+          _athleteGlobalIndex: allAthletes.length + 1,
+        });
+      });
+    });
+
+    // Calculate aggregated financials
+    let totalAmountDue = 0;
+    let totalAmountPaid = 0;
+    let remainingBalance = 0;
+
+    batchList.forEach((b) => {
+      totalAmountDue += Number(b.totalAmountDue || 0);
+      totalAmountPaid += Number(b.totalAmountPaid !== undefined ? b.totalAmountPaid : (b.totalAmountDue || 0));
+      remainingBalance += Number(b.remainingBalance || 0);
+    });
+
+    // Payment Option
+    const hasHalf = batchList.some((b) => (b.paymentOption || '').toLowerCase() === 'half');
+    const paymentOption = hasHalf ? 'half' : 'full';
+
+    // Consolidated Status
+    const allApproved = batchList.every((b) => (b.registrationStatus || b.status) === 'approved');
+    const allRejected = batchList.every((b) => (b.registrationStatus || b.status) === 'rejected');
+    const anyUnderReview = batchList.some((b) => {
+      const st = (b.registrationStatus || b.status || '').toLowerCase();
+      return st === 'under_review' || st === 'pending_payment' || st === 'pending';
+    });
+
+    let registrationStatus = 'under_review';
+    if (anyUnderReview) {
+      registrationStatus = 'under_review';
+    } else if (allApproved) {
+      registrationStatus = 'approved';
+    } else if (allRejected) {
+      registrationStatus = 'rejected';
+    } else {
+      registrationStatus = 'approved';
+    }
+
+    // Compile all payment slips across all batches
+    const paymentSlips: ConsolidatedPaymentSlip[] = [];
+    batchList.forEach((b, bIdx) => {
+      const slipUrl =
+        b.paymentSlipUrl ||
+        b.paymentProofUrl ||
+        b.slipUrl ||
+        b.receiptUrl ||
+        b.proofUrl ||
+        b.paymentProof ||
+        b.paymentSlip ||
+        '';
+
+      const bNumber = bIdx + 1;
+      const bId = getRegId(b);
+
+      if (slipUrl || b.transactionId) {
+        paymentSlips.push({
+          batchId: bId,
+          batchNumber: bNumber,
+          transactionId: b.transactionId || b.lastTransactionId || `TX-BATCH-${bNumber}`,
+          paymentMethod: b.paymentMethod || 'Bank Transfer',
+          paymentDate: b.paymentDate || b.createdAt || new Date(),
+          amountPaid: Number(b.totalAmountPaid !== undefined ? b.totalAmountPaid : (b.totalAmountDue || 0)),
+          amountDue: Number(b.totalAmountDue || 0),
+          remainingBalance: Number(b.remainingBalance || 0),
+          slipUrl,
+          status: b.registrationStatus || b.status || 'under_review',
+          registration: b,
+        });
+      }
+
+      const remSlip = b.remainingSlipUrl || b.remainingPaymentSlipUrl;
+      if (remSlip) {
+        paymentSlips.push({
+          batchId: bId,
+          batchNumber: bNumber,
+          transactionId: b.remainingTransactionId || `REM-${b.transactionId || bNumber}`,
+          paymentMethod: b.paymentMethod || 'Bank Transfer',
+          paymentDate: b.remainingPaymentDate || b.updatedAt || new Date(),
+          amountPaid: Number(b.remainingBalance || 0),
+          amountDue: Number(b.remainingBalance || 0),
+          remainingBalance: 0,
+          slipUrl: remSlip,
+          status: b.registrationStatus || b.status || 'under_review',
+          registration: b,
+        });
+      }
+    });
+
+    const primaryId = getRegId(latestReg) || getRegId(primaryReg);
+
+    consolidated.push({
+      _id: primaryId,
+      id: primaryId,
+      groupKey,
+      teamName,
+      coachName,
+      coachPhone,
+      coachEmail,
+      eventId: primaryReg.eventId,
+      batches: batchList,
+      allAthletes,
+      athletes: allAthletes,
+      totalAthletesCount: allAthletes.length,
+      totalAmountDue,
+      totalAmountPaid,
+      remainingBalance,
+      paymentOption,
+      registrationStatus,
+      status: registrationStatus,
+      paymentSlips,
+    });
+  });
+
+  return consolidated;
+};
