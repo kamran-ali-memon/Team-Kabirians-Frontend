@@ -30,8 +30,10 @@ export default function AdminLoginPage() {
 
         // 2. Admin credentials ko localStorage mein save karein
         localStorage.setItem('token', token);
+        localStorage.setItem('admin_token', token);
         localStorage.setItem('role', 'admin');
         localStorage.setItem('user', JSON.stringify(adminUser));
+        localStorage.setItem('admin_user', JSON.stringify(adminUser));
 
         // 3. Cookies set karein (Next.js middleware ke liye lazmi)
         document.cookie = `token=${token}; path=/; max-age=604800; SameSite=Lax`;

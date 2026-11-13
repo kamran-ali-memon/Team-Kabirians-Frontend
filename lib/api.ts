@@ -44,7 +44,15 @@ api.interceptors.request.use(
     );
 
     if (!isAuthEndpoint && typeof window !== 'undefined') {
-      const token = localStorage.getItem('token');
+      const pathname = window.location.pathname || '';
+      const isAdminContext =
+        pathname.startsWith('/admin') ||
+        (config.url && (config.url.includes('/admin/') || config.url.startsWith('/admin')));
+
+      const adminToken = localStorage.getItem('admin_token');
+      const standardToken = localStorage.getItem('token');
+      const token = isAdminContext && adminToken ? adminToken : (standardToken || adminToken);
+
       if (token && config.headers) {
         config.headers.Authorization = `Bearer ${token}`;
       }

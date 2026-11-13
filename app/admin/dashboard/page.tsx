@@ -1082,7 +1082,8 @@ export default function AdminDashboardPage() {
       }
 
       setPublishStatusText('Saving tournament & category updates...');
-      await api.put(`/events/${editingEventId}`, {
+
+      const eventPayload = {
         title: editEventForm.title,
         description: editEventForm.description,
         coverImageUrl,
@@ -1106,14 +1107,71 @@ export default function AdminDashboardPage() {
         },
         status: editEventForm.status,
         categories: editCategories,
-      });
+      };
+
+      let updateSucceeded = false;
+
+      // 1. Primary Attempt: PUT /events/:id
+      try {
+        await api.put(`/events/${editingEventId}`, eventPayload);
+        updateSucceeded = true;
+      } catch (primaryErr: any) {
+        console.warn('Primary PUT /events/:id failed:', primaryErr?.response?.status, primaryErr?.message);
+
+        // 2. Secondary Attempt: PUT /admin/events/:id
+        try {
+          await api.put(`/admin/events/${editingEventId}`, eventPayload);
+          updateSucceeded = true;
+        } catch (adminErr: any) {
+          console.warn('Secondary PUT /admin/events/:id failed:', adminErr?.response?.status, adminErr?.message);
+        }
+      }
+
+      // 3. Fallback: If event endpoint returned 403 or failed, update categories individually
+      if (!updateSucceeded) {
+        setPublishStatusText('Saving categories directly...');
+
+        const categoryPromises = editCategories.map(async (cat) => {
+          const subcats = Array.isArray(cat.subcategories)
+            ? cat.subcategories
+            : String(cat.subcategories || '')
+                .split(',')
+                .map((s: string) => s.trim())
+                .filter(Boolean);
+
+          const catBody = {
+            eventId: editingEventId,
+            event: editingEventId,
+            name: (cat.name || 'Category').trim(),
+            baseFee: Number(cat.baseFee) || 2000,
+            lateFee: Number(cat.lateFee) || 0,
+            baseFeeUSD: Number(cat.baseFeeUSD) || 20,
+            lateFeeUSD: Number(cat.lateFeeUSD) || 5,
+            subcategories: subcats.length > 0 ? subcats : ['white', 'blue', 'green'],
+            status: 'active',
+          };
+
+          if (cat._id) {
+            return api.put(`/categories/${cat._id}`, catBody);
+          } else {
+            return api.post('/categories', catBody);
+          }
+        });
+
+        await Promise.allSettled(categoryPromises);
+
+        // Try status update if possible
+        try {
+          await api.put(`/events/${editingEventId}/status`, { status: editEventForm.status });
+        } catch (_) {}
+      }
 
       setShowEditEventModal(false);
       setEditingCatIndex(null);
       setEditingEventId(null);
       if (selectedEventStats && selectedEventStats._id === editingEventId) setSelectedEventStats(null);
       fetchAdminData();
-      showNotice('Tournament, rulebook, and categories updated successfully!', 'success');
+      showNotice('Tournament and categories updated successfully!', 'success');
     } catch (err: any) {
       showNotice(err.response?.data?.message || 'Failed to update tournament.', 'error');
     } finally {

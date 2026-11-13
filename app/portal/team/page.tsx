@@ -86,7 +86,11 @@ export default function MyTeamPortalPage() {
           cList.forEach((c: any) => {
             const cid = String(c._id || c.id || '').trim();
             const cname = c.name || c.title || c.categoryName || '';
-            if (cid && cname) catMap[cid] = cname;
+            if (cid && cname) {
+              catMap[cid] = cname;
+              catMap[cid.toLowerCase()] = cname;
+              catMap[cid.toUpperCase()] = cname;
+            }
           });
         }
       } catch (err) {
@@ -102,7 +106,11 @@ export default function MyTeamPortalPage() {
               ev.categories.forEach((c: any) => {
                 const cid = String(c._id || c.id || '').trim();
                 const cname = c.name || c.title || c.categoryName || '';
-                if (cid && cname) catMap[cid] = cname;
+                if (cid && cname) {
+                  catMap[cid] = cname;
+                  catMap[cid.toLowerCase()] = cname;
+                  catMap[cid.toUpperCase()] = cname;
+                }
               });
             }
           });
@@ -289,8 +297,8 @@ export default function MyTeamPortalPage() {
             main = rawName.trim();
           } else {
             const cid = String(item.categoryId || item._id || item.id || '').trim();
-            if (cid && categoriesMap[cid]) {
-              main = categoriesMap[cid];
+            if (cid && (categoriesMap[cid] || categoriesMap[cid.toLowerCase()] || categoriesMap[cid.toUpperCase()])) {
+              main = categoriesMap[cid] || categoriesMap[cid.toLowerCase()] || categoriesMap[cid.toUpperCase()];
             } else if (cid && !isObjectId(cid)) {
               main = cid;
             }
@@ -302,8 +310,8 @@ export default function MyTeamPortalPage() {
           }
         } else if (typeof item === 'string' && item.trim() !== '') {
           const trimmed = item.trim();
-          if (categoriesMap[trimmed]) {
-            main = categoriesMap[trimmed];
+          if (categoriesMap[trimmed] || categoriesMap[trimmed.toLowerCase()] || categoriesMap[trimmed.toUpperCase()]) {
+            main = categoriesMap[trimmed] || categoriesMap[trimmed.toLowerCase()] || categoriesMap[trimmed.toUpperCase()];
           } else if (!isObjectId(trimmed)) {
             main = trimmed;
           }
@@ -315,9 +323,17 @@ export default function MyTeamPortalPage() {
           } else if (idx === 0 && ath.category && !isObjectId(ath.category)) {
             main = ath.category.trim();
           } else {
-            const cid = String(item?.categoryId || item?._id || item || '');
-            main = categoriesMap[cid] || 'General Category';
+            const cid = String(item?.categoryId || item?._id || item || '').trim();
+            main = categoriesMap[cid] || categoriesMap[cid.toLowerCase()] || categoriesMap[cid.toUpperCase()] || '';
           }
+        }
+
+        // Never allow raw hexadecimal ObjectId as display name
+        if (isObjectId(main)) {
+          main = categoriesMap[main.toLowerCase()] || categoriesMap[main.toUpperCase()] || ath.categoryName || ath.category || '';
+        }
+        if (!main || isObjectId(main)) {
+          main = 'Championship Division';
         }
 
         if (!sub) {
@@ -329,7 +345,7 @@ export default function MyTeamPortalPage() {
         );
         if (!exists) {
           pairs.push({
-            mainCategory: main || 'General Category',
+            mainCategory: main,
             subCategory: sub || 'Open Division',
             fee: item?.fee,
           });
