@@ -1329,7 +1329,7 @@ export default function EventRegistrationPage() {
                   <div>
                     <h3 className="text-base font-black text-slate-900">Enrolled Athletes &amp; Categories</h3>
                     <p className="text-xs text-slate-500">
-                      Dropdown se category aur sub-category select karein aur <strong>+ Add Division</strong> click karein[cite: 7].
+                      Dropdown se category aur sub-category select karein aur <strong>+ Add Category</strong> click karein (multiple categories ke liye <strong>+ Add More</strong> dabayein).
                     </p>
                   </div>
                   <button
@@ -1338,7 +1338,7 @@ export default function EventRegistrationPage() {
                     className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl transition flex items-center gap-1.5 shadow-xs cursor-pointer"
                   >
                     <Plus className="w-4 h-4" />
-                    <span>Add Athlete</span>
+                    <span>{athletes.length > 1 ? '+ Add Another Athlete' : '+ Add Athlete'}</span>
                   </button>
                 </div>
 
@@ -1512,53 +1512,63 @@ export default function EventRegistrationPage() {
                               <button
                                 type="button"
                                 onClick={() => handleAddCategoryToAthlete(aIdx)}
-                                className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl transition flex items-center justify-center gap-1.5 shadow-xs cursor-pointer flex-shrink-0"
+                                className={`px-5 py-2.5 text-white text-xs font-bold rounded-xl transition flex items-center justify-center gap-1.5 shadow-xs cursor-pointer flex-shrink-0 ${
+                                  selectedList.length > 0
+                                    ? 'bg-emerald-600 hover:bg-emerald-700'
+                                    : 'bg-blue-600 hover:bg-blue-700'
+                                }`}
+                                title={selectedList.length > 0 ? 'Add another category for this athlete' : 'Add category'}
                               >
                                 <Plus className="w-4 h-4" />
-                                <span>Add Division</span>
+                                <span>{selectedList.length > 0 ? '+ Add More' : '+ Add Category'}</span>
                               </button>
                             </div>
                           )}
 
                           <div className="pt-2">
                             <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">
-                              Enrolled Divisions ({selectedList.length}):
+                              Enrolled Categories ({selectedList.length}):
                             </div>
 
                             {selectedList.length === 0 ? (
                               <div className="p-3 rounded-lg border border-dashed border-slate-200 text-center text-xs text-slate-400">
-                                Abhi tak koi category add nahi hui. Upar se select karke <strong>Add Division</strong> dabayein[cite: 7].
+                                Abhi tak koi category add nahi hui. Upar dropdown se select karke <strong className="text-blue-600 font-bold">+ Add Category</strong> dabayein.
                               </div>
                             ) : (
-                              <div className="flex flex-wrap gap-2">
-                                {selectedList.map((item, itemIdx) => (
-                                  <div
-                                    key={itemIdx}
-                                    className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-950 text-xs shadow-2xs group"
-                                  >
-                                    <CheckCircle2 className="w-3.5 h-3.5 text-blue-600 flex-shrink-0" />
-                                    <span className="font-bold">{item.categoryName}</span>
-                                    <span className="text-[10px] font-semibold bg-white text-slate-600 px-2 py-0.5 rounded-md border border-blue-100">
-                                      {item.subCategory}
-                                    </span>
-                                    <span className="font-mono font-black text-emerald-600 text-[11px]">
-                                      {registrationCurrency === 'USD' ? `$${item.fee} USD` : `PKR ${item.fee}`}
-                                    </span>
-                                    {isLate && (
-                                      <span className="font-mono font-bold text-amber-700 bg-amber-100 px-1.5 py-0.5 rounded text-[10px]">
-                                        +{registrationCurrency === 'USD' ? `$${item.lateFee || perCategoryLateFeeRate} USD` : `PKR ${item.lateFee || perCategoryLateFeeRate}`} Late
-                                      </span>
-                                    )}
-                                    <button
-                                      type="button"
-                                      onClick={() => handleRemoveCategoryChip(aIdx, item.categoryId, item.subCategory)}
-                                      className="text-slate-400 hover:text-red-600 p-0.5 rounded-md hover:bg-red-50 transition cursor-pointer ml-1"
-                                      title="Remove"
+                              <div className="space-y-2.5">
+                                <div className="flex flex-wrap gap-2">
+                                  {selectedList.map((item, itemIdx) => (
+                                    <div
+                                      key={itemIdx}
+                                      className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-950 text-xs shadow-2xs group"
                                     >
-                                      <X className="w-3.5 h-3.5" />
-                                    </button>
-                                  </div>
-                                ))}
+                                      <CheckCircle2 className="w-3.5 h-3.5 text-blue-600 flex-shrink-0" />
+                                      <span className="font-bold">{item.categoryName}</span>
+                                      <span className="text-[10px] font-semibold bg-white text-slate-600 px-2 py-0.5 rounded-md border border-blue-100">
+                                        {item.subCategory}
+                                      </span>
+                                      <span className="font-mono font-black text-emerald-600 text-[11px]">
+                                        {registrationCurrency === 'USD' ? `$${item.fee} USD` : `PKR ${item.fee}`}
+                                      </span>
+                                      {isLate && (
+                                        <span className="font-mono font-bold text-amber-700 bg-amber-100 px-1.5 py-0.5 rounded text-[10px]">
+                                          +{registrationCurrency === 'USD' ? `$${item.lateFee || perCategoryLateFeeRate} USD` : `PKR ${item.lateFee || perCategoryLateFeeRate}`} Late
+                                        </span>
+                                      )}
+                                      <button
+                                        type="button"
+                                        onClick={() => handleRemoveCategoryChip(aIdx, item.categoryId, item.subCategory)}
+                                        className="text-slate-400 hover:text-red-600 p-0.5 rounded-md hover:bg-red-50 transition cursor-pointer ml-1"
+                                        title="Remove"
+                                      >
+                                        <X className="w-3.5 h-3.5" />
+                                      </button>
+                                    </div>
+                                  ))}
+                                </div>
+                                <p className="text-[11px] text-slate-500 font-medium">
+                                  💡 Is athlete ko ek se zyada categories me register karne ke liye upar se doosri category select karein aur <strong className="text-emerald-700 font-bold">+ Add More</strong> click karein.
+                                </p>
                               </div>
                             )}
                           </div>
@@ -1566,6 +1576,17 @@ export default function EventRegistrationPage() {
                       </div>
                     );
                   })}
+                </div>
+
+                <div className="flex justify-center pt-1 pb-1">
+                  <button
+                    type="button"
+                    onClick={handleAddAthlete}
+                    className="w-full sm:w-auto px-6 py-3 bg-white hover:bg-blue-50/70 text-blue-700 border-2 border-dashed border-blue-200 hover:border-blue-400 text-xs font-black rounded-2xl transition flex items-center justify-center gap-2 shadow-2xs cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4 text-blue-600" />
+                    <span>+ Add Another Athlete (#{athletes.length + 1})</span>
+                  </button>
                 </div>
 
                 <div className="pt-4 border-t border-slate-100 flex flex-col gap-3">
