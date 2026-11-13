@@ -12,7 +12,7 @@ import {
   Layers, Folder, FolderOpen, Download, FileSpreadsheet,
   MapPin, BookOpen, Image as ImageIcon, User as UserIcon,
   ArrowLeft, Activity, AlertTriangle, Filter, ChevronLeft,
-  Play, Edit, Menu
+  Play, Edit, Menu, XCircle
 } from 'lucide-react';
 import { VideosTab, PaymentsTab } from './_components/PaymentsAndVideosTabs';
 import { RegistrationsTab } from './_components/CategoriesAndRegsTabs';
@@ -58,14 +58,48 @@ export default function AdminDashboardPage() {
     meta?: any;
   } | null>(null);
 
-  const [inPageNotice, setInPageNotice] = useState<{
-    type: 'success' | 'error';
+  interface AlertToast {
+    id: string;
+    type: 'success' | 'reject' | 'error' | 'info';
     message: string;
-  } | null>(null);
+    title: string;
+  }
 
-  const showNotice = (message: string, type: 'success' | 'error' = 'success') => {
-    setInPageNotice({ message, type });
-    setTimeout(() => setInPageNotice(null), 4500);
+  const [alerts, setAlerts] = useState<AlertToast[]>([]);
+
+  const showNotice = (
+    message: string,
+    type: 'success' | 'reject' | 'error' | 'info' = 'success',
+    title?: string
+  ) => {
+    const id = `${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+    const autoTitle =
+      title ||
+      (type === 'success'
+        ? 'Success'
+        : type === 'reject'
+        ? 'Action Rejected'
+        : type === 'error'
+        ? 'Error'
+        : 'Notice');
+
+    const newAlert: AlertToast = {
+      id,
+      type,
+      message,
+      title: autoTitle,
+    };
+
+    setAlerts((prev) => [...prev, newAlert]);
+
+    // Exactly 2.8 seconds (~2-3 seconds) baad gayab
+    setTimeout(() => {
+      setAlerts((prev) => prev.filter((a) => a.id !== id));
+    }, 2800);
+  };
+
+  const dismissAlert = (id: string) => {
+    setAlerts((prev) => prev.filter((a) => a.id !== id));
   };
 
   // Events Filter & Selected Modal
@@ -596,13 +630,17 @@ export default function AdminDashboardPage() {
 
       setSelectedPaymentProof(null);
       await fetchAdminData();
+      const isApproved = status === 'approved';
       showNotice(
-        `Payment successfully marked as ${status.toUpperCase()} with amount: ${finalAmount}!`,
-        'success'
+        isApproved
+          ? `Payment successfully APPROVED with amount: PKR ${Number(finalAmount).toLocaleString()}!`
+          : `Payment batch has been REJECTED.`,
+        isApproved ? 'success' : 'reject',
+        isApproved ? 'Payment Approved' : 'Payment Rejected'
       );
     } catch (err: any) {
       console.error('Verify Payment Error:', err);
-      showNotice(err.response?.data?.message || 'Payment verification failed.', 'error');
+      showNotice(err.response?.data?.message || 'Payment verification failed.', 'error', 'Verification Failed');
     }
   };
 
@@ -769,12 +807,16 @@ export default function AdminDashboardPage() {
 
       setSelectedPaymentProof(null);
       await fetchAdminData();
+      const isApproved = status === 'approved';
       showNotice(
-        `Team ke tamam receipts aur batches ki payment successfully ${status.toUpperCase()} kar di gayi hai!`,
-        'success'
+        isApproved
+          ? `Team ke tamam receipts aur batches ki payment successfully APPROVE kar di gayi hai!`
+          : `Team ke tamam receipts aur batches REJECT kar diye gaye hain.`,
+        isApproved ? 'success' : 'reject',
+        isApproved ? 'All Batches Approved' : 'All Batches Rejected'
       );
     } catch (err: any) {
-      showNotice(err.message || 'Payment verify karne mein masla hua.', 'error');
+      showNotice(err.message || 'Payment verify karne mein masla hua.', 'error', 'Error');
     }
   };
 
@@ -1410,6 +1452,68 @@ export default function AdminDashboardPage() {
 
   return (
     <div className="min-h-screen bg-[#F4F6F9] w-full font-sans text-slate-800 relative">
+      {/* 0. FLOATING FOREGROUND ALERTS & NOTIFICATIONS CENTER (Z-INDEX 99999 - IN FRONT OF ALL MODALS) */}
+      <div
+        aria-live="polite"
+        className="fixed top-5 right-5 sm:top-6 sm:right-6 z-[99999] flex flex-col gap-2.5 max-w-sm sm:max-w-md w-[calc(100%-2.5rem)] pointer-events-none select-none"
+      >
+        {alerts.map((al) => {
+          const isSuccess = al.type === 'success';
+          const isReject = al.type === 'reject';
+          const isError = al.type === 'error';
+
+          return (
+            <div
+              key={al.id}
+              className={`pointer-events-auto w-full p-4 rounded-2xl shadow-2xl border backdrop-blur-md flex items-start justify-between gap-3 transition-all duration-300 transform animate-in slide-in-from-top-3 fade-in ${
+                isSuccess
+                  ? 'bg-emerald-600/95 border-emerald-400 text-white shadow-emerald-950/25 ring-2 ring-emerald-300/30'
+                  : isReject
+                  ? 'bg-rose-600/95 border-rose-400 text-white shadow-rose-950/25 ring-2 ring-rose-300/30'
+                  : isError
+                  ? 'bg-red-700/95 border-red-500 text-white shadow-red-950/25 ring-2 ring-red-400/30'
+                  : 'bg-slate-900/95 border-slate-700 text-white shadow-slate-950/30 ring-2 ring-slate-600/30'
+              }`}
+            >
+              <div className="flex items-start gap-3 flex-1 min-w-0">
+                <div
+                  className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 shadow-xs ${
+                    isSuccess
+                      ? 'bg-emerald-500/80 text-white'
+                      : isReject || isError
+                      ? 'bg-rose-500/80 text-white'
+                      : 'bg-slate-800 text-slate-200'
+                  }`}
+                >
+                  {isSuccess && <CheckCircle2 className="w-5 h-5" />}
+                  {isReject && <XCircle className="w-5 h-5" />}
+                  {isError && <AlertTriangle className="w-5 h-5" />}
+                  {!isSuccess && !isReject && !isError && <AlertCircle className="w-5 h-5" />}
+                </div>
+
+                <div className="flex-1 min-w-0 pt-0.5">
+                  <h5 className="text-xs font-black tracking-wide uppercase leading-tight mb-0.5">
+                    {al.title}
+                  </h5>
+                  <p className="text-xs font-medium text-white/95 leading-relaxed break-words">
+                    {al.message}
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => dismissAlert(al.id)}
+                className="text-white/70 hover:text-white p-1 rounded-lg hover:bg-white/10 transition cursor-pointer shrink-0"
+                title="Dismiss"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          );
+        })}
+      </div>
+
       {isMobileMenuOpen && (
         <div
           onClick={() => setIsMobileMenuOpen(false)}
@@ -1582,17 +1686,6 @@ export default function AdminDashboardPage() {
             </div>
           )}
 
-          {inPageNotice && (
-            <div className={`p-4 rounded-2xl border text-xs font-bold flex items-center justify-between transition animate-in fade-in ${
-              inPageNotice.type === 'success' ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-red-50 border-red-200 text-red-800'
-            }`}>
-              <div className="flex items-center gap-2">
-                {inPageNotice.type === 'success' ? <CheckCircle2 className="w-4 h-4 text-emerald-600" /> : <AlertCircle className="w-4 h-4 text-red-600" />}
-                <span>{inPageNotice.message}</span>
-              </div>
-              <button onClick={() => setInPageNotice(null)} className="p-1 hover:opacity-70 cursor-pointer"><X className="w-4 h-4" /></button>
-            </div>
-          )}
 
           {/* TAB 1: DASHBOARD */}
           {activeNav === 'Dashboard' && (
@@ -1998,6 +2091,7 @@ export default function AdminDashboardPage() {
               detailActiveTab={detailActiveTab}
               setDetailActiveTab={setDetailActiveTab}
               handleVerifyPayment={handleVerifyPayment}
+              showNotice={showNotice}
             />
           )}
 

@@ -59,7 +59,7 @@ export default function MyTeamPortalPage() {
 
   const showNotice = (message: string, type: 'success' | 'error' = 'success') => {
     setNotice({ message, type });
-    setTimeout(() => setNotice(null), 4000);
+    setTimeout(() => setNotice(null), 2800);
   };
 
   useEffect(() => {

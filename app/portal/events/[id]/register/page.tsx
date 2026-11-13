@@ -679,7 +679,8 @@ export default function EventRegistrationPage() {
         );
 
         if (alreadyExists) {
-          alert(`"${catName} - ${chosenSub}" is athlete ke liye pehle se add hai.`);
+          setStepError(`"${catName} - ${chosenSub}" is athlete ke liye pehle se add hai.`);
+          setTimeout(() => setStepError(null), 2800);
           return ath;
         }
 
@@ -901,12 +902,14 @@ export default function EventRegistrationPage() {
     e.preventDefault();
 
     if (!transactionId.trim() || !paymentDate) {
-      alert('Kripya Transaction ID aur Payment Date enter karein.');
+      setStepError('Kripya Transaction ID aur Payment Date enter karein.');
+      setTimeout(() => setStepError(null), 2800);
       return;
     }
 
     if (!slipFile) {
-      alert('Kripya payment slip file select karein.');
+      setStepError('Kripya payment slip file select karein.');
+      setTimeout(() => setStepError(null), 2800);
       return;
     }
 

@@ -296,6 +296,7 @@ export function RegistrationsTab({
   detailActiveTab,
   setDetailActiveTab,
   handleVerifyPayment,
+  showNotice,
 }: any) {
   const [expandedBatchIdx, setExpandedBatchIdx] = useState<number | null>(null);
   const [batchFilter, setBatchFilter] = useState<number | 'all'>('all');
@@ -396,10 +397,19 @@ export function RegistrationsTab({
       });
 
       setEditingAthlete(null);
-      setActionSuccess('Athlete details updated successfully!');
-      setTimeout(() => setActionSuccess(null), 3500);
+      if (typeof showNotice === 'function') {
+        showNotice('Athlete details updated successfully!', 'success', 'Athlete Updated');
+      } else {
+        setActionSuccess('Athlete details updated successfully!');
+        setTimeout(() => setActionSuccess(null), 2800);
+      }
     } catch (err: any) {
-      alert(err.response?.data?.message || err.message || 'Failed to update athlete.');
+      const msg = err.response?.data?.message || err.message || 'Failed to update athlete.';
+      if (typeof showNotice === 'function') {
+        showNotice(msg, 'error', 'Error');
+      } else {
+        alert(msg);
+      }
     } finally {
       setActionLoading(false);
     }
@@ -450,10 +460,19 @@ export function RegistrationsTab({
       });
 
       setDeletingAthlete(null);
-      setActionSuccess('Athlete removed from registration.');
-      setTimeout(() => setActionSuccess(null), 3500);
+      if (typeof showNotice === 'function') {
+        showNotice('Athlete removed from registration.', 'reject', 'Athlete Removed');
+      } else {
+        setActionSuccess('Athlete removed from registration.');
+        setTimeout(() => setActionSuccess(null), 2800);
+      }
     } catch (err: any) {
-      alert(err.response?.data?.message || err.message || 'Failed to remove athlete.');
+      const msg = err.response?.data?.message || err.message || 'Failed to remove athlete.';
+      if (typeof showNotice === 'function') {
+        showNotice(msg, 'error', 'Error');
+      } else {
+        alert(msg);
+      }
     } finally {
       setActionLoading(false);
     }
