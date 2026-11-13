@@ -8,7 +8,7 @@ export default function PublicFrame({ children }: { children: React.ReactNode })
   return (
     <div className="min-h-screen flex flex-col bg-[#f7f6f3] text-[#171717]">
       <Navbar />
-      <FreeClassModal />
+      {/* FreeClassModal disabled for now */}
       <ChampionshipFlashModal />
       <main className="flex-1">{children}</main>
       <Footer />

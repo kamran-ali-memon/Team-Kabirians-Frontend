@@ -19,20 +19,15 @@ export default function ChampionshipFlashModal() {
     isPausedRef.current = isPaused;
   }, [isPaused]);
 
-  const handleClose = useCallback((triggerNextModal: boolean = true) => {
+  const handleClose = useCallback(() => {
     setIsOpen(false);
     if (typeof window !== 'undefined') {
       window.sessionStorage.setItem('championshipBannerDismissed', 'true');
-      if (triggerNextModal !== false) {
-        window.setTimeout(() => {
-          window.dispatchEvent(new CustomEvent('openFreeTrialModal'));
-        }, 350);
-      }
     }
   }, []);
 
   const handleRedirectToEvents = useCallback(() => {
-    handleClose(false);
+    handleClose();
     router.push('/events');
   }, [handleClose, router]);
 
