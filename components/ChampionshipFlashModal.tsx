@@ -19,7 +19,7 @@ export default function ChampionshipFlashModal() {
     isPausedRef.current = isPaused;
   }, [isPaused]);
 
-  const handleClose = useCallback(() => {
+  const handleClose = useCallback((_triggerNextModal?: boolean) => {
     setIsOpen(false);
     if (typeof window !== 'undefined') {
       window.sessionStorage.setItem('championshipBannerDismissed', 'true');
@@ -90,7 +90,7 @@ export default function ChampionshipFlashModal() {
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/80 backdrop-blur-xs transition-opacity duration-300 select-none animate-in fade-in"
-      onClick={() => handleClose(true)}
+      onClick={() => handleClose()}
       role="dialog"
       aria-modal="true"
       aria-label="Official Championship Announcement"
@@ -123,7 +123,7 @@ export default function ChampionshipFlashModal() {
             </span>
             <button
               type="button"
-              onClick={() => handleClose(true)}
+              onClick={() => handleClose()}
               aria-label="Close notification"
               className="p-1.5 text-slate-400 hover:text-white hover:bg-white/10 rounded-lg transition cursor-pointer"
             >
@@ -170,7 +170,7 @@ export default function ChampionshipFlashModal() {
           <div className="flex items-center gap-2.5 w-full sm:w-auto shrink-0 pt-1 sm:pt-0">
             <button
               type="button"
-              onClick={() => handleClose(true)}
+              onClick={() => handleClose()}
               className="flex-1 sm:flex-none px-4 py-2.5 text-xs font-bold text-slate-300 hover:text-white hover:bg-slate-800 rounded-xl transition cursor-pointer"
             >
               Dismiss
