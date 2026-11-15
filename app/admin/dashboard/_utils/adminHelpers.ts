@@ -165,16 +165,41 @@ export const doesAthleteMatchCategory = (
   const targetId = String(categoryId || '').trim().toLowerCase();
   const targetName = cleanStr(categoryName);
 
-  // Direct check
+  // 1. Check inside athlete's selectedCategories or categories array
+  const rawCats = Array.isArray(player.selectedCategories) && player.selectedCategories.length > 0
+    ? player.selectedCategories
+    : Array.isArray(player.categories) && player.categories.length > 0
+    ? player.categories
+    : [];
+
+  if (rawCats.length > 0) {
+    const foundInList = rawCats.some((c: any) => {
+      if (typeof c === 'object' && c !== null) {
+        const cid = String(c.categoryId || c._id || c.id || '').trim().toLowerCase();
+        const cname = cleanStr(c.categoryName || c.name || c.title || '');
+        if (targetId && cid && (cid === targetId || cid.includes(targetId) || targetId.includes(cid))) return true;
+        if (targetName && cname && (cname === targetName || cname.includes(targetName) || targetName.includes(cname))) return true;
+      } else if (typeof c === 'string' && c.trim()) {
+        const idOrName = c.trim().toLowerCase();
+        const cleanVal = cleanStr(c);
+        if (targetId && idOrName === targetId) return true;
+        if (targetName && (cleanVal.includes(targetName) || targetName.includes(cleanVal))) return true;
+      }
+      return false;
+    });
+    if (foundInList) return true;
+  }
+
+  // 2. Direct check on root player properties
   const pCatName = cleanStr(player.categoryName || player.category || player.catName);
   const pCatId = String(player.categoryId || player.category_id || player.catId || '').trim().toLowerCase();
 
-  if (targetId && pCatId && pCatId === targetId) return true;
+  if (targetId && pCatId && (pCatId === targetId || pCatId.includes(targetId) || targetId.includes(pCatId))) return true;
   if (targetName && pCatName && (pCatName.includes(targetName) || targetName.includes(pCatName))) {
     return true;
   }
 
-  // Deep scan inside player object
+  // 3. Deep scan inside player object
   try {
     const rawString = cleanStr(JSON.stringify(player));
     if (targetId && rawString.includes(targetId)) return true;
@@ -190,13 +215,49 @@ export const doesAthleteMatchCategory = (
 export const doesAthleteMatchSubcategory = (
   player: any,
   targetSubName: string,
-  allCategorySubs: string[] = []
+  allCategorySubs: string[] = [],
+  categoryId?: string,
+  categoryName?: string
 ): boolean => {
   if (!targetSubName || targetSubName === 'All Athletes') return true;
 
   const cleanTarget = cleanStr(targetSubName);
   if (!cleanTarget) return true;
 
+  // 1. If athlete has selectedCategories, find the specific category and check its subcategory
+  const rawCats = Array.isArray(player.selectedCategories) && player.selectedCategories.length > 0
+    ? player.selectedCategories
+    : Array.isArray(player.categories) && player.categories.length > 0
+    ? player.categories
+    : [];
+
+  if (rawCats.length > 0) {
+    const targetCatId = categoryId ? String(categoryId).trim().toLowerCase() : '';
+    const targetCatName = categoryName ? cleanStr(categoryName) : '';
+
+    const matchingCatItems = rawCats.filter((c: any) => {
+      if (!targetCatId && !targetCatName) return true;
+      if (typeof c === 'object' && c !== null) {
+        const cid = String(c.categoryId || c._id || c.id || '').trim().toLowerCase();
+        const cname = cleanStr(c.categoryName || c.name || c.title || '');
+        if (targetCatId && cid && (cid === targetCatId || cid.includes(targetCatId) || targetCatId.includes(cid))) return true;
+        if (targetCatName && cname && (cname === targetCatName || cname.includes(targetCatName) || targetCatName.includes(cname))) return true;
+      }
+      return false;
+    });
+
+    const candidatesToCheck = matchingCatItems.length > 0 ? matchingCatItems : rawCats;
+    const catSubMatched = candidatesToCheck.some((c: any) => {
+      if (typeof c === 'object' && c !== null) {
+        const sub = cleanStr(c.subCategory || c.selectedSubcategory || c.division || c.subDivision || '');
+        return sub && (sub === cleanTarget || sub.includes(cleanTarget) || cleanTarget.includes(sub));
+      }
+      return false;
+    });
+    if (catSubMatched) return true;
+  }
+
+  // 2. Direct check on root player
   const candidates: string[] = [
     player.subCategory,
     player.selectedSubcategory,
@@ -213,7 +274,7 @@ export const doesAthleteMatchSubcategory = (
   const directMatch = candidates.some((val) => val === cleanTarget || val.includes(cleanTarget) || cleanTarget.includes(val));
   if (directMatch) return true;
 
-  // Deep scan
+  // 3. Deep scan inside player object
   try {
     const rawString = cleanStr(JSON.stringify(player));
     if (rawString.includes(cleanTarget)) return true;
@@ -263,7 +324,7 @@ export const getSubcategoryAthletesCount = (
     athleteList.forEach((player: any) => {
       if (
         doesAthleteMatchCategory(player, categoryId, categoryName, eventCats.length, eventCats) &&
-        doesAthleteMatchSubcategory(player, subName)
+        doesAthleteMatchSubcategory(player, subName, [], categoryId, categoryName)
       ) {
         count++;
       }
@@ -375,9 +436,28 @@ export const exportSingleCategoryCSV = (
 
     athleteList.forEach((player: any) => {
       if (doesAthleteMatchCategory(player, targetCategory._id, targetCategory.name, eventCats.length, eventCats)) {
+        const rawCats = Array.isArray(player.selectedCategories) && player.selectedCategories.length > 0
+          ? player.selectedCategories
+          : Array.isArray(player.categories) && player.categories.length > 0
+          ? player.categories
+          : [];
+        const tId = String(targetCategory._id || targetCategory.id || '').trim().toLowerCase();
+        const tName = cleanStr(targetCategory.name);
+        const matched = rawCats.find((c: any) => {
+          if (typeof c === 'object' && c !== null) {
+            const cid = String(c.categoryId || c._id || c.id || '').trim().toLowerCase();
+            const cname = cleanStr(c.categoryName || c.name || c.title || '');
+            return (tId && cid && (cid === tId || cid.includes(tId) || tId.includes(cid))) ||
+                   (tName && cname && (cname === tName || cname.includes(tName) || tName.includes(cname)));
+          }
+          return false;
+        });
+
+        const sub = (matched && (matched.subCategory || matched.selectedSubcategory || matched.division || matched.subDivision)) || getCleanAthleteDivision(player);
+
         flatAthletes.push({
           catName: targetCategory.name,
-          subName: getCleanAthleteDivision(player),
+          subName: sub,
           playerName: player.name,
           weight: player.weightCategory || player.subCategory || '—',
           tName, tHead, phone, st, curr, paid,
@@ -431,6 +511,7 @@ export interface ConsolidatedTeamGroup {
   allAthletes: any[];
   athletes: any[];
   totalAthletesCount: number;
+  totalCategoryEntries: number;
   totalAmountDue: number;
   totalAmountPaid: number;
   remainingBalance: number;
@@ -494,11 +575,20 @@ export const groupRegistrationsByTeam = (regs: any[]): ConsolidatedTeamGroup[] =
 
     // Compile athletes across all batches with batch tags
     const allAthletes: any[] = [];
+    let totalCategoryEntries = 0;
     batchList.forEach((b, bIdx) => {
       const bAthletes = getAthletes(b);
       const bNumber = bIdx + 1;
       const bId = getRegId(b);
       bAthletes.forEach((ath: any) => {
+        const rawCats = Array.isArray(ath.selectedCategories) && ath.selectedCategories.length > 0
+          ? ath.selectedCategories
+          : Array.isArray(ath.categories) && ath.categories.length > 0
+          ? ath.categories
+          : [];
+        const catCount = rawCats.length > 0 ? rawCats.length : 1;
+        totalCategoryEntries += catCount;
+
         allAthletes.push({
           ...ath,
           _batchNumber: bNumber,
@@ -609,6 +699,7 @@ export const groupRegistrationsByTeam = (regs: any[]): ConsolidatedTeamGroup[] =
       allAthletes,
       athletes: allAthletes,
       totalAthletesCount: allAthletes.length,
+      totalCategoryEntries,
       totalAmountDue,
       totalAmountPaid,
       remainingBalance,

@@ -462,9 +462,11 @@ export default function AdminDashboardPage() {
   const doesAthleteMatchSubcategory = (
     player: any,
     targetSubName: string,
-    allCategorySubs: string[] = []
+    allCategorySubs: string[] = [],
+    categoryId?: string,
+    categoryName?: string
   ) => {
-    return helperMatchSubcategory(player, targetSubName, allCategorySubs);
+    return helperMatchSubcategory(player, targetSubName, allCategorySubs, categoryId, categoryName);
   };
 
   const getCategoryAthletesCount = (eventId: string, categoryId: string, categoryName: string) => {
@@ -495,9 +497,35 @@ export default function AdminDashboardPage() {
         const isCatMatch = doesAthleteMatchCategory(player, categoryId, categoryName, categories.length);
 
         if (isCatMatch) {
-          if (!subName || subName === 'All Athletes' || doesAthleteMatchSubcategory(player, subName)) {
+          if (!subName || subName === 'All Athletes' || doesAthleteMatchSubcategory(player, subName, [], categoryId, categoryName)) {
+            // Find the category entry specific to this category
+            const rawCats = Array.isArray(player.selectedCategories) && player.selectedCategories.length > 0
+              ? player.selectedCategories
+              : Array.isArray(player.categories) && player.categories.length > 0
+              ? player.categories
+              : [];
+            const tId = String(categoryId || '').trim().toLowerCase();
+            const tName = (categoryName || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+            const matchedCat = rawCats.find((c: any) => {
+              if (typeof c === 'object' && c !== null) {
+                const cid = String(c.categoryId || c._id || c.id || '').trim().toLowerCase();
+                const cname = String(c.categoryName || c.name || c.title || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+                return (tId && cid && (cid === tId || cid.includes(tId) || tId.includes(cid))) ||
+                       (tName && cname && (cname === tName || cname.includes(tName) || tName.includes(cname)));
+              }
+              return false;
+            });
+
+            const specificSub =
+              (matchedCat && (matchedCat.subCategory || matchedCat.selectedSubcategory || matchedCat.division || matchedCat.subDivision)) ||
+              player.subCategory || player.division || player.belt || 'Standard Open';
+
             list.push({
               ...player,
+              subCategory: specificSub,
+              division: specificSub,
+              selectedSubcategory: specificSub,
+              categoryName: (matchedCat && (matchedCat.categoryName || matchedCat.name)) || categoryName,
               teamName,
               coachName,
               coachPhone,
@@ -2511,7 +2539,15 @@ export default function AdminDashboardPage() {
                 const isAllAthletes = selectedResultSubcategory === 'All Athletes';
                 const playersToDisplay = isAllAthletes
                   ? categoryAthletes
-                  : categoryAthletes.filter((p: any) => doesAthleteMatchSubcategory(p, selectedResultSubcategory, allSubs));
+                  : categoryAthletes.filter((p: any) =>
+                      doesAthleteMatchSubcategory(
+                        p,
+                        selectedResultSubcategory,
+                        allSubs,
+                        selectedResultCategory._id,
+                        selectedResultCategory.name
+                      )
+                    );
 
                 return (
                   <div className="space-y-4">

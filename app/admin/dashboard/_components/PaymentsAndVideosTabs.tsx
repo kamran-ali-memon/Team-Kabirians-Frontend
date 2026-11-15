@@ -657,7 +657,13 @@ export function VideosTab({
                       eventCats.length,
                       eventCats
                     );
-                    const isSubMatch = doesAthleteMatchSubcategory(player, selectedVideoSubcategory);
+                    const isSubMatch = doesAthleteMatchSubcategory(
+                      player,
+                      selectedVideoSubcategory,
+                      [],
+                      selectedVideoCategory._id,
+                      selectedVideoCategory.name
+                    );
 
                     if (isCatMatch && isSubMatch) {
                       const resolvedUrl = findVideoUrlForAthlete(player, reg, idx);

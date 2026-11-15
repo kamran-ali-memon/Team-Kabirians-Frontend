@@ -1804,21 +1804,27 @@ export default function AdminModals({
                   </thead>
                   <tbody className="divide-y divide-slate-100 text-slate-800 text-[11px]">
                     {getAthletes(printablePassReg).map((athlete: any, idx: number) => {
-                      const resolvedCategory = (() => {
-                        if (athlete.categoryName) return athlete.categoryName;
+                      const resolvedCategories = (() => {
                         const rawCats =
                           athlete.selectedCategories || athlete.categories || [];
                         if (Array.isArray(rawCats) && rawCats.length > 0) {
-                          const sc = rawCats[0];
-                          if (typeof sc === 'object' && sc !== null) {
-                            return sc.name || sc.categoryName || 'Division';
-                          }
-                          const match = categories.find(
-                            (c: any) => (c._id?.toString() || '') === String(sc)
-                          );
-                          return match?.name || 'Category';
+                          const names: string[] = [];
+                          rawCats.forEach((sc: any) => {
+                            if (typeof sc === 'object' && sc !== null) {
+                              const n = sc.categoryName || sc.name || sc.title;
+                              if (n && !names.includes(n)) names.push(n);
+                            } else if (typeof sc === 'string' && sc.trim()) {
+                              const match = categories.find(
+                                (c: any) => (c._id?.toString() || '') === sc.trim()
+                              );
+                              const n = match?.name || sc.trim();
+                              if (n && !names.includes(n)) names.push(n);
+                            }
+                          });
+                          if (names.length > 0) return names;
                         }
-                        return 'Standard Category';
+                        if (athlete.categoryName) return [athlete.categoryName];
+                        return ['Standard Category'];
                       })();
 
                       return (
@@ -1838,7 +1844,7 @@ export default function AdminModals({
                             {athlete.subCategory || athlete.division || athlete.belt || 'White'}
                           </td>
                           <td className="py-1.5 px-2.5 font-bold text-slate-700">
-                            {resolvedCategory}
+                            {resolvedCategories.join(', ')}
                           </td>
                         </tr>
                       );

@@ -410,7 +410,13 @@ export function ResultsTab({
           );
 
           const subMatchedAthletes = categoryAthletes.filter((p: any) =>
-            doesAthleteMatchSubcategory(p, selectedResultSubcategory, allSubs)
+            doesAthleteMatchSubcategory(
+              p,
+              selectedResultSubcategory,
+              allSubs,
+              selectedResultCategory._id,
+              selectedResultCategory.name
+            )
           );
 
           const playersToDisplay =

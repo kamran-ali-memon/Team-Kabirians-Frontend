@@ -17,6 +17,7 @@ import {
   exportSingleCategoryCSV,
   downloadReceiptImage,
   groupRegistrationsByTeam,
+  isInternationalReg,
   ConsolidatedTeamGroup,
   ConsolidatedPaymentSlip,
 } from '../_utils/adminHelpers';
@@ -284,6 +285,104 @@ export function CategoriesTab({
     </div>
   );
 }
+
+const isHexObjectId = (val: any): boolean =>
+  typeof val === 'string' && /^[0-9a-fA-F]{24}$/.test(val.trim());
+
+interface AthleteCategoryDetail {
+  categoryName: string;
+  subCategory?: string;
+  fee?: number;
+}
+
+const getAthleteDetailedCategories = (
+  athlete: any,
+  categoriesList: any[] = []
+): AthleteCategoryDetail[] => {
+  const rawList = Array.isArray(athlete.selectedCategories) && athlete.selectedCategories.length > 0
+    ? athlete.selectedCategories
+    : Array.isArray(athlete.categories) && athlete.categories.length > 0
+    ? athlete.categories
+    : [];
+
+  const list: AthleteCategoryDetail[] = [];
+
+  if (rawList.length > 0) {
+    rawList.forEach((item: any) => {
+      let mainName = '';
+      let subName = '';
+      let fee: number | undefined = undefined;
+
+      if (typeof item === 'object' && item !== null) {
+        fee = Number(item.fee) > 0 ? Number(item.fee) : undefined;
+        const candidateName = item.categoryName || item.name || item.title || '';
+        if (candidateName && !isHexObjectId(candidateName)) {
+          mainName = candidateName.trim();
+        } else {
+          const cid = String(item.categoryId || item._id || item.id || '').trim();
+          if (cid) {
+            const match = categoriesList.find((c: any) => String(c._id || c.id || '') === cid);
+            if (match?.name) mainName = match.name;
+          }
+        }
+
+        const candidateSub = item.subCategory || item.selectedSubcategory || item.division || item.subDivision || '';
+        if (candidateSub && !isHexObjectId(candidateSub) && candidateSub.toLowerCase() !== 'white') {
+          subName = candidateSub.trim();
+        }
+      } else if (typeof item === 'string' && item.trim()) {
+        const strId = item.trim();
+        const match = categoriesList.find((c: any) => String(c._id || c.id || '') === strId);
+        if (match?.name) {
+          mainName = match.name;
+        } else if (!isHexObjectId(strId)) {
+          mainName = strId;
+        }
+      }
+
+      if (!mainName && athlete.categoryName && !isHexObjectId(athlete.categoryName)) {
+        mainName = athlete.categoryName.trim();
+      }
+
+      if (!subName) {
+        const fallbackSub = athlete.subCategory || athlete.selectedSubcategory || athlete.division || athlete.belt || '';
+        if (fallbackSub && !isHexObjectId(fallbackSub) && fallbackSub.toLowerCase() !== 'white') {
+          subName = fallbackSub.trim();
+        }
+      }
+
+      if (mainName) {
+        // Prevent duplicate (categoryName + subCategory) entries
+        const alreadyInList = list.some(
+          (x) => x.categoryName.toLowerCase() === mainName.toLowerCase() && (x.subCategory || '') === (subName || '')
+        );
+        if (!alreadyInList) {
+          list.push({
+            categoryName: mainName,
+            subCategory: subName || undefined,
+            fee,
+          });
+        }
+      }
+    });
+  }
+
+  // Fallback if rawList had no entries
+  if (list.length === 0) {
+    let mainName = athlete.categoryName;
+    if (mainName && isHexObjectId(mainName)) {
+      const match = categoriesList.find((c: any) => String(c._id || c.id || '') === mainName.trim());
+      mainName = match?.name || '';
+    }
+    const sub = athlete.subCategory || athlete.division || athlete.belt || 'Standard Open';
+    list.push({
+      categoryName: mainName || 'Standard Category',
+      subCategory: sub && !isHexObjectId(sub) ? sub : undefined,
+    });
+  }
+
+  return list;
+};
 
 export function RegistrationsTab({
   events,
@@ -597,7 +696,12 @@ export function RegistrationsTab({
                         </td>
                         <td className="py-3 px-5 font-medium text-slate-700">{team.coachName}</td>
                         <td className="py-3 px-5 font-bold text-slate-900">
-                          {team.totalAthletesCount}
+                          <div>{team.totalAthletesCount} Athletes</div>
+                          {team.totalCategoryEntries > team.totalAthletesCount && (
+                            <span className="text-[10px] font-black text-purple-700 bg-purple-50 px-2 py-0.5 rounded-full border border-purple-200 inline-block mt-0.5">
+                              {team.totalCategoryEntries} Category Entries
+                            </span>
+                          )}
                         </td>
                         <td className="py-3 px-5">
                           <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 uppercase">
@@ -673,6 +777,21 @@ export function RegistrationsTab({
                 </div>
                 <p className="text-xs text-slate-500 mt-1">
                   Event: {selectedRegEvent.title} &bull; {getAthletes(inspectReg).length} Athletes Total
+                  {(() => {
+                    const totalEntries = getAthletes(inspectReg).reduce((acc: number, a: any) => {
+                      const raw = Array.isArray(a.selectedCategories) && a.selectedCategories.length > 0
+                        ? a.selectedCategories
+                        : Array.isArray(a.categories) && a.categories.length > 0
+                        ? a.categories
+                        : [];
+                      return acc + (raw.length > 0 ? raw.length : 1);
+                    }, 0);
+                    return totalEntries > getAthletes(inspectReg).length ? (
+                      <span className="ml-2 font-bold text-purple-700 bg-purple-50 px-2.5 py-0.5 rounded-full border border-purple-200">
+                        {totalEntries} Category Entries
+                      </span>
+                    ) : null;
+                  })()}
                 </p>
               </div>
             </div>
@@ -822,10 +941,7 @@ export function RegistrationsTab({
                                   {bAthletes.map((ath: any, aIdx: number) => {
                                     const cnic = ath.cnic || ath.cnicOrBForm || ath.bForm || 'N/A';
                                     const belt = ath.subCategory || ath.division || ath.belt || 'Standard Open';
-                                    const cat =
-                                      ath.categoryName ||
-                                      (Array.isArray(ath.selectedCategories) && ath.selectedCategories[0]?.name) ||
-                                      'Standard Category';
+                                    const bDetailedCats = getAthleteDetailedCategories(ath, categories);
 
                                     return (
                                       <div
@@ -839,9 +955,15 @@ export function RegistrationsTab({
                                               Athlete ID: #{ath._id ? ath._id.toString().slice(-6).toUpperCase() : `ATH-${aIdx + 1}`}
                                             </span>
                                           </div>
-                                          <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase bg-blue-100 text-[#1E3A8A]">
-                                            {belt}
-                                          </span>
+                                          {bDetailedCats.length > 1 ? (
+                                            <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase bg-purple-100 text-purple-800 border border-purple-200">
+                                              {bDetailedCats.length} Categories
+                                            </span>
+                                          ) : (
+                                            <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase bg-blue-100 text-[#1E3A8A]">
+                                              {bDetailedCats[0]?.subCategory || belt}
+                                            </span>
+                                          )}
                                         </div>
 
                                         <div className="grid grid-cols-3 gap-2 bg-white p-2 rounded-lg border border-slate-200/80 text-[11px]">
@@ -859,9 +981,19 @@ export function RegistrationsTab({
                                           </div>
                                         </div>
 
-                                        <div className="text-[11px] font-bold text-emerald-800 flex items-center gap-1.5 pt-1">
-                                          <span>🥋</span>
-                                          <span>Category: {cat}</span>
+                                        <div className="pt-1.5 border-t border-slate-200/80 flex flex-wrap gap-1.5">
+                                          {bDetailedCats.map((catItem, cIdx) => (
+                                            <span
+                                              key={cIdx}
+                                              className="px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-bold inline-flex items-center gap-1"
+                                            >
+                                              <span>🥋</span>
+                                              <span>{catItem.categoryName}</span>
+                                              {catItem.subCategory && (
+                                                <span className="text-emerald-700 font-semibold">({catItem.subCategory})</span>
+                                              )}
+                                            </span>
+                                          ))}
                                         </div>
                                       </div>
                                     );
@@ -992,45 +1124,7 @@ export function RegistrationsTab({
                       return p._batchNumber === batchFilter;
                     })
                     .map((p: any, idx: number) => {
-                    const resolvedCategories = (() => {
-                      if (p.categoryName) return [p.categoryName];
-
-                      const rawCats = p.selectedCategories || p.categories || [];
-                      if (Array.isArray(rawCats) && rawCats.length > 0) {
-                        return rawCats.map((sc: any) => {
-                          if (typeof sc === 'object' && sc !== null) {
-                            if (sc.name) return sc.name;
-                            if (sc.categoryName) return sc.categoryName;
-                            const scId = sc._id || sc.categoryId || sc.id;
-                            if (scId) {
-                              const match = categories.find(
-                                (c: any) => (c._id?.toString() || '') === scId.toString()
-                              );
-                              if (match?.name) return match.name;
-                            }
-                          }
-                          const idStr = String(sc);
-                          const match = categories.find(
-                            (c: any) => (c._id?.toString() || '') === idStr
-                          );
-                          return match?.name || idStr;
-                        });
-                      }
-
-                      if (
-                        Array.isArray(inspectReg.categories) &&
-                        inspectReg.categories.length > 0
-                      ) {
-                        const matched = categories.find((c: any) =>
-                          inspectReg.categories.some(
-                            (ic: any) => (ic._id || ic).toString() === (c._id || '').toString()
-                          )
-                        );
-                        if (matched?.name) return [matched.name];
-                      }
-
-                      return ['Standard Category'];
-                    })();
+                    const detailedCats = getAthleteDetailedCategories(p, categories);
 
                     const cnicDisplay = p.cnic || p.cnicOrBForm || p.bForm || 'N/A';
                     const ageDisplay = p.age ? `${p.age} Yrs` : 'N/A';
@@ -1072,9 +1166,15 @@ export function RegistrationsTab({
                           </div>
 
                           <div className="flex items-center gap-1.5 flex-wrap justify-end">
-                            <span className="px-3 py-1 rounded-full text-[10px] font-black uppercase bg-blue-100 text-[#1E3A8A] border border-blue-200">
-                              {beltOrDivision}
-                            </span>
+                            {detailedCats.length > 1 ? (
+                              <span className="px-3 py-1 rounded-full text-[10px] font-black uppercase bg-purple-100 text-purple-800 border border-purple-200">
+                                {detailedCats.length} Categories Enrolled
+                              </span>
+                            ) : (
+                              <span className="px-3 py-1 rounded-full text-[10px] font-black uppercase bg-blue-100 text-[#1E3A8A] border border-blue-200">
+                                {detailedCats[0]?.subCategory || beltOrDivision}
+                              </span>
+                            )}
                             <button
                               type="button"
                               title="Edit Athlete Info"
@@ -1121,19 +1221,31 @@ export function RegistrationsTab({
                           </div>
                         </div>
 
-                        <div className="pt-2.5 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
-                          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                            Registered Category:
-                          </span>
-                          <div className="flex flex-wrap gap-1.5">
-                            {resolvedCategories.map((catTitle: string, cIdx: number) => (
-                              <span
+                        <div className="pt-2.5 border-t border-slate-200 space-y-2">
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                              {detailedCats.length > 1 ? `Registered Categories (${detailedCats.length}):` : 'Registered Category:'}
+                            </span>
+                          </div>
+                          <div className="flex flex-wrap gap-2">
+                            {detailedCats.map((catItem, cIdx) => (
+                              <div
                                 key={cIdx}
-                                className="px-3 py-1 rounded-lg bg-emerald-50 text-emerald-800 font-bold text-xs border border-emerald-200 inline-flex items-center gap-1.5"
+                                className="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-900 border border-emerald-200 text-xs font-bold flex items-center gap-2 shadow-2xs"
                               >
-                                <span>🥋</span>
-                                <span>{catTitle}</span>
-                              </span>
+                                <span className="text-emerald-700 font-extrabold">🥋</span>
+                                <span className="font-black text-slate-900">{catItem.categoryName}</span>
+                                {catItem.subCategory && (
+                                  <span className="px-2 py-0.5 rounded-md bg-white border border-emerald-200 text-emerald-700 text-[10px] font-extrabold uppercase">
+                                    {catItem.subCategory}
+                                  </span>
+                                )}
+                                {catItem.fee ? (
+                                  <span className="font-mono text-[10px] font-bold text-emerald-800 bg-emerald-100/70 px-1.5 py-0.5 rounded">
+                                    {isInternationalReg(inspectReg) ? `$${catItem.fee}` : `PKR ${catItem.fee.toLocaleString()}`}
+                                  </span>
+                                ) : null}
+                              </div>
                             ))}
                           </div>
                         </div>
