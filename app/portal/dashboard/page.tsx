@@ -11,6 +11,20 @@ import {
 } from 'lucide-react';
 import PortalSidebar from '@/components/PortalSidebar';
 
+const getAthletes = (reg: any): any[] => {
+  if (!reg) return [];
+  if (Array.isArray(reg.athletes) && reg.athletes.length > 0) return reg.athletes;
+  if (Array.isArray(reg.players) && reg.players.length > 0) return reg.players;
+  if (Array.isArray(reg.participants) && reg.participants.length > 0) return reg.participants;
+  if (Array.isArray(reg.registrationDetails?.athletes) && reg.registrationDetails.athletes.length > 0) return reg.registrationDetails.athletes;
+  if (Array.isArray(reg.registrationDetails?.players) && reg.registrationDetails.players.length > 0) return reg.registrationDetails.players;
+  if (Array.isArray(reg.offlineAthletes) && reg.offlineAthletes.length > 0) return reg.offlineAthletes;
+  if (reg.name && (reg.categoryName || reg.subCategory || reg.division || reg.belt || reg.category)) {
+    return [reg];
+  }
+  return [];
+};
+
 export default function TeamHeadDashboard() {
   const router = useRouter();
   const pathname = usePathname();
@@ -27,11 +41,12 @@ export default function TeamHeadDashboard() {
           return {
             name: u.name || u.fullName || 'Team Head',
             role: (u.role || 'TEAM HEAD').replace('_', ' ').toUpperCase(),
+            teamName: u.teamName || u.clubName || '',
           };
         } catch (e) {}
       }
     }
-    return { name: 'Team Head', role: 'TEAM HEAD' };
+    return { name: 'Team Head', role: 'TEAM HEAD', teamName: '' };
   });
 
   const [metrics, setMetrics] = useState({
@@ -427,37 +442,86 @@ export default function TeamHeadDashboard() {
                         <tr className="bg-slate-50 text-[10px] font-black uppercase text-slate-400 border-b">
                           <th className="py-3 px-4">#</th>
                           <th className="py-3 px-4">Registration ID</th>
-                          <th className="py-3 px-4">Athletes</th>
+                          <th className="py-3 px-4">Team Name</th>
+                          <th className="py-3 px-4">Athletes / Players</th>
                           <th className="py-3 px-4">Payment Option</th>
                           <th className="py-3 px-4 text-right">Status</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y text-slate-700">
-                        {recentRegistrations.map((reg, idx) => (
-                          <tr key={reg._id || idx} className="hover:bg-slate-50 transition">
-                            <td className="py-3.5 px-4 font-bold text-slate-400">{idx + 1}</td>
-                            <td className="py-3.5 px-4 font-mono font-bold text-slate-900">
-                              #TLP-{String(reg._id || '').slice(-8).toUpperCase()}
-                            </td>
-                            <td className="py-3.5 px-4 font-black">
-                              {Array.isArray(reg.athletes) ? reg.athletes.length : (Array.isArray(reg.players) ? reg.players.length : 1)} Players
-                            </td>
-                            <td className="py-3.5 px-4 uppercase font-bold text-blue-700">
-                              {reg.paymentOption || 'Full'} Payment
-                            </td>
-                            <td className="py-3.5 px-4 text-right">
-                              <span
-                                className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase ${
-                                  (reg.registrationStatus || reg.status || '').toLowerCase() === 'approved'
-                                    ? 'bg-emerald-50 text-emerald-700'
-                                    : 'bg-amber-50 text-amber-700'
-                                }`}
-                              >
-                                {reg.registrationStatus || reg.status || 'Under Review'}
-                              </span>
-                            </td>
-                          </tr>
-                        ))}
+                        {recentRegistrations.map((reg, idx) => {
+                          const athletesList = getAthletes(reg);
+                          const athletesCount = athletesList.length;
+                          const athleteNames = athletesList
+                            .map((a: any) => a?.name || a?.fullName || a?.athleteName || a?.playerName)
+                            .filter(Boolean)
+                            .join(', ');
+                          const teamName =
+                            reg.teamName ||
+                            reg.teamId?.teamName ||
+                            userProfile.teamName ||
+                            (userProfile.name ? `${userProfile.name}'s Team` : 'Official Team');
+                          const eventTitle =
+                            typeof reg.eventId === 'object' && reg.eventId?.title
+                              ? reg.eventId.title
+                              : reg.eventTitle || '';
+
+                          return (
+                            <tr key={reg._id || idx} className="hover:bg-slate-50 transition">
+                              <td className="py-3.5 px-4 font-bold text-slate-400">{idx + 1}</td>
+                              <td className="py-3.5 px-4 whitespace-nowrap">
+                                <span className="font-mono font-bold text-slate-900 bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200 text-[11px] inline-block">
+                                  #TLP-{String(reg._id || '').slice(-8).toUpperCase()}
+                                </span>
+                                {eventTitle && (
+                                  <div className="text-[10px] text-slate-400 font-medium truncate max-w-[170px] mt-1" title={eventTitle}>
+                                    {eventTitle}
+                                  </div>
+                                )}
+                              </td>
+                              <td className="py-3.5 px-4 whitespace-nowrap">
+                                <div className="font-black text-slate-900 text-xs">
+                                  {teamName}
+                                </div>
+                                <div className="text-[10px] text-slate-400 font-medium mt-0.5">
+                                  {reg.createdAt ? new Date(reg.createdAt).toLocaleDateString('en-GB') : 'Registered'}
+                                </div>
+                              </td>
+                              <td className="py-3.5 px-4">
+                                {athletesCount === 0 ? (
+                                  <span className="text-slate-400 font-medium text-xs italic">0 Players</span>
+                                ) : (
+                                  <div>
+                                    {athleteNames ? (
+                                      <div className="font-black text-slate-900 text-xs truncate max-w-[200px]" title={athleteNames}>
+                                        {athleteNames}
+                                      </div>
+                                    ) : null}
+                                    <div className="text-[10px] text-slate-500 font-semibold flex items-center gap-1.5 mt-0.5">
+                                      <span className="px-1.5 py-0.5 bg-blue-50 text-[#1E3A8A] rounded text-[9px] font-black border border-blue-200">
+                                        {athletesCount} {athletesCount === 1 ? 'Player' : 'Players'}
+                                      </span>
+                                    </div>
+                                  </div>
+                                )}
+                              </td>
+                              <td className="py-3.5 px-4 uppercase font-bold text-blue-700 whitespace-nowrap">
+                                {reg.paymentOption || 'Full'} Payment
+                              </td>
+                              <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                                <span
+                                  className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase ${
+                                    (reg.registrationStatus || reg.status || '').toLowerCase() === 'approved'
+                                      ? 'bg-emerald-50 text-emerald-700'
+                                      : 'bg-amber-50 text-amber-700'
+                                  }`}
+                                >
+                                  {reg.registrationStatus || reg.status || 'Under Review'}
+                                </span>
+                              </td>
+                            </tr>
+                          );
+                        })}
                       </tbody>
                     </table>
                   </div>
