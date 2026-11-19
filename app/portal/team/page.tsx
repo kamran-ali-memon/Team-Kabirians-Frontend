@@ -47,7 +47,10 @@ export default function MyTeamPortalPage() {
   const [notice, setNotice] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
   const toggleBatch = (key: string) => {
-    setExpandedBatches((prev) => ({ ...prev, [key]: !prev[key] }));
+    setExpandedBatches((prev) => {
+      const current = prev[key] === true;
+      return { ...prev, [key]: !current };
+    });
   };
 
   const toggleAthleteCategories = (key: string) => {
@@ -463,6 +466,216 @@ export default function MyTeamPortalPage() {
     );
   });
 
+  const renderTournamentSection = (tourn: any, keyPrefix = '') => {
+    const isSearching = searchQuery.trim().length > 0;
+
+    return (
+      <div key={`section_${tourn.event._id}`} className="space-y-6">
+        <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-2xs flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+          <div>
+            <span className="text-[10px] font-black uppercase text-[#1E3A8A] tracking-wider block">
+              Tournament Roster
+            </span>
+            <h2 className="text-lg font-black text-slate-900">{tourn.event.title}</h2>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Date: {new Date(tourn.event.eventDate || Date.now()).toLocaleDateString('en-GB')} • {tourn.regs.length} Enrolled Batches
+            </p>
+          </div>
+          <span className="px-3 py-1 rounded-full text-xs font-black bg-blue-50 text-[#1E3A8A] border border-blue-200">
+            {tourn.athletesCount} Athletes Enrolled
+          </span>
+        </div>
+
+        <div className="space-y-4">
+          {tourn.regs.map((reg: any, bIdx: number) => {
+            const batchKey = `${keyPrefix}batch_${reg._id || bIdx}`;
+            const rawAths = Array.isArray(reg.athletes) && reg.athletes.length > 0
+              ? reg.athletes
+              : Array.isArray(reg.players) && reg.players.length > 0
+              ? reg.players
+              : [];
+            const batchAthletes = rawAths.filter((a: any) => {
+              const q = searchQuery.toLowerCase().trim();
+              if (!q) return true;
+              const pairs = getAthleteCategories(a);
+              const matchesCat = pairs.some(
+                (p) => p.mainCategory.toLowerCase().includes(q) || p.subCategory.toLowerCase().includes(q)
+              );
+              return (
+                (a.name || '').toLowerCase().includes(q) ||
+                (a.cnic || a.cnicOrBForm || '').toLowerCase().includes(q) ||
+                (a.belt || '').toLowerCase().includes(q) ||
+                matchesCat
+              );
+            });
+
+            const isExpanded = Boolean(expandedBatches[batchKey]) || (isSearching && batchAthletes.length > 0);
+            const batchCode = `#TLP-${String(reg._id || '').slice(-8).toUpperCase()}`;
+
+            return (
+              <div key={batchKey} className="bg-white rounded-3xl border border-slate-200 shadow-2xs overflow-hidden">
+                <div
+                  onClick={() => toggleBatch(batchKey)}
+                  className="p-5 flex items-center justify-between cursor-pointer hover:bg-slate-50/80 transition border-b border-slate-100"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-2xl bg-[#0A1128] text-white flex items-center justify-center font-black text-xs">
+                      #{bIdx + 1}
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <h3 className="text-sm font-black text-slate-900">
+                          {reg.teamName || 'Registered Team'}
+                        </h3>
+                        <span className="font-mono text-xs text-[#1E3A8A] font-bold">
+                          {batchCode}
+                        </span>
+                      </div>
+                      <span className="text-[11px] text-slate-400">
+                        TXN: {reg.transactionId || 'Direct'} • {rawAths.length} Competitors
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <span className="px-2.5 py-0.5 rounded-lg text-[10px] font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-200">
+                      {reg.registrationStatus === 'approved' ? '✓ Verified' : 'Under Review'}
+                    </span>
+                    <button type="button" className="p-1 text-slate-400 hover:text-slate-600">
+                      {isExpanded ? <ChevronUp className="w-5 h-5" /> : <ChevronDown className="w-5 h-5" />}
+                    </button>
+                  </div>
+                </div>
+
+                {isExpanded && (
+                  <div className="overflow-x-auto">
+                    {batchAthletes.length === 0 ? (
+                      <div className="p-8 text-center text-xs text-slate-400 font-medium">
+                        No athletes matching search filter in this batch.
+                      </div>
+                    ) : (
+                      <table className="w-full text-left border-collapse text-xs">
+                        <thead>
+                          <tr className="border-b border-slate-100 bg-slate-50/70 text-[10px] font-black uppercase text-slate-400">
+                            <th className="py-3 pl-6 pr-3 w-10">#</th>
+                            <th className="py-3 px-4">Athlete Name</th>
+                            <th className="py-3 px-4">Age / Gender</th>
+                            <th className="py-3 px-4">Main Category</th>
+                            <th className="py-3 px-4">Sub-Category / Division</th>
+                            <th className="py-3 px-4 text-right pr-6">Status</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100 text-slate-700">
+                          {batchAthletes.map((ath: any, i: number) => {
+                            const pairs = getAthleteCategories(ath);
+                            const athKey = `${keyPrefix}batch_${reg._id || bIdx}_ath_${ath._id || ath.name || i}`;
+                            const isCatExpanded = expandedAthleteCategories[athKey] !== false;
+
+                            return (
+                              <tr key={i} className="hover:bg-slate-50 transition align-top">
+                                <td className="py-3 pl-6 pr-3 font-bold text-slate-400">{i + 1}</td>
+                                <td className="py-3 px-4 font-black text-slate-900">{ath.name}</td>
+                                <td className="py-3 px-4 text-slate-600 whitespace-nowrap">
+                                  {ath.age ? `${ath.age} Yrs` : '—'} / {ath.gender || 'Male'}
+                                </td>
+                                <td className="py-3 px-4">
+                                  {pairs.length <= 1 ? (
+                                    <span className="font-bold text-[#1E3A8A] uppercase">
+                                      {pairs[0]?.mainCategory || 'General Category'}
+                                    </span>
+                                  ) : (
+                                    <div className="flex flex-col gap-1.5">
+                                      <button
+                                        type="button"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          toggleAthleteCategories(athKey);
+                                        }}
+                                        className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-blue-50 text-[#1E3A8A] border border-blue-200 hover:bg-blue-100 transition cursor-pointer w-fit"
+                                      >
+                                        <Layers className="w-3 h-3 text-[#1E3A8A]" />
+                                        <span>{pairs.length} Categories</span>
+                                        <ChevronDown
+                                          className={`w-3 h-3 text-[#1E3A8A] transition-transform duration-200 ${
+                                            isCatExpanded ? 'rotate-180' : ''
+                                          }`}
+                                        />
+                                      </button>
+
+                                      {isCatExpanded ? (
+                                        <div className="space-y-1 pt-0.5 animate-in fade-in duration-150">
+                                          {pairs.map((p, pIdx) => (
+                                            <div key={pIdx} className="flex items-center gap-1.5">
+                                              <span className="w-4 h-4 rounded-md bg-blue-100 text-[#1E3A8A] text-[9px] font-black flex items-center justify-center shrink-0">
+                                                #{pIdx + 1}
+                                              </span>
+                                              <span className="font-bold text-[#1E3A8A] uppercase text-xs leading-tight">
+                                                {p.mainCategory}
+                                              </span>
+                                            </div>
+                                          ))}
+                                        </div>
+                                      ) : (
+                                        <div className="text-[11px] font-bold text-slate-600">
+                                          {pairs[0]?.mainCategory} <span className="text-[#1E3A8A] font-black">+{pairs.length - 1} more</span>
+                                        </div>
+                                      )}
+                                    </div>
+                                  )}
+                                </td>
+                                <td className="py-3 px-4 text-xs">
+                                  {pairs.length <= 1 ? (
+                                    <span className="px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700 font-semibold text-[10px] uppercase border border-slate-200 inline-block">
+                                      {pairs[0]?.subCategory || 'Open Division'}
+                                    </span>
+                                  ) : (
+                                    <div className="flex flex-col gap-1.5">
+                                      <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-slate-100 text-slate-600 border border-slate-200 w-fit">
+                                        <span>{pairs.length} Divisions</span>
+                                      </div>
+
+                                      {isCatExpanded ? (
+                                        <div className="space-y-1 pt-0.5 animate-in fade-in duration-150">
+                                          {pairs.map((p, pIdx) => (
+                                            <div key={pIdx} className="flex items-center gap-1.5">
+                                              <span className="w-4 h-4 rounded-md bg-slate-200 text-slate-700 text-[9px] font-bold flex items-center justify-center shrink-0">
+                                                #{pIdx + 1}
+                                              </span>
+                                              <span className="px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700 font-semibold text-[10px] uppercase border border-slate-200 inline-block leading-tight">
+                                                {p.subCategory}
+                                              </span>
+                                            </div>
+                                          ))}
+                                        </div>
+                                      ) : (
+                                        <div className="text-[11px] font-semibold text-slate-600">
+                                          {pairs[0]?.subCategory} <span className="text-slate-400 font-black">+{pairs.length - 1} more</span>
+                                        </div>
+                                      )}
+                                    </div>
+                                  )}
+                                </td>
+                                <td className="py-3 px-4 text-right pr-6 whitespace-nowrap">
+                                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                    Active
+                                  </span>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  };
+
   const handleSignOut = () => {
     localStorage.clear();
     document.cookie = 'token=; path=/; max-age=0';
@@ -603,15 +816,9 @@ export default function MyTeamPortalPage() {
               </div>
 
               {selectedTab === 'all' && (
-                <div className="bg-white rounded-3xl border border-slate-200 shadow-2xs overflow-hidden space-y-4">
-                  <div className="p-4 sm:p-5 border-b border-slate-100 flex justify-between items-center">
-                    <span className="text-xs font-black uppercase text-slate-400 tracking-wider">
-                      Master Club Directory ({filteredAthletes.length} Athletes)
-                    </span>
-                  </div>
-
-                  {filteredAthletes.length === 0 ? (
-                    <div className="p-14 text-center space-y-3">
+                <div className="space-y-8">
+                  {registeredTournaments.length === 0 ? (
+                    <div className="bg-white rounded-3xl border border-slate-200 shadow-2xs p-14 text-center space-y-3">
                       <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
                         <Users className="w-6 h-6" />
                       </div>
@@ -621,321 +828,18 @@ export default function MyTeamPortalPage() {
                       </p>
                     </div>
                   ) : (
-                    <div className="overflow-x-auto">
-                      <table className="w-full text-left border-collapse text-xs">
-                        <thead>
-                          <tr className="border-b border-slate-200 bg-slate-50 text-[10px] font-black uppercase text-slate-400 tracking-wider">
-                            <th className="py-4 pl-6 pr-3 w-12">#</th>
-                            <th className="py-4 px-4">Athlete Name</th>
-                            <th className="py-4 px-4">Age / Gender</th>
-                            <th className="py-4 px-4">Main Category</th>
-                            <th className="py-4 px-4">Sub-Category / Division</th>
-                            <th className="py-4 px-4">Registered Club / Team</th>
-                            <th className="py-4 px-4 text-right pr-6">Status</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-100 text-slate-700">
-                          {filteredAthletes.map((athlete, idx) => {
-                            const pairs = getAthleteCategories(athlete);
-                            const athKey = `all_${athlete._id || athlete.cnic || idx}`;
-                            const isExpanded = expandedAthleteCategories[athKey] !== false;
-
-                            return (
-                              <tr key={athlete._id || idx} className="hover:bg-slate-50/80 transition align-top">
-                                <td className="py-4 pl-6 pr-3 font-bold text-slate-400">{idx + 1}</td>
-                                <td className="py-4 px-4 font-black text-slate-900">{athlete.name}</td>
-                                <td className="py-4 px-4 text-slate-600 whitespace-nowrap">
-                                  {athlete.age ? `${athlete.age} Yrs` : '—'} / {athlete.gender || 'Male'}
-                                </td>
-                                <td className="py-4 px-4">
-                                  {pairs.length <= 1 ? (
-                                    <span className="font-bold text-[#1E3A8A] uppercase">
-                                      {pairs[0]?.mainCategory || 'General Category'}
-                                    </span>
-                                  ) : (
-                                    <div className="flex flex-col gap-1.5">
-                                      <button
-                                        type="button"
-                                        onClick={() => toggleAthleteCategories(athKey)}
-                                        className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-blue-50 text-[#1E3A8A] border border-blue-200 hover:bg-blue-100 transition cursor-pointer w-fit"
-                                      >
-                                        <Layers className="w-3 h-3 text-[#1E3A8A]" />
-                                        <span>{pairs.length} Categories</span>
-                                        <ChevronDown
-                                          className={`w-3 h-3 text-[#1E3A8A] transition-transform duration-200 ${
-                                            isExpanded ? 'rotate-180' : ''
-                                          }`}
-                                        />
-                                      </button>
-
-                                      {isExpanded ? (
-                                        <div className="space-y-1.5 pt-0.5 animate-in fade-in duration-150">
-                                          {pairs.map((p, pIdx) => (
-                                            <div key={pIdx} className="flex items-center gap-1.5">
-                                              <span className="w-4 h-4 rounded-md bg-blue-100 text-[#1E3A8A] text-[9px] font-black flex items-center justify-center shrink-0">
-                                                #{pIdx + 1}
-                                              </span>
-                                              <span className="font-bold text-[#1E3A8A] uppercase text-xs leading-tight">
-                                                {p.mainCategory}
-                                              </span>
-                                            </div>
-                                          ))}
-                                        </div>
-                                      ) : (
-                                        <div className="text-[11px] font-bold text-slate-600">
-                                          {pairs[0]?.mainCategory} <span className="text-[#1E3A8A] font-black">+{pairs.length - 1} more</span>
-                                        </div>
-                                      )}
-                                    </div>
-                                  )}
-                                </td>
-                                <td className="py-4 px-4 text-xs">
-                                  {pairs.length <= 1 ? (
-                                    <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-semibold text-[11px] uppercase border border-slate-200 inline-block">
-                                      {pairs[0]?.subCategory || 'Open Division'}
-                                    </span>
-                                  ) : (
-                                    <div className="flex flex-col gap-1.5">
-                                      <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-slate-100 text-slate-600 border border-slate-200 w-fit">
-                                        <span>{pairs.length} Divisions</span>
-                                      </div>
-
-                                      {isExpanded ? (
-                                        <div className="space-y-1.5 pt-0.5 animate-in fade-in duration-150">
-                                          {pairs.map((p, pIdx) => (
-                                            <div key={pIdx} className="flex items-center gap-1.5">
-                                              <span className="w-4 h-4 rounded-md bg-slate-200 text-slate-700 text-[9px] font-bold flex items-center justify-center shrink-0">
-                                                #{pIdx + 1}
-                                              </span>
-                                              <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-semibold text-[10px] uppercase border border-slate-200 inline-block leading-tight">
-                                                {p.subCategory}
-                                              </span>
-                                            </div>
-                                          ))}
-                                        </div>
-                                      ) : (
-                                        <div className="text-[11px] font-semibold text-slate-600">
-                                          {pairs[0]?.subCategory} <span className="text-slate-400 font-black">+{pairs.length - 1} more</span>
-                                        </div>
-                                      )}
-                                    </div>
-                                  )}
-                                </td>
-                                <td className="py-4 px-4 text-slate-600 font-medium">
-                                  {athlete.teamName || 'Registered Team'}
-                                </td>
-                                <td className="py-4 px-4 text-right pr-6">
-                                  <span className="px-3 py-1 rounded-full text-[10px] font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                    Active
-                                  </span>
-                                </td>
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
-                    </div>
+                    registeredTournaments.map((tourn) => (
+                      <div key={`all_tourn_${tourn.event._id}`}>
+                        {renderTournamentSection(tourn, `all_${tourn.event._id}_`)}
+                      </div>
+                    ))
                   )}
                 </div>
               )}
 
               {selectedTab !== 'all' && activeTournament && (
-                <div className="space-y-6">
-                  <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-2xs flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-                    <div>
-                      <span className="text-[10px] font-black uppercase text-[#1E3A8A] tracking-wider block">Tournament Roster</span>
-                      <h2 className="text-lg font-black text-slate-900">{activeTournament.event.title}</h2>
-                      <p className="text-xs text-slate-500 mt-0.5">
-                        Date: {new Date(activeTournament.event.eventDate || Date.now()).toLocaleDateString('en-GB')} • {activeTournament.regs.length} Enrolled Batches
-                      </p>
-                    </div>
-                    <span className="px-3 py-1 rounded-full text-xs font-black bg-blue-50 text-[#1E3A8A] border border-blue-200">
-                      {activeTournament.athletesCount} Athletes Enrolled
-                    </span>
-                  </div>
-
-                  <div className="space-y-4">
-                    {activeTournament.regs.map((reg: any, bIdx: number) => {
-                      const batchKey = `batch_${reg._id || bIdx}`;
-                      const isExpanded = expandedBatches[batchKey] !== false;
-                      const rawAths = Array.isArray(reg.athletes) && reg.athletes.length > 0
-                        ? reg.athletes
-                        : Array.isArray(reg.players) && reg.players.length > 0
-                        ? reg.players
-                        : [];
-                      const batchAthletes = rawAths.filter((a: any) => {
-                        const q = searchQuery.toLowerCase().trim();
-                        if (!q) return true;
-                        const pairs = getAthleteCategories(a);
-                        const matchesCat = pairs.some(
-                          (p) => p.mainCategory.toLowerCase().includes(q) || p.subCategory.toLowerCase().includes(q)
-                        );
-                        return (
-                          (a.name || '').toLowerCase().includes(q) ||
-                          (a.cnic || a.cnicOrBForm || '').toLowerCase().includes(q) ||
-                          (a.belt || '').toLowerCase().includes(q) ||
-                          matchesCat
-                        );
-                      });
-                      const batchCode = `#TLP-${String(reg._id || '').slice(-8).toUpperCase()}`;
-
-                      return (
-                        <div key={batchKey} className="bg-white rounded-3xl border border-slate-200 shadow-2xs overflow-hidden">
-                          <div
-                            onClick={() => toggleBatch(batchKey)}
-                            className="p-5 flex items-center justify-between cursor-pointer hover:bg-slate-50/80 transition border-b border-slate-100"
-                          >
-                            <div className="flex items-center gap-3">
-                              <div className="w-10 h-10 rounded-2xl bg-[#0A1128] text-white flex items-center justify-center font-black text-xs">
-                                #{bIdx + 1}
-                              </div>
-                              <div>
-                                <div className="flex items-center gap-2">
-                                  <h3 className="text-sm font-black text-slate-900">
-                                    {reg.teamName || 'Registered Team'}
-                                  </h3>
-                                  <span className="font-mono text-xs text-[#1E3A8A] font-bold">
-                                    {batchCode}
-                                  </span>
-                                </div>
-                                <span className="text-[11px] text-slate-400">
-                                  TXN: {reg.transactionId || 'Direct'} • {rawAths.length} Competitors
-                                </span>
-                              </div>
-                            </div>
-
-                            <div className="flex items-center gap-2">
-                              <span className="px-2.5 py-0.5 rounded-lg text-[10px] font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                {reg.registrationStatus === 'approved' ? '✓ Verified' : 'Under Review'}
-                              </span>
-                              <button type="button" className="p-1 text-slate-400 hover:text-slate-600">
-                                {isExpanded ? <ChevronUp className="w-5 h-5" /> : <ChevronDown className="w-5 h-5" />}
-                              </button>
-                            </div>
-                          </div>
-
-                          {isExpanded && (
-                            <div className="overflow-x-auto">
-                              {batchAthletes.length === 0 ? (
-                                <div className="p-8 text-center text-xs text-slate-400 font-medium">
-                                  No athletes matching search filter in this batch.
-                                </div>
-                              ) : (
-                                <table className="w-full text-left border-collapse text-xs">
-                                  <thead>
-                                    <tr className="border-b border-slate-100 bg-slate-50/70 text-[10px] font-black uppercase text-slate-400">
-                                      <th className="py-3 pl-6 pr-3 w-10">#</th>
-                                      <th className="py-3 px-4">Athlete Name</th>
-                                      <th className="py-3 px-4">Age / Gender</th>
-                                      <th className="py-3 px-4">Main Category</th>
-                                      <th className="py-3 px-4">Sub-Category / Division</th>
-                                      <th className="py-3 px-4 text-right pr-6">Status</th>
-                                    </tr>
-                                  </thead>
-                                  <tbody className="divide-y divide-slate-100 text-slate-700">
-                                    {batchAthletes.map((ath: any, i: number) => {
-                                      const pairs = getAthleteCategories(ath);
-                                      const athKey = `batch_${reg._id || bIdx}_ath_${ath._id || ath.name || i}`;
-                                      const isCatExpanded = expandedAthleteCategories[athKey] !== false;
-
-                                      return (
-                                        <tr key={i} className="hover:bg-slate-50 transition align-top">
-                                          <td className="py-3 pl-6 pr-3 font-bold text-slate-400">{i + 1}</td>
-                                          <td className="py-3 px-4 font-black text-slate-900">{ath.name}</td>
-                                          <td className="py-3 px-4 text-slate-600 whitespace-nowrap">
-                                            {ath.age ? `${ath.age} Yrs` : '—'} / {ath.gender || 'Male'}
-                                          </td>
-                                          <td className="py-3 px-4">
-                                            {pairs.length <= 1 ? (
-                                              <span className="font-bold text-[#1E3A8A] uppercase">
-                                                {pairs[0]?.mainCategory || 'General Category'}
-                                              </span>
-                                            ) : (
-                                              <div className="flex flex-col gap-1.5">
-                                                <button
-                                                  type="button"
-                                                  onClick={() => toggleAthleteCategories(athKey)}
-                                                  className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-blue-50 text-[#1E3A8A] border border-blue-200 hover:bg-blue-100 transition cursor-pointer w-fit"
-                                                >
-                                                  <Layers className="w-3 h-3 text-[#1E3A8A]" />
-                                                  <span>{pairs.length} Categories</span>
-                                                  <ChevronDown
-                                                    className={`w-3 h-3 text-[#1E3A8A] transition-transform duration-200 ${
-                                                      isCatExpanded ? 'rotate-180' : ''
-                                                    }`}
-                                                  />
-                                                </button>
-
-                                                {isCatExpanded ? (
-                                                  <div className="space-y-1 pt-0.5 animate-in fade-in duration-150">
-                                                    {pairs.map((p, pIdx) => (
-                                                      <div key={pIdx} className="flex items-center gap-1.5">
-                                                        <span className="w-4 h-4 rounded-md bg-blue-100 text-[#1E3A8A] text-[9px] font-black flex items-center justify-center shrink-0">
-                                                          #{pIdx + 1}
-                                                        </span>
-                                                        <span className="font-bold text-[#1E3A8A] uppercase text-xs leading-tight">
-                                                          {p.mainCategory}
-                                                        </span>
-                                                      </div>
-                                                    ))}
-                                                  </div>
-                                                ) : (
-                                                  <div className="text-[11px] font-bold text-slate-600">
-                                                    {pairs[0]?.mainCategory} <span className="text-[#1E3A8A] font-black">+{pairs.length - 1} more</span>
-                                                  </div>
-                                                )}
-                                              </div>
-                                            )}
-                                          </td>
-                                          <td className="py-3 px-4 text-xs">
-                                            {pairs.length <= 1 ? (
-                                              <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-semibold text-[11px] uppercase border border-slate-200 inline-block">
-                                                {pairs[0]?.subCategory || 'Open Division'}
-                                              </span>
-                                            ) : (
-                                              <div className="flex flex-col gap-1.5">
-                                                <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-slate-100 text-slate-600 border border-slate-200 w-fit">
-                                                  <span>{pairs.length} Divisions</span>
-                                                </div>
-
-                                                {isCatExpanded ? (
-                                                  <div className="space-y-1 pt-0.5 animate-in fade-in duration-150">
-                                                    {pairs.map((p, pIdx) => (
-                                                      <div key={pIdx} className="flex items-center gap-1.5">
-                                                        <span className="w-4 h-4 rounded-md bg-slate-200 text-slate-700 text-[9px] font-bold flex items-center justify-center shrink-0">
-                                                          #{pIdx + 1}
-                                                        </span>
-                                                        <span className="px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700 font-semibold text-[10px] uppercase border border-slate-200 inline-block leading-tight">
-                                                          {p.subCategory}
-                                                        </span>
-                                                      </div>
-                                                    ))}
-                                                  </div>
-                                                ) : (
-                                                  <div className="text-[11px] font-semibold text-slate-600">
-                                                    {pairs[0]?.subCategory} <span className="text-slate-400 font-black">+{pairs.length - 1} more</span>
-                                                  </div>
-                                                )}
-                                              </div>
-                                            )}
-                                          </td>
-                                          <td className="py-3 px-4 text-right pr-6">
-                                            <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                              Active
-                                            </span>
-                                          </td>
-                                        </tr>
-                                      );
-                                    })}
-                                  </tbody>
-                                </table>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
+                <div>
+                  {renderTournamentSection(activeTournament, `active_${activeTournament.event._id}_`)}
                 </div>
               )}
             </>
