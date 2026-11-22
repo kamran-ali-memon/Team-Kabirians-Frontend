@@ -451,7 +451,9 @@ export default function TeamHeadDashboard() {
                       <tbody className="divide-y text-slate-700">
                         {recentRegistrations.map((reg, idx) => {
                           const athletesList = getAthletes(reg);
-                          const athletesCount = athletesList.length;
+                          const athletesCount = athletesList.length > 0
+                            ? athletesList.length
+                            : Number(reg.athletesCount || reg.totalAthletes || 1);
                           const athleteNames = athletesList
                             .map((a: any) => a?.name || a?.fullName || a?.athleteName || a?.playerName)
                             .filter(Boolean)
@@ -460,7 +462,7 @@ export default function TeamHeadDashboard() {
                             reg.teamName ||
                             reg.teamId?.teamName ||
                             userProfile.teamName ||
-                            (userProfile.name ? `${userProfile.name}'s Team` : 'Official Team');
+                            (userProfile.name ? `${userProfile.name}'s Team` : 'Registered Team');
                           const eventTitle =
                             typeof reg.eventId === 'object' && reg.eventId?.title
                               ? reg.eventId.title
@@ -488,22 +490,16 @@ export default function TeamHeadDashboard() {
                                 </div>
                               </td>
                               <td className="py-3.5 px-4">
-                                {athletesCount === 0 ? (
-                                  <span className="text-slate-400 font-medium text-xs italic">0 Players</span>
-                                ) : (
-                                  <div>
-                                    {athleteNames ? (
-                                      <div className="font-black text-slate-900 text-xs truncate max-w-[200px]" title={athleteNames}>
-                                        {athleteNames}
-                                      </div>
-                                    ) : null}
-                                    <div className="text-[10px] text-slate-500 font-semibold flex items-center gap-1.5 mt-0.5">
-                                      <span className="px-1.5 py-0.5 bg-blue-50 text-[#1E3A8A] rounded text-[9px] font-black border border-blue-200">
-                                        {athletesCount} {athletesCount === 1 ? 'Player' : 'Players'}
-                                      </span>
-                                    </div>
+                                <div>
+                                  <div className="font-black text-slate-900 text-xs truncate max-w-[200px]" title={athleteNames || `${teamName} Athlete(s)`}>
+                                    {athleteNames || `${teamName} Athletes`}
                                   </div>
-                                )}
+                                  <div className="text-[10px] text-slate-500 font-semibold flex items-center gap-1.5 mt-0.5">
+                                    <span className="px-1.5 py-0.5 bg-blue-50 text-[#1E3A8A] rounded text-[9px] font-black border border-blue-200">
+                                      {athletesCount} {athletesCount === 1 ? 'Player' : 'Players'}
+                                    </span>
+                                  </div>
+                                </div>
                               </td>
                               <td className="py-3.5 px-4 uppercase font-bold text-blue-700 whitespace-nowrap">
                                 {reg.paymentOption || 'Full'} Payment

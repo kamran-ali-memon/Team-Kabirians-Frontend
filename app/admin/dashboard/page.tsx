@@ -884,18 +884,39 @@ export default function AdminDashboardPage() {
     if (!selectedCatEvent) return;
     try {
       const subcats = singleCatForm.subcategories.split(',').map((s) => s.trim()).filter(Boolean);
-      await api.post('/categories', {
+      const catPayload = {
         eventId: selectedCatEvent._id,
+        event: selectedCatEvent._id,
+        tournamentId: selectedCatEvent._id,
         name: singleCatForm.name.trim(),
         baseFee: Number(singleCatForm.baseFee) || 1000,
+        fee: Number(singleCatForm.baseFee) || 1000,
         lateFee: Number(singleCatForm.lateFee) || 0,
         baseFeeUSD: Number(singleCatForm.baseFeeUSD) || 20,
         lateFeeUSD: Number(singleCatForm.lateFeeUSD) || 0,
         subcategories: subcats.length > 0 ? subcats : ['Open Division'],
         status: 'active',
-      });
+      };
+
+      let createdCat: any = null;
+      try {
+        const res = await api.post('/categories', catPayload);
+        createdCat = res.data?.data || res.data;
+      } catch (err1) {
+        try {
+          const res = await api.post(`/events/${selectedCatEvent._id}/categories`, catPayload);
+          createdCat = res.data?.data || res.data;
+        } catch (err2) {
+          const res = await api.post('/admin/categories', catPayload);
+          createdCat = res.data?.data || res.data;
+        }
+      }
+
       setShowAddSingleCategoryModal(false);
       setSingleCatForm({ name: '', baseFee: 2000, lateFee: 500, baseFeeUSD: 20, lateFeeUSD: 5, subcategories: '' });
+      if (createdCat && createdCat._id) {
+        setCategories((prev) => [...prev, createdCat]);
+      }
       fetchAdminData();
       showNotice('Category added successfully to tournament.', 'success');
     } catch (err: any) {
