@@ -514,6 +514,7 @@ export interface ConsolidatedTeamGroup {
   totalCategoryEntries: number;
   totalAmountDue: number;
   totalAmountPaid: number;
+  approvedAmountPaid: number;
   remainingBalance: number;
   paymentOption: string;
   registrationStatus: string;
@@ -603,12 +604,21 @@ export const groupRegistrationsByTeam = (regs: any[]): ConsolidatedTeamGroup[] =
     // Calculate aggregated financials
     let totalAmountDue = 0;
     let totalAmountPaid = 0;
+    let approvedAmountPaid = 0;
     let remainingBalance = 0;
 
     batchList.forEach((b) => {
-      totalAmountDue += Number(b.totalAmountDue || 0);
-      totalAmountPaid += Number(b.totalAmountPaid !== undefined ? b.totalAmountPaid : (b.totalAmountDue || 0));
-      remainingBalance += Number(b.remainingBalance || 0);
+      const bDue = Number(b.totalAmountDue || 0);
+      const bPaid = Number(b.totalAmountPaid !== undefined ? b.totalAmountPaid : (b.totalAmountDue || 0));
+      const bRem = Number(b.remainingBalance || 0);
+
+      totalAmountDue += bDue;
+      totalAmountPaid += bPaid;
+      remainingBalance += bRem;
+
+      if (isRegApproved(b.registrationStatus || b.status)) {
+        approvedAmountPaid += bPaid;
+      }
     });
 
     // Payment Option
@@ -702,6 +712,7 @@ export const groupRegistrationsByTeam = (regs: any[]): ConsolidatedTeamGroup[] =
       totalCategoryEntries,
       totalAmountDue,
       totalAmountPaid,
+      approvedAmountPaid,
       remainingBalance,
       paymentOption,
       registrationStatus,

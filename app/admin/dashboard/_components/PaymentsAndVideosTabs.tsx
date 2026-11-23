@@ -32,6 +32,8 @@ export function PaymentsTab({
   setPaymentFilterTab,
   paymentPage,
   setPaymentPage,
+  paymentPageSize = 'all',
+  setPaymentPageSize,
   itemsPerPage,
   currentEventRegistrations,
   consolidatedPaymentTeams,
@@ -62,13 +64,20 @@ export function PaymentsTab({
                 isRegPending(r.registrationStatus || r.status)
               ).length;
 
+              // ONLY Approved Teams contribute to the counter
               const pkrTotal = consolidatedEvTeams
-                .filter((r: any) => !isInternationalReg(r))
-                .reduce((sum: number, r: any) => sum + (Number(r.totalAmountPaid || r.totalAmountDue) || 0), 0);
+                .filter((r: any) => !isInternationalReg(r) && isRegApproved(r.registrationStatus || r.status))
+                .reduce((sum: number, r: any) => {
+                  const amt = Number(r.approvedAmountPaid !== undefined ? r.approvedAmountPaid : (r.totalAmountPaid !== undefined ? r.totalAmountPaid : r.totalAmountDue)) || 0;
+                  return sum + amt;
+                }, 0);
 
               const usdTotal = consolidatedEvTeams
-                .filter((r: any) => isInternationalReg(r))
-                .reduce((sum: number, r: any) => sum + (Number(r.totalAmountPaid || r.totalAmountDue) || 0), 0);
+                .filter((r: any) => isInternationalReg(r) && isRegApproved(r.registrationStatus || r.status))
+                .reduce((sum: number, r: any) => {
+                  const amt = Number(r.approvedAmountPaid !== undefined ? r.approvedAmountPaid : (r.totalAmountPaid !== undefined ? r.totalAmountPaid : r.totalAmountDue)) || 0;
+                  return sum + amt;
+                }, 0);
 
               return (
                 <div
@@ -149,13 +158,23 @@ export function PaymentsTab({
             const pkrTeams = teamsList.filter((r: any) => !isInternationalReg(r));
             const usdTeams = teamsList.filter((r: any) => isInternationalReg(r));
 
-            const pkrTotalAmount = pkrTeams.reduce(
-              (sum: number, r: any) => sum + (Number(r.totalAmountPaid) || Number(r.totalAmountDue) || 0),
+            // Payment Counter: Sirf Approved Teams ka balance count hoga
+            const pkrApprovedTeams = pkrTeams.filter((r: any) => isRegApproved(r.registrationStatus || r.status));
+            const usdApprovedTeams = usdTeams.filter((r: any) => isRegApproved(r.registrationStatus || r.status));
+
+            const pkrTotalAmount = pkrApprovedTeams.reduce(
+              (sum: number, r: any) => {
+                const amt = Number(r.approvedAmountPaid !== undefined ? r.approvedAmountPaid : (r.totalAmountPaid !== undefined ? r.totalAmountPaid : r.totalAmountDue)) || 0;
+                return sum + amt;
+              },
               0
             );
 
-            const usdTotalAmount = usdTeams.reduce(
-              (sum: number, r: any) => sum + (Number(r.totalAmountPaid) || Number(r.totalAmountDue) || 0),
+            const usdTotalAmount = usdApprovedTeams.reduce(
+              (sum: number, r: any) => {
+                const amt = Number(r.approvedAmountPaid !== undefined ? r.approvedAmountPaid : (r.totalAmountPaid !== undefined ? r.totalAmountPaid : r.totalAmountDue)) || 0;
+                return sum + amt;
+              },
               0
             );
 
@@ -170,26 +189,36 @@ export function PaymentsTab({
             return (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 animate-in fade-in">
                 <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs">
-                  <span className="text-[10px] font-black uppercase text-slate-400 block tracking-wider">
-                    Pakistani Teams (PKR)
-                  </span>
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-black uppercase text-slate-400 block tracking-wider">
+                      Pakistani Teams (PKR)
+                    </span>
+                    <span className="px-2 py-0.5 text-[9px] font-black bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-md">
+                      Approved Only
+                    </span>
+                  </div>
                   <div className="text-2xl font-black text-slate-900 font-mono mt-1">
                     PKR {pkrTotalAmount.toLocaleString()}
                   </div>
                   <div className="text-[11px] font-bold text-emerald-600 mt-2">
-                    {pkrTeams.length} {pkrTeams.length === 1 ? 'Team' : 'Teams'} Registered
+                    {pkrApprovedTeams.length} of {pkrTeams.length} Teams Approved (Cleared)
                   </div>
                 </div>
 
                 <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs">
-                  <span className="text-[10px] font-black uppercase text-slate-400 block tracking-wider">
-                    International Teams (USD)
-                  </span>
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-black uppercase text-slate-400 block tracking-wider">
+                      International Teams (USD)
+                    </span>
+                    <span className="px-2 py-0.5 text-[9px] font-black bg-blue-50 text-blue-700 border border-blue-200 rounded-md">
+                      Approved Only
+                    </span>
+                  </div>
                   <div className="text-2xl font-black text-blue-600 font-mono mt-1">
                     ${usdTotalAmount.toLocaleString()} USD
                   </div>
                   <div className="text-[11px] font-bold text-blue-600 mt-2">
-                    {usdTeams.length} International {usdTeams.length === 1 ? 'Team' : 'Teams'}
+                    {usdApprovedTeams.length} of {usdTeams.length} Teams Approved (Cleared)
                   </div>
                 </div>
 
@@ -281,81 +310,184 @@ export function PaymentsTab({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-slate-700">
-                {paginatedPayments.map((reg: any, idx: number) => {
-                  const globalIndex = (paymentPage - 1) * itemsPerPage + idx + 1;
-                  const rawStatus = (
-                    reg.registrationStatus ||
-                    reg.status ||
-                    'under_review'
-                  ).toLowerCase();
-                  const isApproved = rawStatus === 'approved';
-                  const isRejected = rawStatus === 'rejected';
-                  const isPending = !isApproved && !isRejected;
+                {paginatedPayments.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="py-12 text-center text-slate-400">
+                      <div className="flex flex-col items-center justify-center space-y-2">
+                        <CreditCard className="w-8 h-8 text-slate-300" />
+                        <p className="text-xs font-bold text-slate-500">No teams found matching this filter.</p>
+                      </div>
+                    </td>
+                  </tr>
+                ) : (
+                  paginatedPayments.map((reg: any, idx: number) => {
+                    const globalIndex = paymentPageSize === 'all' ? idx + 1 : (paymentPage - 1) * itemsPerPage + idx + 1;
+                    const rawStatus = (
+                      reg.registrationStatus ||
+                      reg.status ||
+                      'under_review'
+                    ).toLowerCase();
+                    const isApproved = rawStatus === 'approved';
+                    const isRejected = rawStatus === 'rejected';
+                    const isPending = !isApproved && !isRejected;
 
-                  const isInt = isInternationalReg(reg);
-                  const amountDisplay = Number(reg.totalAmountPaid !== undefined ? reg.totalAmountPaid : (reg.totalAmountDue || 0));
-                  const batchCount = reg.batches?.length || 1;
+                    const isInt = isInternationalReg(reg);
+                    const amountDisplay = Number(reg.totalAmountPaid !== undefined ? reg.totalAmountPaid : (reg.totalAmountDue || 0));
+                    const batchCount = reg.batches?.length || 1;
 
-                  return (
-                    <tr key={getRegId(reg) || idx} className="hover:bg-slate-50/70 transition">
-                      <td className="py-4 px-6 font-bold text-slate-400">{globalIndex}</td>
-                      <td className="py-4 px-6 font-black text-slate-900">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span>{reg.teamName || reg.teamId?.teamName || 'Team Name'}</span>
-                          {batchCount > 1 && (
-                            <span className="px-2 py-0.5 text-[9px] font-black bg-purple-50 text-purple-700 border border-purple-200 rounded-md">
-                              {batchCount} Batches
-                            </span>
+                    return (
+                      <tr key={getRegId(reg) || idx} className="hover:bg-slate-50/70 transition">
+                        <td className="py-4 px-6 font-bold text-slate-400">{globalIndex}</td>
+                        <td className="py-4 px-6 font-black text-slate-900">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span>{reg.teamName || reg.teamId?.teamName || 'Team Name'}</span>
+                            {batchCount > 1 && (
+                              <span className="px-2 py-0.5 text-[9px] font-black bg-purple-50 text-purple-700 border border-purple-200 rounded-md">
+                                {batchCount} Batches
+                              </span>
+                            )}
+                            {isInt && (
+                              <span className="px-2 py-0.5 text-[9px] font-black uppercase bg-blue-50 text-blue-700 border border-blue-200 rounded-md">
+                                🌐 INTL
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                        <td className="py-4 px-6 text-slate-600 font-medium">
+                          {selectedPaymentEvent.title}
+                        </td>
+                        <td className="py-4 px-6 font-mono font-bold text-slate-900">
+                          {isInt ? (
+                            <span className="text-blue-700 font-black">${amountDisplay.toLocaleString()} USD</span>
+                          ) : (
+                            <span>PKR {amountDisplay.toLocaleString()}</span>
                           )}
-                          {isInt && (
-                            <span className="px-2 py-0.5 text-[9px] font-black uppercase bg-blue-50 text-blue-700 border border-blue-200 rounded-md">
-                              🌐 INTL
-                            </span>
-                          )}
-                        </div>
-                      </td>
-                      <td className="py-4 px-6 text-slate-600 font-medium">
-                        {selectedPaymentEvent.title}
-                      </td>
-                      <td className="py-4 px-6 font-mono font-bold text-slate-900">
-                        {isInt ? (
-                          <span className="text-blue-700 font-black">${amountDisplay.toLocaleString()} USD</span>
-                        ) : (
-                          <span>PKR {amountDisplay.toLocaleString()}</span>
-                        )}
-                      </td>
-                      <td className="py-4 px-6">
-                        <span className="px-3 py-1 rounded-full text-[10px] font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-200">
-                          {reg.paymentOption === 'half' ? 'HALF PAYMENT' : 'FULL PAYMENT'}
-                        </span>
-                      </td>
-                      <td className="py-4 px-6">
-                        <span
-                          className={`px-3 py-1 rounded-full text-[10px] font-black uppercase ${
-                            isApproved
-                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                              : isPending
-                              ? 'bg-amber-50 text-amber-700 border border-amber-200'
-                              : 'bg-red-50 text-red-700 border border-red-200'
-                          }`}
-                        >
-                          {isApproved ? 'Approved' : isPending ? 'Pending' : 'Rejected'}
-                        </span>
-                      </td>
-                      <td className="py-4 px-6 text-right">
-                        <button
-                          onClick={() => setSelectedPaymentProof(reg)}
-                          className="px-4 py-1.5 rounded-full bg-blue-50 hover:bg-blue-100 text-[#1E3A8A] font-black text-xs border border-blue-200 transition cursor-pointer shadow-2xs"
-                        >
-                          View / Verify
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
+                        </td>
+                        <td className="py-4 px-6">
+                          <span className="px-3 py-1 rounded-full text-[10px] font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            {reg.paymentOption === 'half' ? 'HALF PAYMENT' : 'FULL PAYMENT'}
+                          </span>
+                        </td>
+                        <td className="py-4 px-6">
+                          <span
+                            className={`px-3 py-1 rounded-full text-[10px] font-black uppercase ${
+                              isApproved
+                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                : isPending
+                                ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                                : 'bg-red-50 text-red-700 border border-red-200'
+                            }`}
+                          >
+                            {isApproved ? 'Approved' : isPending ? 'Pending' : 'Rejected'}
+                          </span>
+                        </td>
+                        <td className="py-4 px-6 text-right">
+                          <button
+                            onClick={() => setSelectedPaymentProof(reg)}
+                            className="px-4 py-1.5 rounded-full bg-blue-50 hover:bg-blue-100 text-[#1E3A8A] font-black text-xs border border-blue-200 transition cursor-pointer shadow-2xs"
+                          >
+                            View / Verify
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
               </tbody>
             </table>
           </div>
+
+          {/* Pagination & Display Controls */}
+          {filteredPayments.length > 0 && (
+            <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs flex flex-col sm:flex-row justify-between items-center gap-4 text-xs font-semibold text-slate-600">
+              <div className="flex items-center gap-3 flex-wrap">
+                <span>
+                  Showing{' '}
+                  <strong className="text-slate-900 font-black">
+                    {paymentPageSize === 'all'
+                      ? 1
+                      : Math.min((paymentPage - 1) * itemsPerPage + 1, filteredPayments.length)}
+                  </strong>{' '}
+                  to{' '}
+                  <strong className="text-slate-900 font-black">
+                    {paymentPageSize === 'all'
+                      ? filteredPayments.length
+                      : Math.min(paymentPage * itemsPerPage, filteredPayments.length)}
+                  </strong>{' '}
+                  of <strong className="text-slate-900 font-black">{filteredPayments.length}</strong> teams
+                </span>
+                <span className="text-slate-200">|</span>
+                <div className="flex items-center gap-1.5">
+                  <span className="text-[11px] text-slate-400 font-bold uppercase">Show:</span>
+                  {[
+                    { val: 'all', label: `All (${filteredPayments.length})` },
+                    { val: 10, label: '10' },
+                    { val: 25, label: '25' },
+                    { val: 50, label: '50' },
+                  ].map((opt) => (
+                    <button
+                      key={String(opt.val)}
+                      type="button"
+                      onClick={() => {
+                        if (typeof setPaymentPageSize === 'function') {
+                          setPaymentPageSize(opt.val as any);
+                        }
+                        if (typeof setPaymentPage === 'function') {
+                          setPaymentPage(1);
+                        }
+                      }}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer border ${
+                        paymentPageSize === opt.val
+                          ? 'bg-slate-900 text-white border-slate-900 shadow-2xs'
+                          : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {totalPaymentPages > 1 && paymentPageSize !== 'all' && (
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={paymentPage <= 1}
+                    onClick={() => setPaymentPage((p: number) => Math.max(1, p - 1))}
+                    className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-bold transition cursor-pointer flex items-center gap-1"
+                  >
+                    <ChevronLeft className="w-3.5 h-3.5" />
+                    <span>Prev</span>
+                  </button>
+
+                  {Array.from({ length: totalPaymentPages }, (_, i) => i + 1).map((pNum) => (
+                    <button
+                      key={pNum}
+                      type="button"
+                      onClick={() => setPaymentPage(pNum)}
+                      className={`w-8 h-8 rounded-xl text-xs font-bold transition cursor-pointer border ${
+                        paymentPage === pNum
+                          ? 'bg-[#1E3A8A] text-white border-[#1E3A8A] shadow-xs'
+                          : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                      }`}
+                    >
+                      {pNum}
+                    </button>
+                  ))}
+
+                  <button
+                    type="button"
+                    disabled={paymentPage >= totalPaymentPages}
+                    onClick={() => setPaymentPage((p: number) => Math.min(totalPaymentPages, p + 1))}
+                    className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-bold transition cursor-pointer flex items-center gap-1"
+                  >
+                    <span>Next</span>
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       )}
     </div>

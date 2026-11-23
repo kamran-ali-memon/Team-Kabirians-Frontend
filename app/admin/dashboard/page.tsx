@@ -126,7 +126,7 @@ export default function AdminDashboardPage() {
   const [perSlipAmounts, setPerSlipAmounts] = useState<Record<string, number>>({});
   const [activeSlipTab, setActiveSlipTab] = useState<'all' | number>('all');
   const [paymentPage, setPaymentPage] = useState(1);
-  const itemsPerPage = 6;
+  const [paymentPageSize, setPaymentPageSize] = useState<number | 'all'>('all');
 
   // Online Videos States
   const [selectedVideoEvent, setSelectedVideoEvent] = useState<any | null>(null);
@@ -447,8 +447,11 @@ export default function AdminDashboardPage() {
     return true;
   });
 
-  const totalPaymentPages = Math.ceil(filteredPayments.length / itemsPerPage) || 1;
-  const paginatedPayments = filteredPayments.slice((paymentPage - 1) * itemsPerPage, paymentPage * itemsPerPage);
+  const effectiveItemsPerPage = paymentPageSize === 'all' ? Math.max(filteredPayments.length, 1) : Number(paymentPageSize);
+  const totalPaymentPages = Math.ceil(filteredPayments.length / effectiveItemsPerPage) || 1;
+  const paginatedPayments = paymentPageSize === 'all'
+    ? filteredPayments
+    : filteredPayments.slice((paymentPage - 1) * effectiveItemsPerPage, paymentPage * effectiveItemsPerPage);
 
   const doesAthleteMatchCategory = (
     player: any,
@@ -2155,7 +2158,9 @@ export default function AdminDashboardPage() {
               setPaymentFilterTab={setPaymentFilterTab}
               paymentPage={paymentPage}
               setPaymentPage={setPaymentPage}
-              itemsPerPage={itemsPerPage}
+              paymentPageSize={paymentPageSize}
+              setPaymentPageSize={setPaymentPageSize}
+              itemsPerPage={effectiveItemsPerPage}
               currentEventRegistrations={currentEventRegistrations}
               consolidatedPaymentTeams={consolidatedPaymentTeams}
               filteredPayments={filteredPayments}
