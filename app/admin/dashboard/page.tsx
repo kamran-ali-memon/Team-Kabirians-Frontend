@@ -2144,6 +2144,8 @@ export default function AdminDashboardPage() {
               setDetailActiveTab={setDetailActiveTab}
               handleVerifyPayment={handleVerifyPayment}
               showNotice={showNotice}
+              fetchAdminData={fetchAdminData}
+              setRegistrations={setRegistrations}
             />
           )}
 

@@ -396,14 +396,26 @@ export function RegistrationsTab({
   setDetailActiveTab,
   handleVerifyPayment,
   showNotice,
+  fetchAdminData,
+  setRegistrations,
 }: any) {
   const [expandedBatchIdx, setExpandedBatchIdx] = useState<number | null>(null);
   const [batchFilter, setBatchFilter] = useState<number | 'all'>('all');
+
+  // Team Edit States
+  const [editingTeam, setEditingTeam] = useState<any | null>(null);
+  const [teamForm, setTeamForm] = useState({
+    teamName: '',
+    coachName: '',
+    phone: '',
+    email: '',
+  });
 
   // Athlete Edit & Remove States
   const [editingAthlete, setEditingAthlete] = useState<{
     athlete: any;
     index: number;
+    localIndexInBatch: number;
     batchId: string;
   } | null>(null);
 
@@ -425,8 +437,130 @@ export function RegistrationsTab({
   const [actionLoading, setActionLoading] = useState(false);
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
 
+  const handleOpenEditTeam = (team: any) => {
+    setEditingTeam(team);
+    setTeamForm({
+      teamName: team.teamName || team.teamId?.teamName || '',
+      coachName: team.coachName || team.teamHead?.name || team.teamId?.teamHeadName || '',
+      phone: team.coachPhone || team.phone || team.teamHead?.phone || team.teamId?.contactPhone || '',
+      email: team.coachEmail || team.email || team.teamHead?.email || team.teamId?.email || '',
+    });
+  };
+
+  const handleSaveTeamEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingTeam) return;
+    try {
+      setActionLoading(true);
+      const batchIds = Array.isArray(editingTeam.batches) && editingTeam.batches.length > 0
+        ? editingTeam.batches.map((b: any) => getRegId(b)).filter(Boolean)
+        : [getRegId(editingTeam)].filter(Boolean);
+
+      const payload = {
+        teamName: teamForm.teamName.trim(),
+        coachName: teamForm.coachName.trim(),
+        coachPhone: teamForm.phone.trim(),
+        phone: teamForm.phone.trim(),
+        coachEmail: teamForm.email.trim(),
+        email: teamForm.email.trim(),
+      };
+
+      for (const bId of batchIds) {
+        try {
+          await api.put(`/admin/registrations/${bId}`, payload);
+        } catch (_) {
+          try {
+            await api.put(`/admin/registrations/${bId}/status`, payload);
+          } catch (e2) {
+            await api.put(`/portal/registrations/${bId}`, payload);
+          }
+        }
+      }
+
+      setInspectReg((prev: any) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          teamName: payload.teamName,
+          coachName: payload.coachName,
+          coachPhone: payload.phone,
+          phone: payload.phone,
+          coachEmail: payload.email,
+          email: payload.email,
+          teamHead: {
+            ...prev.teamHead,
+            name: payload.coachName,
+            phone: payload.phone,
+            email: payload.email,
+          },
+          batches: Array.isArray(prev.batches)
+            ? prev.batches.map((b: any) => ({
+                ...b,
+                teamName: payload.teamName,
+                coachName: payload.coachName,
+                coachPhone: payload.phone,
+                phone: payload.phone,
+                coachEmail: payload.email,
+                email: payload.email,
+              }))
+            : prev.batches,
+        };
+      });
+
+      if (typeof setRegistrations === 'function') {
+        setRegistrations((prev: any[]) =>
+          prev.map((r: any) => {
+            if (batchIds.includes(getRegId(r))) {
+              return {
+                ...r,
+                ...payload,
+              };
+            }
+            return r;
+          })
+        );
+      }
+
+      if (typeof fetchAdminData === 'function') {
+        fetchAdminData();
+      }
+
+      setEditingTeam(null);
+      if (typeof showNotice === 'function') {
+        showNotice('Team details updated successfully!', 'success', 'Team Updated');
+      } else {
+        setActionSuccess('Team details updated successfully!');
+        setTimeout(() => setActionSuccess(null), 3000);
+      }
+    } catch (err: any) {
+      const msg = err.response?.data?.message || err.message || 'Failed to update team.';
+      if (typeof showNotice === 'function') {
+        showNotice(msg, 'error', 'Error');
+      } else {
+        alert(msg);
+      }
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
   const handleOpenEditAthlete = (athlete: any, index: number, batchId: string) => {
-    setEditingAthlete({ athlete, index, batchId });
+    let localIndexInBatch = index;
+    if (inspectReg && Array.isArray(inspectReg.batches)) {
+      const targetBatch = inspectReg.batches.find((b: any) => getRegId(b) === batchId);
+      if (targetBatch) {
+        const batchAths = getAthletes(targetBatch);
+        const bIdx = batchAths.findIndex(
+          (a: any) =>
+            (a._id && athlete._id && String(a._id) === String(athlete._id)) ||
+            ((a.name || '').trim().toLowerCase() === (athlete.name || '').trim().toLowerCase() &&
+              (a.cnic || a.cnicOrBForm || '').trim() === (athlete.cnic || athlete.cnicOrBForm || '').trim())
+        );
+        if (bIdx !== -1) localIndexInBatch = bIdx;
+      }
+    }
+
+    setEditingAthlete({ athlete, index, localIndexInBatch, batchId });
     const rawCats = athlete.selectedCategories || athlete.categories || [];
     const primaryCatName =
       athlete.categoryName ||
@@ -448,8 +582,8 @@ export function RegistrationsTab({
     if (!editingAthlete) return;
     try {
       setActionLoading(true);
-      const { athlete, index, batchId } = editingAthlete;
-      const athleteId = athlete._id || index;
+      const { athlete, index, localIndexInBatch, batchId } = editingAthlete;
+      const athleteId = athlete._id || localIndexInBatch;
 
       const body = {
         name: athleteForm.name.trim(),
@@ -461,22 +595,57 @@ export function RegistrationsTab({
         division: athleteForm.subCategory.trim(),
         belt: athleteForm.subCategory.trim(),
         categoryName: athleteForm.categoryName.trim(),
+        athleteIndex: localIndexInBatch,
+        originalName: athlete.name,
+        originalCnic: athlete.cnic || athlete.cnicOrBForm,
       };
 
       try {
         await api.put(`/admin/registrations/${batchId}/athletes/${athleteId}`, body);
       } catch (e1) {
-        await api.put(`/portal/registrations/${batchId}/athletes/${athleteId}`, body);
+        try {
+          await api.put(`/portal/registrations/${batchId}/athletes/${athleteId}`, body);
+        } catch (e2) {
+          // Fallback: update via status mutation if athlete endpoint had an issue
+          await api.put(`/admin/registrations/${batchId}/status`, {
+            athletes: (inspectReg.batches?.find((b: any) => getRegId(b) === batchId)?.athletes || []).map((ath: any, i: number) => {
+              if ((ath._id && athlete._id && String(ath._id) === String(athlete._id)) || i === localIndexInBatch) {
+                return { ...ath, ...body };
+              }
+              return ath;
+            }),
+          });
+        }
       }
 
       setInspectReg((prev: any) => {
         if (!prev) return prev;
         const updateList = (list: any[]) =>
           list.map((ath, i) => {
-            if ((ath._id && athlete._id && ath._id === athlete._id) || i === index) {
+            if ((ath._id && athlete._id && String(ath._id) === String(athlete._id)) || i === index) {
+              const updatedCats = (ath.selectedCategories || ath.categories || []).map((c: any) =>
+                typeof c === 'object' && c !== null
+                  ? {
+                      ...c,
+                      categoryName: athleteForm.categoryName.trim() || c.categoryName || c.name,
+                      name: athleteForm.categoryName.trim() || c.name || c.categoryName,
+                      subCategory: athleteForm.subCategory.trim() || c.subCategory || c.division,
+                      division: athleteForm.subCategory.trim() || c.division || c.subCategory,
+                    }
+                  : c
+              );
+
               return {
                 ...ath,
                 ...body,
+                selectedCategories:
+                  updatedCats.length > 0
+                    ? updatedCats
+                    : [{ categoryName: athleteForm.categoryName.trim(), subCategory: athleteForm.subCategory.trim() }],
+                categories:
+                  updatedCats.length > 0
+                    ? updatedCats
+                    : [{ categoryName: athleteForm.categoryName.trim(), subCategory: athleteForm.subCategory.trim() }],
               };
             }
             return ath;
@@ -494,6 +663,27 @@ export function RegistrationsTab({
             : prev.batches,
         };
       });
+
+      if (typeof setRegistrations === 'function') {
+        setRegistrations((prevList: any[]) =>
+          prevList.map((r: any) => {
+            if (getRegId(r) === batchId) {
+              const updatedAths = (r.athletes || []).map((ath: any, i: number) => {
+                if ((ath._id && athlete._id && String(ath._id) === String(athlete._id)) || i === localIndexInBatch) {
+                  return { ...ath, ...body };
+                }
+                return ath;
+              });
+              return { ...r, athletes: updatedAths };
+            }
+            return r;
+          })
+        );
+      }
+
+      if (typeof fetchAdminData === 'function') {
+        fetchAdminData();
+      }
 
       setEditingAthlete(null);
       if (typeof showNotice === 'function') {
@@ -557,6 +747,30 @@ export function RegistrationsTab({
           batches: newBatches,
         };
       });
+
+      if (typeof setRegistrations === 'function') {
+        setRegistrations((prevList: any[]) =>
+          prevList.map((r: any) => {
+            if (getRegId(r) === batchId) {
+              const updatedAths = (r.athletes || []).filter((ath: any, i: number) => {
+                if (ath._id && athlete._id) return String(ath._id) !== String(athlete._id);
+                return i !== index;
+              });
+              return {
+                ...r,
+                athletes: updatedAths,
+                totalAthletes: Math.max(0, updatedAths.length),
+                athletesCount: Math.max(0, updatedAths.length),
+              };
+            }
+            return r;
+          })
+        );
+      }
+
+      if (typeof fetchAdminData === 'function') {
+        fetchAdminData();
+      }
 
       setDeletingAthlete(null);
       if (typeof showNotice === 'function') {
@@ -758,6 +972,15 @@ export function RegistrationsTab({
                   <h2 className="text-xl sm:text-2xl font-black text-slate-900">
                     {inspectReg.teamName || inspectReg.teamId?.teamName || 'Team'}
                   </h2>
+                  <button
+                    type="button"
+                    onClick={() => handleOpenEditTeam(inspectReg)}
+                    className="px-2.5 py-1 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#1E3A8A] font-bold text-xs border border-blue-200 flex items-center gap-1.5 cursor-pointer transition shadow-2xs"
+                    title="Edit Team & Coach Information"
+                  >
+                    <Edit className="w-3.5 h-3.5" />
+                    <span>Edit Team Data</span>
+                  </button>
                   <span
                     className={`px-3 py-1 rounded-full text-xs font-bold uppercase ${
                       inspectReg.registrationStatus === 'approved'
@@ -814,7 +1037,17 @@ export function RegistrationsTab({
           {detailActiveTab === 'team_head' && (
             <div className="space-y-4">
               <div className="bg-white p-6 rounded-3xl border shadow-2xs space-y-2 text-xs">
-                <h4 className="font-black text-sm text-slate-900 uppercase tracking-wide mb-3">Head Coach Information</h4>
+                <div className="flex justify-between items-center mb-3">
+                  <h4 className="font-black text-sm text-slate-900 uppercase tracking-wide">Head Coach & Team Information</h4>
+                  <button
+                    type="button"
+                    onClick={() => handleOpenEditTeam(inspectReg)}
+                    className="px-2.5 py-1 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#1E3A8A] font-bold text-xs border border-blue-200 flex items-center gap-1.5 cursor-pointer transition shadow-2xs"
+                  >
+                    <Edit className="w-3.5 h-3.5" />
+                    <span>Edit Details</span>
+                  </button>
+                </div>
                 <div className="font-bold text-sm text-slate-900">
                   {inspectReg.coachName ||
                     inspectReg.teamHead?.name ||
@@ -1662,6 +1895,110 @@ export function RegistrationsTab({
                 {actionLoading ? 'Removing...' : 'Yes, Remove Athlete'}
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL: EDIT TEAM DATA */}
+      {editingTeam && (
+        <div
+          className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/70 backdrop-blur-xs p-4 flex justify-center items-center animate-in fade-in"
+          onClick={() => !actionLoading && setEditingTeam(null)}
+        >
+          <div
+            className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl relative border border-slate-200 space-y-5 my-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex justify-between items-center pb-3 border-b border-slate-100">
+              <div>
+                <h3 className="text-lg font-black text-slate-900 tracking-tight">Edit Team & Coach Data</h3>
+                <p className="text-xs text-slate-500">Update team name, head coach name, phone, and email.</p>
+              </div>
+              <button
+                type="button"
+                disabled={actionLoading}
+                onClick={() => setEditingTeam(null)}
+                className="p-1.5 text-slate-400 hover:text-slate-700 rounded-xl cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveTeamEdit} className="space-y-4">
+              <div>
+                <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
+                  Team / Club Name *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={teamForm.teamName}
+                  onChange={(e) => setTeamForm({ ...teamForm, teamName: e.target.value })}
+                  placeholder="e.g. Al-Fatah Taekwondo Academy"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 rounded-xl font-bold text-xs outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
+                  Head Coach Full Name *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={teamForm.coachName}
+                  onChange={(e) => setTeamForm({ ...teamForm, coachName: e.target.value })}
+                  placeholder="e.g. Master Asif Ali Nadir"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 rounded-xl font-bold text-xs outline-none"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
+                    Contact Phone Number
+                  </label>
+                  <input
+                    type="text"
+                    value={teamForm.phone}
+                    onChange={(e) => setTeamForm({ ...teamForm, phone: e.target.value })}
+                    placeholder="e.g. 03001234567"
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 rounded-xl font-mono font-bold text-xs outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
+                    Contact Email Address
+                  </label>
+                  <input
+                    type="email"
+                    value={teamForm.email}
+                    onChange={(e) => setTeamForm({ ...teamForm, email: e.target.value })}
+                    placeholder="e.g. coach@teamkabirian.com"
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 rounded-xl font-bold text-xs outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2.5 pt-3 border-t border-slate-100">
+                <button
+                  type="button"
+                  disabled={actionLoading}
+                  onClick={() => setEditingTeam(null)}
+                  className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-xs cursor-pointer transition"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={actionLoading}
+                  className="px-5 py-2.5 bg-[#1E3A8A] hover:bg-blue-900 text-white rounded-xl font-bold text-xs cursor-pointer transition shadow-xs"
+                >
+                  {actionLoading ? 'Saving...' : 'Save Team Data'}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}
