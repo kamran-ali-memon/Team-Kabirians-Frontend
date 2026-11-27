@@ -5,6 +5,7 @@ import {
   CreditCard, Clock, AlertCircle, Filter, ChevronLeft,
   ChevronRight, Video, Folder, FolderOpen, Play, ExternalLink, Users
 } from 'lucide-react';
+import { getSafeExternalVideoUrl } from '@/components/YouTubePlayer';
 import {
   getAthletes,
   getRegId,
@@ -528,27 +529,28 @@ export function VideosTab({
 
   // Robust Direct Video URL Resolver
   const findVideoUrlForAthlete = (athlete: any, reg: any, athIdx: number): string => {
+    let rawUrl = '';
     // 1. Sirf athlete ki apni video fields check karein
-    if (athlete?.videoUrl && athlete.videoUrl.trim() !== '') return athlete.videoUrl;
-    if (athlete?.submissionVideoUrl && athlete.submissionVideoUrl.trim() !== '') return athlete.submissionVideoUrl;
-    if (athlete?.youtubeUrl && athlete.youtubeUrl.trim() !== '') return athlete.youtubeUrl;
-    if (athlete?.youtubeId && athlete.youtubeId.trim() !== '') return `https://www.youtube.com/watch?v=${athlete.youtubeId.trim()}`;
+    if (athlete?.videoUrl && athlete.videoUrl.trim() !== '') rawUrl = athlete.videoUrl;
+    else if (athlete?.submissionVideoUrl && athlete.submissionVideoUrl.trim() !== '') rawUrl = athlete.submissionVideoUrl;
+    else if (athlete?.youtubeUrl && athlete.youtubeUrl.trim() !== '') rawUrl = athlete.youtubeUrl;
+    else if (athlete?.youtubeId && athlete.youtubeId.trim() !== '') rawUrl = `https://www.youtube.com/watch?v=${athlete.youtubeId.trim()}`;
 
     // 2. LocalStorage match sirf specific index ya specific athlete ID ke sath
-    if (typeof window !== 'undefined') {
+    if (!rawUrl && typeof window !== 'undefined') {
       try {
         const rawRegId = String(reg?._id || reg?.id || '');
         const stored = localStorage.getItem('portal_video_submissions') || localStorage.getItem('team_videos');
         if (stored) {
           const parsed = JSON.parse(stored);
           const exactKey = `${rawRegId}_${athIdx}`;
-          if (parsed[exactKey]) return parsed[exactKey];
-          if (athlete?._id && parsed[`${rawRegId}_${athlete._id}`]) return parsed[`${rawRegId}_${athlete._id}`];
+          if (parsed[exactKey]) rawUrl = parsed[exactKey];
+          else if (athlete?._id && parsed[`${rawRegId}_${athlete._id}`]) rawUrl = parsed[`${rawRegId}_${athlete._id}`];
         }
       } catch (e) {}
     }
 
-    return '';
+    return rawUrl ? getSafeExternalVideoUrl(rawUrl, athlete?.youtubeId) : '';
   };
 
   return (
@@ -856,7 +858,10 @@ export function VideosTab({
                             </button>
                             <button
                               type="button"
-                              onClick={() => window.open(athlete.resolvedVideoUrl, '_blank')}
+                              onClick={() => {
+                                const safeUrl = getSafeExternalVideoUrl(athlete.resolvedVideoUrl, athlete.youtubeId);
+                                if (safeUrl) window.open(safeUrl, '_blank');
+                              }}
                               className="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition inline-flex items-center gap-1 cursor-pointer border border-slate-200"
                             >
                               <ExternalLink className="w-3.5 h-3.5" />

@@ -16,6 +16,11 @@ import {
 } from 'lucide-react';
 import { VideosTab, PaymentsTab } from './_components/PaymentsAndVideosTabs';
 import { RegistrationsTab } from './_components/CategoriesAndRegsTabs';
+import YouTubePlayer, {
+  extractYouTubeId,
+  getGoogleDriveEmbedUrl,
+  getSafeExternalVideoUrl,
+} from '@/components/YouTubePlayer';
 import {
   doesAthleteMatchCategory as helperMatchCategory,
   doesAthleteMatchSubcategory as helperMatchSubcategory,
@@ -142,18 +147,7 @@ export default function AdminDashboardPage() {
   } | null>(null);
 
   // Helper function to extract YouTube ID
-  const getYouTubeVideoId = (urlOrId?: string | null) => {
-    if (!urlOrId || typeof urlOrId !== 'string') return null;
-    const trimmed = urlOrId.trim();
-    if (!trimmed) return null;
-    // Agar direct 11-character ID hai
-    if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) return trimmed;
-
-    // Agar full YouTube URL hai
-    const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
-    const match = trimmed.match(regExp);
-    return match && match[2] && match[2].length === 11 ? match[2] : null;
-  };
+  const getYouTubeVideoId = (urlOrId?: string | null) => extractYouTubeId(urlOrId);
 
   // Offline Events States
   const [selectedOfflineEvent, setSelectedOfflineEvent] = useState<any | null>(null);
@@ -4121,67 +4115,57 @@ export default function AdminDashboardPage() {
             className="bg-white rounded-3xl max-w-4xl w-full p-6 shadow-2xl relative border border-slate-100 space-y-4 my-8"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex justify-between items-start pb-3 border-b">
-              <div>
-                <span className="text-[10px] font-black uppercase text-purple-600 tracking-wider block">
-                  Athlete Video Inspection
-                </span>
-                <h3 className="text-xl font-black text-slate-900 capitalize">
-                  {activeVideoPlayer.playerName}
-                  {activeVideoPlayer.categoryName ? ` — ${activeVideoPlayer.categoryName}` : ''}
-                  {activeVideoPlayer.subName ? ` — ${activeVideoPlayer.subName}` : ''}
-                </h3>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Team: <span className="font-bold text-slate-700">{activeVideoPlayer.teamName || 'Registered Team'}</span>
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => window.open(activeVideoPlayer.url, '_blank')}
-                  className="px-3 py-1.5 bg-purple-50 hover:bg-purple-100 text-purple-700 font-bold text-xs rounded-xl flex items-center gap-1.5 border border-purple-200 cursor-pointer transition"
-                >
-                  <ExternalLink className="w-3.5 h-3.5" />
-                  <span>Open in YouTube</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveVideoPlayer(null)}
-                  className="p-1.5 text-slate-400 hover:text-slate-700 rounded-xl cursor-pointer"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-            </div>
-
             {(() => {
               const videoId = getYouTubeVideoId(activeVideoPlayer.youtubeId || activeVideoPlayer.url);
-
-              if (videoId) {
-                return (
-                  <div className="relative w-full aspect-video rounded-2xl overflow-hidden bg-black shadow-lg">
-                    <iframe
-                      className="w-full h-full border-0"
-                      src={`https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0&modestbranding=1`}
-                      title={activeVideoPlayer.playerName || 'Athlete Submission'}
-                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                      allowFullScreen
-                    />
-                  </div>
-                );
-              }
+              const driveEmbedUrl = getGoogleDriveEmbedUrl(activeVideoPlayer.url);
+              const safeExternalUrl = getSafeExternalVideoUrl(activeVideoPlayer.url, videoId);
+              const buttonText = videoId ? 'Open in YouTube' : driveEmbedUrl ? 'Open in Drive' : 'Open Video Link';
 
               return (
-                <div className="relative aspect-video bg-black rounded-2xl overflow-hidden shadow-inner flex items-center justify-center">
-                  <video
-                    src={activeVideoPlayer.url}
-                    controls
-                    autoPlay
-                    className="w-full h-full object-contain"
-                  >
-                    Aapka browser video tag support nahi karta.
-                  </video>
-                </div>
+                <>
+                  <div className="flex justify-between items-start pb-3 border-b">
+                    <div>
+                      <span className="text-[10px] font-black uppercase text-purple-600 tracking-wider block">
+                        Athlete Video Inspection
+                      </span>
+                      <h3 className="text-xl font-black text-slate-900 capitalize">
+                        {activeVideoPlayer.playerName}
+                        {activeVideoPlayer.categoryName ? ` — ${activeVideoPlayer.categoryName}` : ''}
+                        {activeVideoPlayer.subName ? ` — ${activeVideoPlayer.subName}` : ''}
+                      </h3>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        Team: <span className="font-bold text-slate-700">{activeVideoPlayer.teamName || 'Registered Team'}</span>
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {safeExternalUrl && (
+                        <button
+                          type="button"
+                          onClick={() => window.open(safeExternalUrl, '_blank')}
+                          className="px-3 py-1.5 bg-purple-50 hover:bg-purple-100 text-purple-700 font-bold text-xs rounded-xl flex items-center gap-1.5 border border-purple-200 cursor-pointer transition"
+                        >
+                          <ExternalLink className="w-3.5 h-3.5" />
+                          <span>{buttonText}</span>
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setActiveVideoPlayer(null)}
+                        className="p-1.5 text-slate-400 hover:text-slate-700 rounded-xl cursor-pointer"
+                      >
+                        <X className="w-5 h-5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <YouTubePlayer
+                    videoUrl={activeVideoPlayer.url}
+                    youtubeId={activeVideoPlayer.youtubeId}
+                    title={`${activeVideoPlayer.playerName} - Routine Video`}
+                    autoPlay={true}
+                    className="w-full"
+                  />
+                </>
               );
             })()}
           </div>

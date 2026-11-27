@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
 import api from '@/lib/api';
-import YouTubePlayer from '@/components/YouTubePlayer';
+import YouTubePlayer, { getSafeExternalVideoUrl } from '@/components/YouTubePlayer';
 import {
   LayoutDashboard, Calendar, Users, FileText, CreditCard,
   Video, Trophy, User as UserIcon, LogOut, Bell, Search,
@@ -317,6 +317,7 @@ export default function PortalVideosPage() {
         }
       } else {
         // Option 2: Direct link or YouTube video URL
+        finalVideoUrl = getSafeExternalVideoUrl(finalVideoUrl);
         const payload = {
           athleteId: athlete._id || athlete.id,
           athleteIndex,
@@ -326,8 +327,8 @@ export default function PortalVideosPage() {
 
         const res = await api.put(`/portal/registrations/${regId}/video`, payload);
         const resData = res.data?.data || res.data || {};
-        finalVideoUrl = res.data?.videoUrl || finalVideoUrl;
-        finalYoutubeId = res.data?.youtubeId || '';
+        finalVideoUrl = resData.videoUrl || res.data?.videoUrl || finalVideoUrl;
+        finalYoutubeId = resData.youtubeId || res.data?.youtubeId || '';
       }
 
       // Sync with localStorage
@@ -894,15 +895,20 @@ export default function PortalVideosPage() {
                 )}
               </div>
               <div className="flex items-center gap-2">
-                <a
-                  href={previewVideo.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl flex items-center gap-1.5 border border-slate-200 cursor-pointer"
-                >
-                  <ExternalLink className="w-3.5 h-3.5" />
-                  <span>Open in YouTube</span>
-                </a>
+                {(() => {
+                  const safeUrl = getSafeExternalVideoUrl(previewVideo.url, previewVideo.youtubeId);
+                  return safeUrl ? (
+                    <a
+                      href={safeUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-3 py-1.5 bg-purple-50 hover:bg-purple-100 text-purple-700 font-bold text-xs rounded-xl flex items-center gap-1.5 border border-purple-200 cursor-pointer"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                      <span>Open Link</span>
+                    </a>
+                  ) : null;
+                })()}
                 <button
                   type="button"
                   onClick={() => setPreviewVideo(null)}

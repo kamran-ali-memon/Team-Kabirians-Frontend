@@ -5,7 +5,7 @@ import {
   ExternalLink, Edit, Printer, AlertTriangle, CheckCircle2
 } from 'lucide-react';
 import api from '@/lib/api';
-import YouTubePlayer from '@/components/YouTubePlayer';
+import YouTubePlayer, { getSafeExternalVideoUrl } from '@/components/YouTubePlayer';
 import {
   getAthletes,
   getRegId,
@@ -1431,7 +1431,10 @@ export default function AdminModals({
               </div>
               <div className="flex items-center gap-2">
                 <button
-                  onClick={() => window.open(activeVideoPlayer.url, '_blank')}
+                  onClick={() => {
+                    const safeUrl = getSafeExternalVideoUrl(activeVideoPlayer.url, activeVideoPlayer.youtubeId);
+                    if (safeUrl) window.open(safeUrl, '_blank');
+                  }}
                   className="px-3 py-1.5 bg-purple-50 text-purple-700 font-bold text-xs rounded-xl flex items-center gap-1.5 border border-purple-200 cursor-pointer"
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
