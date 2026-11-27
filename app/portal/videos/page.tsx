@@ -251,7 +251,17 @@ export default function PortalVideosPage() {
     ? groupedOnlineEvents.find((g) => String(g.event._id) === String(selectedEventId))
     : null;
 
-  const handleOpenUploadModal = (regId: string, athleteIndex: number, athlete: any, isApproved: boolean) => {
+  const handleOpenUploadModal = (
+    regId: string,
+    athleteIndex: number,
+    athlete: any,
+    isApproved: boolean,
+    isUnlocked: boolean
+  ) => {
+    if (!isUnlocked) {
+      showNotice('Tournament administration ne video submissions filhal lock ki hui hain.', 'error');
+      return;
+    }
     if (!isApproved) {
       showNotice('Payment approval ke baghair video submit nahi ki ja sakti.', 'error');
       return;
@@ -513,15 +523,28 @@ export default function PortalVideosPage() {
                                 <div className="w-11 h-11 rounded-2xl bg-purple-50 text-purple-700 flex items-center justify-center font-bold">
                                   <Video className="w-5 h-5" />
                                 </div>
-                                <span
-                                  className={`px-3 py-1 rounded-full text-[10px] font-black uppercase border ${
-                                    isAllSubmitted
-                                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                      : 'bg-purple-50 text-purple-800 border-purple-200'
-                                  }`}
-                                >
-                                  {group.submittedVideosCount} / {group.totalAthletes} Videos Uploaded
-                                </span>
+                                <div className="flex flex-col items-end gap-1.5">
+                                  <span
+                                    className={`px-3 py-1 rounded-full text-[10px] font-black uppercase border ${
+                                      isAllSubmitted
+                                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                        : 'bg-purple-50 text-purple-800 border-purple-200'
+                                    }`}
+                                  >
+                                    {group.submittedVideosCount} / {group.totalAthletes} Videos
+                                  </span>
+                                  {Boolean(ev.videoSubmissionsOpen || ev.isVideoUnlocked || group.regs.some((r: any) => r.isVideoUnlocked)) ? (
+                                    <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-200 inline-flex items-center gap-1">
+                                      <CheckCircle2 className="w-2.5 h-2.5 text-emerald-600" />
+                                      <span>Submissions Open</span>
+                                    </span>
+                                  ) : (
+                                    <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-amber-50 text-amber-800 border border-amber-200 inline-flex items-center gap-1">
+                                      <Lock className="w-2.5 h-2.5 text-amber-700" />
+                                      <span>Locked by Admin</span>
+                                    </span>
+                                  )}
+                                </div>
                               </div>
 
                               <div>
@@ -561,29 +584,77 @@ export default function PortalVideosPage() {
 
               {selectedEventId && activeEventGroup && (
                 <div className="space-y-6 animate-in fade-in">
-                  <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-2xs flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                    <div>
-                      <button
-                        onClick={() => {
-                          setSelectedEventId(null);
-                          setActiveUploadTarget(null);
-                        }}
-                        className="text-xs font-bold text-blue-600 hover:underline flex items-center gap-1 mb-1 cursor-pointer"
-                      >
-                        <ArrowLeft className="w-3.5 h-3.5" /> Back to Online Events
-                      </button>
-                      <h2 className="text-xl sm:text-2xl font-black text-slate-900 mt-0.5">
-                        {activeEventGroup.event.title}
-                      </h2>
-                    </div>
+                  {(() => {
+                    const isEventVideoUnlocked = Boolean(
+                      activeEventGroup.event.videoSubmissionsOpen ||
+                      activeEventGroup.event.isVideoUnlocked ||
+                      activeEventGroup.regs.some((r: any) => r.isVideoUnlocked)
+                    );
 
-                    <div className="px-4 py-2 rounded-2xl bg-purple-50 border border-purple-200 text-right">
-                      <span className="text-[10px] font-bold uppercase text-purple-700 block">Total Videos</span>
-                      <span className="text-sm font-black text-purple-900">
-                        {activeEventGroup.submittedVideosCount} / {activeEventGroup.totalAthletes} Submitted
-                      </span>
-                    </div>
-                  </div>
+                    return (
+                      <>
+                        <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-2xs flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                          <div>
+                            <button
+                              onClick={() => {
+                                setSelectedEventId(null);
+                                setActiveUploadTarget(null);
+                              }}
+                              className="text-xs font-bold text-blue-600 hover:underline flex items-center gap-1 mb-1 cursor-pointer"
+                            >
+                              <ArrowLeft className="w-3.5 h-3.5" /> Back to Online Events
+                            </button>
+                            <h2 className="text-xl sm:text-2xl font-black text-slate-900 mt-0.5">
+                              {activeEventGroup.event.title}
+                            </h2>
+                          </div>
+
+                          <div className="flex items-center gap-3">
+                            {isEventVideoUnlocked ? (
+                              <div className="px-3.5 py-2 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center gap-2 text-emerald-800">
+                                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                                <div>
+                                  <span className="text-[10px] font-bold uppercase tracking-wider block">Video Submissions</span>
+                                  <span className="text-xs font-black">Open &amp; Active</span>
+                                </div>
+                              </div>
+                            ) : (
+                              <div className="px-3.5 py-2 rounded-2xl bg-amber-50 border border-amber-300 flex items-center gap-2 text-amber-900">
+                                <Lock className="w-4 h-4 text-amber-700" />
+                                <div>
+                                  <span className="text-[10px] font-bold uppercase tracking-wider block">Video Submissions</span>
+                                  <span className="text-xs font-black">Locked by Admin</span>
+                                </div>
+                              </div>
+                            )}
+
+                            <div className="px-4 py-2 rounded-2xl bg-purple-50 border border-purple-200 text-right">
+                              <span className="text-[10px] font-bold uppercase text-purple-700 block">Total Videos</span>
+                              <span className="text-sm font-black text-purple-900">
+                                {activeEventGroup.submittedVideosCount} / {activeEventGroup.totalAthletes} Submitted
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                        {!isEventVideoUnlocked && (
+                          <div className="p-4 rounded-3xl bg-amber-50 border border-amber-200 text-amber-950 flex items-start sm:items-center gap-3">
+                            <div className="p-2.5 bg-amber-100 rounded-2xl text-amber-800 shrink-0">
+                              <Lock className="w-5 h-5" />
+                            </div>
+                            <div className="flex-1">
+                              <h4 className="text-sm font-black text-amber-950">
+                                Video Submissions Are Currently Locked
+                              </h4>
+                              <p className="text-xs text-amber-800 mt-0.5 font-medium leading-relaxed">
+                                Tournament administration ne is online event ke liye video submissions section filhal lock kiya hua hai. Admin ke unlock karne ke baad approved athletes routine videos upload kar saken gay.
+                              </p>
+                            </div>
+                          </div>
+                        )}
+                      </>
+                    );
+                  })()}
 
                   <div className="space-y-6">
                     {activeEventGroup.regs.map((reg, regIdx) => {
@@ -719,26 +790,53 @@ export default function PortalVideosPage() {
                                             </button>
                                           )}
 
-                                          {isApproved ? (
-                                            <button
-                                              type="button"
-                                              onClick={() => handleOpenUploadModal(reg._id, athIdx, ath, isApproved)}
-                                              className="px-3.5 py-1.5 bg-[#E63946] hover:bg-red-700 text-white rounded-xl font-bold text-xs shadow-xs transition cursor-pointer flex items-center gap-1.5"
-                                            >
-                                              <Upload className="w-3.5 h-3.5" />
-                                              <span>{hasSubmitted ? 'Replace Video' : 'Submit Video'}</span>
-                                            </button>
-                                          ) : (
-                                            <button
-                                              type="button"
-                                              disabled
-                                              title="Payment approval is required before uploading video"
-                                              className="px-3.5 py-1.5 bg-slate-100 text-slate-400 rounded-xl font-bold text-xs border border-slate-200 flex items-center gap-1.5 cursor-not-allowed select-none"
-                                            >
-                                              <Lock className="w-3.5 h-3.5 text-slate-400" />
-                                              <span>Locked</span>
-                                            </button>
-                                          )}
+                                          {(() => {
+                                            const isEventVideoUnlocked = Boolean(
+                                              activeEventGroup.event.videoSubmissionsOpen ||
+                                              activeEventGroup.event.isVideoUnlocked ||
+                                              activeEventGroup.regs.some((r: any) => r.isVideoUnlocked)
+                                            );
+                                            const isRegUnlocked = Boolean(isEventVideoUnlocked || reg.isVideoUnlocked);
+
+                                            if (!isRegUnlocked) {
+                                              return (
+                                                <button
+                                                  type="button"
+                                                  disabled
+                                                  title="Video submissions are currently locked by administration"
+                                                  className="px-3.5 py-1.5 bg-amber-50 text-amber-800 rounded-xl font-bold text-xs border border-amber-200 flex items-center gap-1.5 cursor-not-allowed select-none"
+                                                >
+                                                  <Lock className="w-3.5 h-3.5 text-amber-600" />
+                                                  <span>Locked by Admin</span>
+                                                </button>
+                                              );
+                                            }
+
+                                            if (isApproved) {
+                                              return (
+                                                <button
+                                                  type="button"
+                                                  onClick={() => handleOpenUploadModal(reg._id, athIdx, ath, isApproved, isRegUnlocked)}
+                                                  className="px-3.5 py-1.5 bg-[#E63946] hover:bg-red-700 text-white rounded-xl font-bold text-xs shadow-xs transition cursor-pointer flex items-center gap-1.5"
+                                                >
+                                                  <Upload className="w-3.5 h-3.5" />
+                                                  <span>{hasSubmitted ? 'Replace Video' : 'Submit Video'}</span>
+                                                </button>
+                                              );
+                                            }
+
+                                            return (
+                                              <button
+                                                type="button"
+                                                disabled
+                                                title="Payment approval is required before uploading video"
+                                                className="px-3.5 py-1.5 bg-slate-100 text-slate-400 rounded-xl font-bold text-xs border border-slate-200 flex items-center gap-1.5 cursor-not-allowed select-none"
+                                              >
+                                                <Lock className="w-3.5 h-3.5 text-slate-400" />
+                                                <span>Payment Required</span>
+                                              </button>
+                                            );
+                                          })()}
                                         </div>
                                       </td>
                                     </tr>

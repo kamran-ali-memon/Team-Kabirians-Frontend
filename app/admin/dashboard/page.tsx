@@ -12,7 +12,7 @@ import {
   Layers, Folder, FolderOpen, Download, FileSpreadsheet,
   MapPin, BookOpen, Image as ImageIcon, User as UserIcon,
   ArrowLeft, Activity, AlertTriangle, Filter, ChevronLeft,
-  Play, Edit, Menu, XCircle
+  Play, Edit, Menu, XCircle, Lock, Unlock
 } from 'lucide-react';
 import { VideosTab, PaymentsTab } from './_components/PaymentsAndVideosTabs';
 import { RegistrationsTab } from './_components/CategoriesAndRegsTabs';
@@ -190,7 +190,8 @@ export default function AdminDashboardPage() {
     standardDeadline: '', lateFeeStartDate: '', registrationDeadline: '',
     lateFee: 500, ruleBookType: 'text' as 'text' | 'pdf', ruleBookText: '',
     status: 'upcoming', existingCoverUrl: '', existingPdfUrl: '',
-    bankName: '', accountTitle: '', accountNumber: '', iban: ''
+    bankName: '', accountTitle: '', accountNumber: '', iban: '',
+    videoSubmissionsOpen: false,
   });
   const [editCoverFile, setEditCoverFile] = useState<File | null>(null);
   const [editRuleBookPdfFile, setEditRuleBookPdfFile] = useState<File | null>(null);
@@ -1033,7 +1034,8 @@ export default function AdminDashboardPage() {
       bankName: ev.bankName || ev.bankDetails?.bankName || '',
       accountTitle: ev.accountTitle || ev.bankDetails?.accountTitle || '',
       accountNumber: ev.accountNumber || ev.bankDetails?.accountNumber || '',
-      iban: ev.iban || ev.bankDetails?.iban || ''
+      iban: ev.iban || ev.bankDetails?.iban || '',
+      videoSubmissionsOpen: Boolean(ev.videoSubmissionsOpen || ev.isVideoUnlocked || false),
     });
 
     const eventCats = categories.filter((c) => {
@@ -1194,6 +1196,8 @@ export default function AdminDashboardPage() {
           iban: editEventForm.iban,
         },
         status: editEventForm.status,
+        videoSubmissionsOpen: editEventForm.videoSubmissionsOpen,
+        isVideoUnlocked: editEventForm.videoSubmissionsOpen,
         categories: editCategories,
       };
 
@@ -2179,6 +2183,7 @@ export default function AdminDashboardPage() {
               selectedVideoSubcategory={selectedVideoSubcategory}
               setSelectedVideoSubcategory={setSelectedVideoSubcategory}
               setActiveVideoPlayer={setActiveVideoPlayer}
+              fetchAdminData={fetchAdminData}
             />
           )}
 
@@ -3248,6 +3253,41 @@ export default function AdminDashboardPage() {
                     <option value="closed">Closed</option>
                     <option value="ended">Ended</option>
                   </select>
+                </div>
+
+                <div className="sm:col-span-3 p-3 rounded-2xl border bg-slate-50 flex items-center justify-between">
+                  <div className="flex items-center gap-2.5">
+                    {editEventForm.videoSubmissionsOpen ? (
+                      <div className="p-2 bg-emerald-100 text-emerald-700 rounded-xl">
+                        <Check className="w-4 h-4" />
+                      </div>
+                    ) : (
+                      <div className="p-2 bg-amber-100 text-amber-700 rounded-xl">
+                        <Lock className="w-4 h-4" />
+                      </div>
+                    )}
+                    <div>
+                      <span className="text-xs font-black text-slate-900 block">
+                        Video Submissions Portal Access
+                      </span>
+                      <span className="text-[11px] text-slate-500 font-medium">
+                        {editEventForm.videoSubmissionsOpen
+                          ? 'UNLOCKED — Approved team heads can upload routine videos on Event Portal.'
+                          : 'LOCKED — Video submissions section is completely locked for team heads on Event Portal.'}
+                      </span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setEditEventForm({ ...editEventForm, videoSubmissionsOpen: !editEventForm.videoSubmissionsOpen })}
+                    className={`px-3 py-1.5 rounded-xl font-bold text-xs cursor-pointer transition border ${
+                      editEventForm.videoSubmissionsOpen
+                        ? 'bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600'
+                        : 'bg-amber-100 hover:bg-amber-200 text-amber-900 border-amber-300'
+                    }`}
+                  >
+                    {editEventForm.videoSubmissionsOpen ? 'Unlocked (Click to Lock)' : 'Locked (Click to Unlock)'}
+                  </button>
                 </div>
               </div>
 

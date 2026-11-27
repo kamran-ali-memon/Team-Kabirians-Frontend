@@ -1,9 +1,12 @@
 'use client';
 
+import { useState } from 'react';
+import api from '@/lib/api';
 import {
   ArrowRight, ArrowLeft, FileSpreadsheet, CheckCircle2,
   CreditCard, Clock, AlertCircle, Filter, ChevronLeft,
-  ChevronRight, Video, Folder, FolderOpen, Play, ExternalLink, Users
+  ChevronRight, Video, Folder, FolderOpen, Play, ExternalLink, Users,
+  Lock, Unlock, Check, X
 } from 'lucide-react';
 import { getSafeExternalVideoUrl } from '@/components/YouTubePlayer';
 import {
@@ -506,7 +509,62 @@ export function VideosTab({
   selectedVideoSubcategory,
   setSelectedVideoSubcategory,
   setActiveVideoPlayer,
+  fetchAdminData,
 }: any) {
+  const [togglingEventId, setTogglingEventId] = useState<string | null>(null);
+  const [actionNotice, setActionNotice] = useState<{ msg: string; type: 'success' | 'error' } | null>(null);
+
+  const handleToggleVideoLock = async (event: any, explicitStatus?: boolean) => {
+    const evId = String(event._id || event.id || '');
+    if (!evId) return;
+
+    const currentStatus = Boolean(event.videoSubmissionsOpen || event.isVideoUnlocked);
+    const targetStatus = explicitStatus !== undefined ? explicitStatus : !currentStatus;
+
+    try {
+      setTogglingEventId(evId);
+
+      // 1. Try dedicated lock route
+      try {
+        await api.put(`/events/${evId}/toggle-video-lock`, { videoSubmissionsOpen: targetStatus });
+      } catch (e1) {
+        // Fallback: standard event update
+        await api.put(`/events/${evId}`, { videoSubmissionsOpen: targetStatus, isVideoUnlocked: targetStatus });
+      }
+
+      // Local state updates:
+      event.videoSubmissionsOpen = targetStatus;
+      event.isVideoUnlocked = targetStatus;
+
+      if (selectedVideoEvent && String(selectedVideoEvent._id || selectedVideoEvent.id) === evId) {
+        setSelectedVideoEvent({
+          ...selectedVideoEvent,
+          videoSubmissionsOpen: targetStatus,
+          isVideoUnlocked: targetStatus,
+        });
+      }
+
+      if (typeof fetchAdminData === 'function') {
+        await fetchAdminData();
+      }
+
+      setActionNotice({
+        msg: `Video submissions for "${event.title}" are now ${targetStatus ? 'UNLOCKED (Open for Teams)' : 'LOCKED (Closed for Teams)'}.`,
+        type: 'success',
+      });
+      setTimeout(() => setActionNotice(null), 5000);
+    } catch (err: any) {
+      console.error('Toggle Video Lock Error:', err);
+      setActionNotice({
+        msg: err.response?.data?.message || err.message || 'Video lock status update karne mein masla hua.',
+        type: 'error',
+      });
+      setTimeout(() => setActionNotice(null), 5000);
+    } finally {
+      setTogglingEventId(null);
+    }
+  };
+
   const getUnifiedRegistrations = () => {
     let localRegs: any[] = [];
     if (typeof window !== 'undefined') {
@@ -566,20 +624,91 @@ export function VideosTab({
             </p>
           </div>
           {selectedVideoEvent && (
-            <button
-              type="button"
-              onClick={() => {
-                if (selectedVideoSubcategory) setSelectedVideoSubcategory(null);
-                else if (selectedVideoCategory) setSelectedVideoCategory(null);
-                else setSelectedVideoEvent(null);
-              }}
-              className="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition flex items-center gap-1.5 cursor-pointer"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Back One Level</span>
-            </button>
+            <div className="flex items-center gap-2">
+              {(() => {
+                const isUnlocked = Boolean(selectedVideoEvent.videoSubmissionsOpen || selectedVideoEvent.isVideoUnlocked);
+                const isToggling = togglingEventId === String(selectedVideoEvent._id || selectedVideoEvent.id);
+
+                return (
+                  <button
+                    type="button"
+                    disabled={isToggling}
+                    onClick={() => handleToggleVideoLock(selectedVideoEvent)}
+                    className={`px-3.5 py-1.5 rounded-xl font-bold text-xs flex items-center gap-1.5 transition cursor-pointer shadow-xs disabled:opacity-50 ${
+                      isUnlocked
+                        ? 'bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300'
+                        : 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                    }`}
+                    title={isUnlocked ? 'Lock video submissions on portal for teams' : 'Unlock video submissions on portal for teams'}
+                  >
+                    {isToggling ? (
+                      <span>Updating...</span>
+                    ) : isUnlocked ? (
+                      <>
+                        <Lock className="w-3.5 h-3.5 text-amber-700" />
+                        <span>Lock Submissions</span>
+                      </>
+                    ) : (
+                      <>
+                        <Unlock className="w-3.5 h-3.5 text-white" />
+                        <span>Unlock Submissions</span>
+                      </>
+                    )}
+                  </button>
+                );
+              })()}
+
+              <button
+                type="button"
+                onClick={() => {
+                  if (selectedVideoSubcategory) setSelectedVideoSubcategory(null);
+                  else if (selectedVideoCategory) setSelectedVideoCategory(null);
+                  else setSelectedVideoEvent(null);
+                }}
+                className="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition flex items-center gap-1.5 cursor-pointer"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Back One Level</span>
+              </button>
+            </div>
           )}
         </div>
+
+        {actionNotice && (
+          <div className={`p-3 rounded-xl text-xs font-bold flex items-center justify-between ${
+            actionNotice.type === 'success' ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-red-50 text-red-800 border border-red-200'
+          }`}>
+            <span>{actionNotice.msg}</span>
+            <button type="button" onClick={() => setActionNotice(null)} className="text-slate-400 hover:text-slate-600 cursor-pointer">
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        )}
+
+        {selectedVideoEvent && (
+          <div className={`p-3 rounded-2xl border text-xs flex items-center justify-between ${
+            Boolean(selectedVideoEvent.videoSubmissionsOpen || selectedVideoEvent.isVideoUnlocked)
+              ? 'bg-emerald-50/80 border-emerald-200 text-emerald-900'
+              : 'bg-amber-50/80 border-amber-200 text-amber-900'
+          }`}>
+            <div className="flex items-center gap-2">
+              {Boolean(selectedVideoEvent.videoSubmissionsOpen || selectedVideoEvent.isVideoUnlocked) ? (
+                <>
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span><strong>Portal Status: UNLOCKED</strong> &mdash; Approved team heads can submit routine videos for this tournament.</span>
+                </>
+              ) : (
+                <>
+                  <Lock className="w-4 h-4 text-amber-700 shrink-0" />
+                  <span><strong>Portal Status: LOCKED</strong> &mdash; Video submissions are currently locked for team heads on the Event Portal.</span>
+                </>
+              )}
+            </div>
+            <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md bg-white/70 border border-current">
+              {Boolean(selectedVideoEvent.videoSubmissionsOpen || selectedVideoEvent.isVideoUnlocked) ? 'Active' : 'Locked'}
+            </span>
+          </div>
+        )}
 
         <div className="flex items-center flex-wrap gap-2 text-xs font-bold pt-2 border-t border-slate-100">
           <span
@@ -638,27 +767,75 @@ export function VideosTab({
             const evId = String(ev._id || ev.id);
             const evRegs = allRegs.filter((r: any) => getEntityEventId(r) === evId);
             const totalAthletes = evRegs.reduce((sum: number, r: any) => sum + getAthletes(r).length, 0);
+            const isUnlocked = Boolean(ev.videoSubmissionsOpen || ev.isVideoUnlocked);
+            const isToggling = togglingEventId === evId;
 
             return (
               <div
                 key={ev._id}
                 onClick={() => setSelectedVideoEvent(ev)}
-                className="bg-white p-6 rounded-3xl border border-slate-200 shadow-2xs hover:border-purple-600 transition cursor-pointer space-y-4 group"
+                className="bg-white p-6 rounded-3xl border border-slate-200 shadow-2xs hover:border-purple-600 transition cursor-pointer space-y-4 group flex flex-col justify-between"
               >
-                <div className="flex justify-between items-start">
-                  <div className="w-12 h-12 rounded-2xl bg-purple-50 text-purple-700 flex items-center justify-center font-bold group-hover:scale-105 transition-transform">
-                    <Video className="w-6 h-6" />
+                <div className="space-y-4">
+                  <div className="flex justify-between items-start">
+                    <div className="w-12 h-12 rounded-2xl bg-purple-50 text-purple-700 flex items-center justify-center font-bold group-hover:scale-105 transition-transform">
+                      <Video className="w-6 h-6" />
+                    </div>
+                    <div className="flex flex-col items-end gap-1.5">
+                      <span className="px-3 py-1 rounded-full text-[10px] font-black bg-purple-50 text-purple-700 border border-purple-200">
+                        {totalAthletes} Athletes
+                      </span>
+                      {isUnlocked ? (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-200 inline-flex items-center gap-1">
+                          <CheckCircle2 className="w-2.5 h-2.5 text-emerald-600" />
+                          <span>Submissions Open</span>
+                        </span>
+                      ) : (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-amber-50 text-amber-800 border border-amber-200 inline-flex items-center gap-1">
+                          <Lock className="w-2.5 h-2.5 text-amber-700" />
+                          <span>Locked</span>
+                        </span>
+                      )}
+                    </div>
                   </div>
-                  <span className="px-3 py-1 rounded-full text-[10px] font-black bg-purple-50 text-purple-700 border border-purple-200">
-                    {totalAthletes} Athletes
-                  </span>
+                  <h3 className="font-black text-slate-900 text-base group-hover:text-purple-700 transition">
+                    {ev.title}
+                  </h3>
                 </div>
-                <h3 className="font-black text-slate-900 text-base group-hover:text-purple-700 transition">
-                  {ev.title}
-                </h3>
-                <div className="text-xs text-purple-700 font-bold pt-3 border-t flex items-center justify-between">
-                  <span>Open Category Folders</span>
-                  <ArrowRight className="w-4 h-4" />
+
+                <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    disabled={isToggling}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleToggleVideoLock(ev);
+                    }}
+                    className={`px-3 py-1.5 rounded-xl font-bold text-xs flex items-center gap-1 transition cursor-pointer disabled:opacity-50 ${
+                      isUnlocked
+                        ? 'bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200'
+                        : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200'
+                    }`}
+                  >
+                    {isToggling ? (
+                      <span>Saving...</span>
+                    ) : isUnlocked ? (
+                      <>
+                        <Lock className="w-3.5 h-3.5 text-amber-700" />
+                        <span>Lock Submissions</span>
+                      </>
+                    ) : (
+                      <>
+                        <Unlock className="w-3.5 h-3.5 text-emerald-600" />
+                        <span>Unlock Submissions</span>
+                      </>
+                    )}
+                  </button>
+
+                  <div className="text-xs text-purple-700 font-bold flex items-center gap-1">
+                    <span>Open Folders</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </div>
                 </div>
               </div>
             );
