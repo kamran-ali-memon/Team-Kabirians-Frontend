@@ -138,11 +138,20 @@ export default function PortalVideosPage() {
     const rawEv = reg.eventId || reg.event;
     if (typeof rawEv === 'object' && rawEv !== null && (rawEv._id || rawEv.id)) {
       const id = String(rawEv._id || rawEv.id);
+      const mappedEv = eventsMap[id];
+      const unlocked = Boolean(
+        rawEv.videoSubmissionsOpen ||
+        rawEv.isVideoUnlocked ||
+        mappedEv?.videoSubmissionsOpen ||
+        mappedEv?.isVideoUnlocked
+      );
       return {
         _id: id,
-        title: rawEv.title || eventsMap[id]?.title || reg.eventTitle || 'Online Championship',
-        eventType: rawEv.eventType || eventsMap[id]?.eventType || reg.eventType || 'online',
-        eventDate: rawEv.eventDate || eventsMap[id]?.eventDate || reg.createdAt,
+        title: rawEv.title || mappedEv?.title || reg.eventTitle || 'Online Championship',
+        eventType: rawEv.eventType || mappedEv?.eventType || reg.eventType || 'online',
+        eventDate: rawEv.eventDate || mappedEv?.eventDate || reg.createdAt,
+        videoSubmissionsOpen: unlocked,
+        isVideoUnlocked: unlocked,
       };
     }
     const idStr = String(rawEv || 'unknown');
@@ -152,6 +161,8 @@ export default function PortalVideosPage() {
       title: reg.eventTitle || 'Online Championship',
       eventType: reg.eventType || 'online',
       eventDate: reg.createdAt,
+      videoSubmissionsOpen: false,
+      isVideoUnlocked: false,
     };
   };
 
@@ -293,6 +304,11 @@ export default function PortalVideosPage() {
       const { regId, athleteIndex, athlete } = activeUploadTarget;
 
       if (videoFileInput) {
+        if (videoFileInput.size > 500 * 1024 * 1024) {
+          showNotice('Video file size 500MB se zyada hai. Kripya choti file upload karein.', 'error');
+          setSubmitting(false);
+          return;
+        }
         setUploadProgress(10);
         const formData = new FormData();
         formData.append('video', videoFileInput);
@@ -365,11 +381,16 @@ export default function PortalVideosPage() {
               submissionDate: new Date().toISOString(),
             };
           }
-          return { ...r, athletes: updatedAthletes, videoSubmissionUrl: finalVideoUrl };
+          return { ...r, athletes: updatedAthletes };
         })
       );
 
-      showNotice(`${athlete.name} ki performance video kamyabi se YouTube (Unlisted) par submit ho gayi!`, 'success');
+      showNotice(
+        videoFileInput
+          ? `${athlete.name} ki performance video YouTube (Unlisted) par upload aur MongoDB mein save ho gayi!`
+          : `${athlete.name} ka video link kamyabi se save ho gaya!`,
+        'success'
+      );
       setActiveUploadTarget(null);
       setVideoFileInput(null);
       setVideoLinkInput('');
@@ -773,21 +794,32 @@ export default function PortalVideosPage() {
                                       <td className="py-3.5 px-4 text-right pr-6">
                                         <div className="inline-flex items-center gap-2">
                                           {hasSubmitted && (
-                                            <button
-                                              type="button"
-                                              onClick={() =>
-                                                setPreviewVideo({
-                                                  url: videoUrl,
-                                                  youtubeId: ath.youtubeId,
-                                                  athleteName: ath.name,
-                                                  category: ath.categoryName || ath.subCategory || ath.belt || 'Competition Routine',
-                                                })
-                                              }
-                                              className="p-2 bg-purple-50 hover:bg-purple-100 text-purple-700 rounded-xl transition cursor-pointer border border-purple-200"
-                                              title="Watch Submitted Video"
-                                            >
-                                              <Play className="w-3.5 h-3.5 fill-current" />
-                                            </button>
+                                            <>
+                                              <button
+                                                type="button"
+                                                onClick={() =>
+                                                  setPreviewVideo({
+                                                    url: videoUrl,
+                                                    youtubeId: ath.youtubeId,
+                                                    athleteName: ath.name,
+                                                    category: ath.categoryName || ath.subCategory || ath.belt || 'Competition Routine',
+                                                  })
+                                                }
+                                                className="p-2 bg-purple-50 hover:bg-purple-100 text-purple-700 rounded-xl transition cursor-pointer border border-purple-200"
+                                                title="Watch Submitted Video"
+                                              >
+                                                <Play className="w-3.5 h-3.5 fill-current" />
+                                              </button>
+                                              <a
+                                                href={getSafeExternalVideoUrl(videoUrl, ath.youtubeId)}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="p-2 bg-slate-50 hover:bg-slate-100 text-slate-700 rounded-xl transition cursor-pointer border border-slate-200"
+                                                title="Open Saved Video Link"
+                                              >
+                                                <ExternalLink className="w-3.5 h-3.5" />
+                                              </a>
+                                            </>
                                           )}
 
                                           {(() => {
@@ -895,10 +927,10 @@ export default function PortalVideosPage() {
                     <label className="cursor-pointer flex flex-col items-center justify-center space-y-1">
                       <Film className="w-6 h-6 text-blue-600 mb-1" />
                       <span className="text-xs font-bold text-blue-700">Click to select video from computer</span>
-                      <span className="text-[10px] text-slate-400">Max size: 100MB</span>
+                      <span className="text-[10px] text-slate-400">Max size: 500MB (MP4, MOV, MKV, WEBM, AVI)</span>
                       <input
                         type="file"
-                        accept="video/mp4,video/quicktime,video/webm"
+                        accept="video/mp4,video/quicktime,video/webm,video/x-matroska,video/x-msvideo,.mp4,.mov,.avi,.wmv,.mkv,.webm,.m4v,.3gp,.flv"
                         onChange={(e) => {
                           if (e.target.files?.[0]) setVideoFileInput(e.target.files[0]);
                         }}
