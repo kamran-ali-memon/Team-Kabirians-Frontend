@@ -152,7 +152,51 @@ export const getPlayerVideoUrl = (player: any, reg: any, athIdx?: number): strin
 
   return '';
 };
-// Deep Scanner Category Matching
+const isHexObjectId = (val: string): boolean => /^[0-9a-f]{24}$/i.test(val);
+
+const doesCategoryEntryMatch = (
+  entry: any,
+  targetId: string,
+  targetName: string
+): boolean => {
+  if (typeof entry === 'object' && entry !== null) {
+    const cid = String(entry.categoryId || entry._id || entry.id || '').trim().toLowerCase();
+    if (targetId && cid) {
+      return cid === targetId;
+    }
+    const cname = cleanStr(entry.categoryName || entry.name || entry.title || '');
+    return Boolean(targetName && cname && cname === targetName);
+  }
+  if (typeof entry === 'string' && entry.trim()) {
+    const rawStr = entry.trim().toLowerCase();
+    if (targetId && isHexObjectId(rawStr)) {
+      return rawStr === targetId;
+    }
+    return Boolean(targetName && cleanStr(entry) === targetName);
+  }
+  return false;
+};
+
+export const findMatchedCategoryItem = (
+  player: any,
+  categoryId?: string,
+  categoryName?: string
+): any => {
+  if (!player) return null;
+  const rawCats = Array.isArray(player.selectedCategories) && player.selectedCategories.length > 0
+    ? player.selectedCategories
+    : Array.isArray(player.categories) && player.categories.length > 0
+    ? player.categories
+    : [];
+
+  if (rawCats.length === 0) return null;
+  const targetId = String(categoryId || '').trim().toLowerCase();
+  const targetName = cleanStr(categoryName);
+
+  return rawCats.find((c: any) => doesCategoryEntryMatch(c, targetId, targetName)) || null;
+};
+
+// Exact Category Matching (prevents substring collisions like Speed Kicking vs Single Leg Speed Kicking)
 export const doesAthleteMatchCategory = (
   player: any,
   categoryId: string,
@@ -173,45 +217,26 @@ export const doesAthleteMatchCategory = (
     : [];
 
   if (rawCats.length > 0) {
-    const foundInList = rawCats.some((c: any) => {
-      if (typeof c === 'object' && c !== null) {
-        const cid = String(c.categoryId || c._id || c.id || '').trim().toLowerCase();
-        const cname = cleanStr(c.categoryName || c.name || c.title || '');
-        if (targetId && cid && (cid === targetId || cid.includes(targetId) || targetId.includes(cid))) return true;
-        if (targetName && cname && (cname === targetName || cname.includes(targetName) || targetName.includes(cname))) return true;
-      } else if (typeof c === 'string' && c.trim()) {
-        const idOrName = c.trim().toLowerCase();
-        const cleanVal = cleanStr(c);
-        if (targetId && idOrName === targetId) return true;
-        if (targetName && (cleanVal.includes(targetName) || targetName.includes(cleanVal))) return true;
-      }
-      return false;
-    });
-    if (foundInList) return true;
+    return rawCats.some((c: any) => doesCategoryEntryMatch(c, targetId, targetName));
   }
 
-  // 2. Direct check on root player properties
-  const pCatName = cleanStr(player.categoryName || player.category || player.catName);
+  // 2. Legacy fallback: only when selectedCategories/categories array is empty
   const pCatId = String(player.categoryId || player.category_id || player.catId || '').trim().toLowerCase();
-
-  if (targetId && pCatId && (pCatId === targetId || pCatId.includes(targetId) || targetId.includes(pCatId))) return true;
-  if (targetName && pCatName && (pCatName.includes(targetName) || targetName.includes(pCatName))) {
-    return true;
+  if (targetId && pCatId) {
+    return pCatId === targetId;
   }
 
-  // 3. Deep scan inside player object
-  try {
-    const rawString = cleanStr(JSON.stringify(player));
-    if (targetId && rawString.includes(targetId)) return true;
-    if (targetName && rawString.includes(targetName)) return true;
-  } catch (e) {}
+  const pCatName = cleanStr(player.categoryName || player.category || player.catName);
+  if (targetName && pCatName) {
+    return pCatName === targetName;
+  }
 
-  if (totalEventCatsCount === 1) return true;
+  if (totalEventCatsCount === 1 && !pCatId && !pCatName) return true;
 
   return false;
 };
 
-// Deep Scanner Subcategory Matching
+// Exact Subcategory Matching (isolated to the matched category entry)
 export const doesAthleteMatchSubcategory = (
   player: any,
   targetSubName: string,
@@ -219,12 +244,13 @@ export const doesAthleteMatchSubcategory = (
   categoryId?: string,
   categoryName?: string
 ): boolean => {
+  if (!player) return false;
   if (!targetSubName || targetSubName === 'All Athletes') return true;
 
   const cleanTarget = cleanStr(targetSubName);
   if (!cleanTarget) return true;
 
-  // 1. If athlete has selectedCategories, find the specific category and check its subcategory
+  // 1. If athlete has selectedCategories, strictly check only the entry matching this category
   const rawCats = Array.isArray(player.selectedCategories) && player.selectedCategories.length > 0
     ? player.selectedCategories
     : Array.isArray(player.categories) && player.categories.length > 0
@@ -235,29 +261,36 @@ export const doesAthleteMatchSubcategory = (
     const targetCatId = categoryId ? String(categoryId).trim().toLowerCase() : '';
     const targetCatName = categoryName ? cleanStr(categoryName) : '';
 
-    const matchingCatItems = rawCats.filter((c: any) => {
-      if (!targetCatId && !targetCatName) return true;
-      if (typeof c === 'object' && c !== null) {
-        const cid = String(c.categoryId || c._id || c.id || '').trim().toLowerCase();
-        const cname = cleanStr(c.categoryName || c.name || c.title || '');
-        if (targetCatId && cid && (cid === targetCatId || cid.includes(targetCatId) || targetCatId.includes(cid))) return true;
-        if (targetCatName && cname && (cname === targetCatName || cname.includes(targetCatName) || targetCatName.includes(cname))) return true;
-      }
-      return false;
-    });
+    const matchingCatItems = (targetCatId || targetCatName)
+      ? rawCats.filter((c: any) => doesCategoryEntryMatch(c, targetCatId, targetCatName))
+      : rawCats;
 
-    const candidatesToCheck = matchingCatItems.length > 0 ? matchingCatItems : rawCats;
-    const catSubMatched = candidatesToCheck.some((c: any) => {
+    if ((targetCatId || targetCatName) && matchingCatItems.length === 0) {
+      return false;
+    }
+
+    const fallbackPlayerSub = cleanStr(
+      player.subCategory ||
+      player.selectedSubcategory ||
+      player.division ||
+      player.subDivision ||
+      player.weightCategory ||
+      player.weight ||
+      player.belt ||
+      ''
+    );
+
+    return matchingCatItems.some((c: any) => {
       if (typeof c === 'object' && c !== null) {
         const sub = cleanStr(c.subCategory || c.selectedSubcategory || c.division || c.subDivision || '');
-        return sub && (sub === cleanTarget || sub.includes(cleanTarget) || cleanTarget.includes(sub));
+        const resolvedSub = sub || fallbackPlayerSub;
+        return Boolean(resolvedSub && resolvedSub === cleanTarget);
       }
-      return false;
+      return Boolean(fallbackPlayerSub && fallbackPlayerSub === cleanTarget);
     });
-    if (catSubMatched) return true;
   }
 
-  // 2. Direct check on root player
+  // 2. Legacy fallback: direct check on root player when no selectedCategories exist
   const candidates: string[] = [
     player.subCategory,
     player.selectedSubcategory,
@@ -271,16 +304,7 @@ export const doesAthleteMatchSubcategory = (
     .filter(Boolean)
     .map(cleanStr);
 
-  const directMatch = candidates.some((val) => val === cleanTarget || val.includes(cleanTarget) || cleanTarget.includes(val));
-  if (directMatch) return true;
-
-  // 3. Deep scan inside player object
-  try {
-    const rawString = cleanStr(JSON.stringify(player));
-    if (rawString.includes(cleanTarget)) return true;
-  } catch (e) {}
-
-  return false;
+  return candidates.some((val) => val === cleanTarget);
 };
 
 export const getCategoryAthletesCount = (
@@ -436,24 +460,10 @@ export const exportSingleCategoryCSV = (
 
     athleteList.forEach((player: any) => {
       if (doesAthleteMatchCategory(player, targetCategory._id, targetCategory.name, eventCats.length, eventCats)) {
-        const rawCats = Array.isArray(player.selectedCategories) && player.selectedCategories.length > 0
-          ? player.selectedCategories
-          : Array.isArray(player.categories) && player.categories.length > 0
-          ? player.categories
-          : [];
-        const tId = String(targetCategory._id || targetCategory.id || '').trim().toLowerCase();
-        const tName = cleanStr(targetCategory.name);
-        const matched = rawCats.find((c: any) => {
-          if (typeof c === 'object' && c !== null) {
-            const cid = String(c.categoryId || c._id || c.id || '').trim().toLowerCase();
-            const cname = cleanStr(c.categoryName || c.name || c.title || '');
-            return (tId && cid && (cid === tId || cid.includes(tId) || tId.includes(cid))) ||
-                   (tName && cname && (cname === tName || cname.includes(tName) || tName.includes(cname)));
-          }
-          return false;
-        });
-
-        const sub = (matched && (matched.subCategory || matched.selectedSubcategory || matched.division || matched.subDivision)) || getCleanAthleteDivision(player);
+        const matched = findMatchedCategoryItem(player, targetCategory._id, targetCategory.name);
+        const sub =
+          (matched && typeof matched === 'object' && (matched.subCategory || matched.selectedSubcategory || matched.division || matched.subDivision)) ||
+          getCleanAthleteDivision(player);
 
         flatAthletes.push({
           catName: targetCategory.name,

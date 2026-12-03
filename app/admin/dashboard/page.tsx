@@ -24,6 +24,7 @@ import YouTubePlayer, {
 import {
   doesAthleteMatchCategory as helperMatchCategory,
   doesAthleteMatchSubcategory as helperMatchSubcategory,
+  findMatchedCategoryItem,
   getCategoryAthletesCount as helperCatCount,
   getSubcategoryAthletesCount as helperSubCount,
   getAthletes,
@@ -496,26 +497,11 @@ export default function AdminDashboardPage() {
 
         if (isCatMatch) {
           if (!subName || subName === 'All Athletes' || doesAthleteMatchSubcategory(player, subName, [], categoryId, categoryName)) {
-            // Find the category entry specific to this category
-            const rawCats = Array.isArray(player.selectedCategories) && player.selectedCategories.length > 0
-              ? player.selectedCategories
-              : Array.isArray(player.categories) && player.categories.length > 0
-              ? player.categories
-              : [];
-            const tId = String(categoryId || '').trim().toLowerCase();
-            const tName = (categoryName || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-            const matchedCat = rawCats.find((c: any) => {
-              if (typeof c === 'object' && c !== null) {
-                const cid = String(c.categoryId || c._id || c.id || '').trim().toLowerCase();
-                const cname = String(c.categoryName || c.name || c.title || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-                return (tId && cid && (cid === tId || cid.includes(tId) || tId.includes(cid))) ||
-                       (tName && cname && (cname === tName || cname.includes(tName) || tName.includes(cname)));
-              }
-              return false;
-            });
+            // Find the category entry specific to this category using exact ID/name matching
+            const matchedCat = findMatchedCategoryItem(player, categoryId, categoryName);
 
             const specificSub =
-              (matchedCat && (matchedCat.subCategory || matchedCat.selectedSubcategory || matchedCat.division || matchedCat.subDivision)) ||
+              (matchedCat && typeof matchedCat === 'object' && (matchedCat.subCategory || matchedCat.selectedSubcategory || matchedCat.division || matchedCat.subDivision)) ||
               player.subCategory || player.division || player.belt || 'Standard Open';
 
             list.push({
@@ -1472,11 +1458,15 @@ export default function AdminDashboardPage() {
 
       getAthletes(reg).forEach((player: any) => {
         if (doesAthleteMatchCategory(player, targetCategory._id, targetCategory.name, categories.length)) {
+          const matchedCat = findMatchedCategoryItem(player, targetCategory._id, targetCategory.name);
+          const specificSub =
+            (matchedCat && typeof matchedCat === 'object' && (matchedCat.subCategory || matchedCat.selectedSubcategory || matchedCat.division || matchedCat.subDivision)) ||
+            player.subCategory || player.division || player.belt || player.selectedSubcategory || 'Open Division';
           flatAthletes.push({
             catName: targetCategory.name,
-            subName: player.subCategory || player.division || player.belt || player.selectedSubcategory || 'Open Division',
+            subName: specificSub,
             playerName: player.name,
-            weight: player.weightCategory || player.subCategory || '—',
+            weight: player.weightCategory || specificSub || '—',
             tName, tHead, phone, st, paid,
           });
         }
