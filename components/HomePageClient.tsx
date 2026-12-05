@@ -58,28 +58,28 @@ export default function HomePage() {
         <div className="mx-auto flex min-h-[610px] max-w-7xl items-center px-5 py-20 sm:min-h-[680px] sm:px-8">
           <div className="max-w-3xl">
             <p className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-[11px] font-bold uppercase tracking-[.2em] text-white/85">Proudly associated with Pakistan Taekwondo Lovers</p>
-            <h1 className="text-5xl font-black uppercase leading-[.98] tracking-tight sm:text-7xl lg:text-8xl">Team<br /><span className="text-[#e52b35]">Kabirians</span><br />Taekwondo</h1>
+            <h1 className="text-5xl font-black uppercase leading-[.98] tracking-tight sm:text-7xl lg:text-8xl">Team{' '}<br /><span className="text-[#e52b35]">Kabirians</span>{' '}<br />Taekwondo</h1>
             <p className="mt-6 max-w-xl text-base leading-7 text-white/75 sm:text-lg">A home for Taekwondo practice, team spirit, and competition. Explore the archive, meet the people featured in it, and follow public events and results.</p>
             <div className="mt-9 flex flex-wrap gap-3">
-              <Link href="/about" className="inline-flex items-center gap-2 rounded-full bg-[#d51e2b] px-6 py-3.5 text-sm font-bold text-white transition hover:bg-red-700">Discover the team <ArrowRight className="h-4 w-4" /></Link>
+              <Link href="/about" className="inline-flex items-center gap-2 rounded-full bg-[#C81E2C] px-6 py-3.5 text-sm font-bold text-white transition hover:bg-red-700">Discover the team <ArrowRight className="h-4 w-4" /></Link>
               <Link href="/events" className="inline-flex items-center gap-2 rounded-full border border-white/40 px-6 py-3.5 text-sm font-bold text-white transition hover:bg-white/10">Public events</Link>
             </div>
             <div className="mt-10 flex flex-wrap items-center gap-4 sm:gap-6">
               <div className="flex items-center gap-3.5 rounded-2xl border border-white/25 bg-white/10 p-2.5 sm:p-3 backdrop-blur-md shadow-lg">
                 <div className="h-16 w-16 sm:h-20 sm:w-20 rounded-xl bg-white p-1.5 flex items-center justify-center shadow-md shrink-0">
-                  <Image src="/assets/team kabirians.png" alt="Team Kabirians logo" width={80} height={80} className="w-full h-full object-contain p-0.5" priority />
+                  <Image src="/assets/team kabirians.png" alt="Team Kabirians logo" width={80} height={80} className="w-full h-full object-contain p-0.5" />
                 </div>
                 <div className="pr-2">
-                  <p className="text-[10px] font-black uppercase tracking-wider text-red-400 leading-none">Club</p>
+                  <p className="text-xs font-black uppercase tracking-wider text-red-400 leading-none">Club</p>
                   <p className="text-sm font-black text-white mt-1 leading-tight">Team Kabirians</p>
                 </div>
               </div>
               <div className="flex items-center gap-3.5 rounded-2xl border border-white/25 bg-white/10 p-2.5 sm:p-3 backdrop-blur-md shadow-lg">
                 <div className="h-16 w-16 sm:h-20 sm:w-20 rounded-xl bg-white p-1.5 flex items-center justify-center shadow-md shrink-0">
-                  <Image src="/assets/logo tlp.png" alt="Pakistan Taekwondo Lovers logo" width={80} height={80} className="w-full h-full object-contain p-0.5" priority />
+                  <Image src="/assets/logo tlp.png" alt="Pakistan Taekwondo Lovers logo" width={80} height={80} className="w-full h-full object-contain p-0.5" />
                 </div>
                 <div className="pr-2">
-                  <p className="text-[10px] font-black uppercase tracking-wider text-red-400 leading-none">Affiliation</p>
+                  <p className="text-xs font-black uppercase tracking-wider text-red-400 leading-none">Affiliation</p>
                   <p className="text-sm font-black text-white mt-1 leading-tight">Taekwondo Lovers</p>
                 </div>
               </div>
@@ -111,10 +111,10 @@ export default function HomePage() {
 
       <section className="mx-auto grid max-w-7xl gap-12 px-5 py-16 sm:px-8 lg:grid-cols-2 lg:py-20">
         <div><div className="flex items-end justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-[.2em] text-[#d51e2b]">What’s next</p><h2 className="mt-2 text-3xl font-black">Events</h2></div><Link href="/events" className="text-sm font-bold">All events →</Link></div>
-          {loading ? <p className="mt-6 text-sm text-black/55">Loading events…</p> : failed ? <p className="mt-6 rounded-xl bg-white p-5 text-sm text-black/60">Events are temporarily unavailable. Please try again shortly.</p> : eventPreview.length ? <ul className="mt-5 divide-y divide-black/10 rounded-2xl border border-black/10 bg-white px-5">{eventPreview.map((item, i) => <li key={item._id || `${item.title}-${i}`} className="flex gap-4 py-4"><CalendarDays className="mt-1 h-5 w-5 shrink-0 text-[#d51e2b]" /><div><h3 className="font-bold">{item.title}</h3><p className="mt-1 text-xs text-black/55">{item.eventDate ? new Date(item.eventDate).toLocaleDateString() : 'Date to be announced'} · {item.status || 'Event'}</p></div></li>)}</ul> : <p className="mt-6 rounded-xl bg-white p-5 text-sm text-black/60">No public events are listed yet.</p>}
+          {loading ? <div role="status" className="mt-5 h-56 animate-pulse rounded-2xl border border-black/10 bg-white"><span className="sr-only">Loading events…</span></div> : failed ? <p className="mt-6 rounded-xl bg-white p-5 text-sm text-black/60">Events are temporarily unavailable. Please try again shortly.</p> : eventPreview.length ? <ul className="mt-5 divide-y divide-black/10 rounded-2xl border border-black/10 bg-white px-5">{eventPreview.map((item, i) => <li key={item._id || `${item.title}-${i}`} className="flex gap-4 py-4"><CalendarDays className="mt-1 h-5 w-5 shrink-0 text-[#d51e2b]" /><div><h3 className="font-bold">{item.title}</h3><p className="mt-1 text-xs text-black/65">{item.eventDate ? new Date(item.eventDate).toLocaleDateString() : 'Date to be announced'} · {item.status || 'Event'}</p></div></li>)}</ul> : <p className="mt-6 rounded-xl bg-white p-5 text-sm text-black/60">No public events are listed yet.</p>}
         </div>
         <div><div className="flex items-end justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-[.2em] text-[#d51e2b]">Published standings</p><h2 className="mt-2 text-3xl font-black">Latest results</h2></div><Link href="/results" className="text-sm font-bold">All results →</Link></div>
-          {loading ? <p className="mt-6 text-sm text-black/55">Loading results…</p> : failed ? <p className="mt-6 rounded-xl bg-white p-5 text-sm text-black/60">Results are temporarily unavailable. Please try again shortly.</p> : resultPreview.length ? <ul className="mt-5 divide-y divide-black/10 rounded-2xl border border-black/10 bg-white px-5">{resultPreview.map((item, i) => <li key={item._id || `${item.playerName}-${i}`} className="flex gap-4 py-4"><Medal className="mt-1 h-5 w-5 shrink-0 text-[#d51e2b]" /><div><h3 className="font-bold">{item.playerName || 'Published result'}</h3><p className="mt-1 text-xs text-black/55">{[item.position, item.categoryName, item.eventId?.title].filter(Boolean).join(' · ')}</p></div></li>)}</ul> : <p className="mt-6 rounded-xl bg-white p-5 text-sm text-black/60">No published results are available yet.</p>}
+          {loading ? <div role="status" className="mt-5 h-56 animate-pulse rounded-2xl border border-black/10 bg-white"><span className="sr-only">Loading results…</span></div> : failed ? <p className="mt-6 rounded-xl bg-white p-5 text-sm text-black/60">Results are temporarily unavailable. Please try again shortly.</p> : resultPreview.length ? <ul className="mt-5 divide-y divide-black/10 rounded-2xl border border-black/10 bg-white px-5">{resultPreview.map((item, i) => <li key={item._id || `${item.playerName}-${i}`} className="flex gap-4 py-4"><Medal className="mt-1 h-5 w-5 shrink-0 text-[#d51e2b]" /><div><h3 className="font-bold">{item.playerName || 'Published result'}</h3><p className="mt-1 text-xs text-black/65">{[item.position, item.categoryName, item.eventId?.title].filter(Boolean).join(' · ')}</p></div></li>)}</ul> : <p className="mt-6 rounded-xl bg-white p-5 text-sm text-black/60">No published results are available yet.</p>}
         </div>
       </section>
 
@@ -143,7 +143,7 @@ export default function HomePage() {
                 <div className="flex flex-wrap gap-3 pt-2">
                   <Link
                     href="/about"
-                    className="inline-flex items-center gap-2 rounded-full bg-[#d51e2b] px-6 py-3.5 text-sm font-bold text-white transition hover:bg-red-700 shadow-sm"
+                    className="inline-flex items-center gap-2 rounded-full bg-[#C81E2C] px-6 py-3.5 text-sm font-bold text-white transition hover:bg-red-700 shadow-sm"
                   >
                     Our History & Story <ArrowRight className="h-4 w-4" />
                   </Link>
@@ -168,7 +168,7 @@ export default function HomePage() {
                     />
                   </div>
                   <div>
-                    <p className="text-[10px] font-black uppercase tracking-wider text-[#d51e2b]">Affiliated Body</p>
+                    <p className="text-xs font-black uppercase tracking-wider text-[#d51e2b]">Affiliated Body</p>
                     <p className="text-base font-black text-slate-900 leading-tight">Pakistan Taekwondo Lovers</p>
                     <p className="text-xs text-slate-500 mt-0.5">National Martial Arts Network</p>
                   </div>
@@ -179,7 +179,7 @@ export default function HomePage() {
                     <Shield className="h-8 w-8 text-[#d51e2b]" />
                   </div>
                   <div>
-                    <p className="text-[10px] font-black uppercase tracking-wider text-[#d51e2b]">Olympic Standard</p>
+                    <p className="text-xs font-black uppercase tracking-wider text-[#d51e2b]">Olympic Standard</p>
                     <p className="text-base font-black text-slate-900 leading-tight">Kukkiwon Syllabus</p>
                     <p className="text-xs text-slate-500 mt-0.5">Recognized Belt Certifications</p>
                   </div>

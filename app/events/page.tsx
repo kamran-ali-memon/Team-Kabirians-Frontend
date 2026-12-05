@@ -143,12 +143,12 @@ export default function EventsPage() {
       {sportsEventSchemas.length > 0 && (
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(sportsEventSchemas) }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(sportsEventSchemas).replace(/</g, '\\u003c') }}
         />
       )}
       <PublicPageHero eyebrow="Team Kabirians Taekwondo" title="Events & competitions" description="Find upcoming competitions, event dates, registration details, and rules in one place." image="/assets/Unity Cup Taekwondo Lovers 2026/a.jpeg" imageAlt="Athletes at a Taekwondo competition" />
-      <section className="mx-auto max-w-7xl px-5 py-10 sm:px-8 lg:py-14">
-        {loading ? <p role="status" className="rounded-xl border border-black/10 bg-white p-6 text-sm">Loading events…</p>
+      <section className="mx-auto min-h-[40rem] max-w-7xl px-5 py-10 sm:px-8 lg:py-14">
+        {loading ? <div role="status" aria-label="Loading events" className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">{[0, 1, 2].map((i) => <div key={i} className="h-[34rem] animate-pulse rounded-2xl border border-black/10 bg-white" />)}<span className="sr-only">Loading events…</span></div>
           : error ? <div role="alert" className="rounded-xl border border-red-200 bg-white p-6 text-sm">Events couldn’t be loaded. Please refresh to try again.</div>
           : ordered.length === 0 ? <div className="rounded-2xl border border-black/10 bg-white p-10 text-center"><h2 className="text-xl font-bold">No public events yet</h2><p className="mt-2 text-sm text-black/60">Published events will appear here.</p></div>
           : <div className="grid items-stretch justify-center gap-6 sm:grid-cols-2 xl:grid-cols-3">{ordered.map((event) => {
@@ -164,9 +164,9 @@ export default function EventsPage() {
             return <article key={event._id} className={`flex h-full flex-col overflow-hidden rounded-[1.5rem] border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg ${ordered.length === 1 ? 'sm:col-span-2 sm:mx-auto sm:w-full sm:max-w-xl xl:col-span-1 xl:col-start-2' : ''}`}>
               <div className="relative aspect-[16/9] bg-slate-100">
                 {imageSrc ? <Image src={imageSrc} alt={event.title} fill sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw" className="object-cover object-[center_25%]" /> : <div className="flex h-full items-center justify-center bg-gradient-to-br from-neutral-900 to-neutral-700 text-white/40"><CalendarDays className="h-12 w-12" /></div>}
-                {event.status === 'live' && action.state === 'open' && <span className="absolute right-4 top-4 rounded-full bg-red-600 px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-white shadow">Live now</span>}
-                {event.status === 'live' && action.state === 'closed' && <span className="absolute right-4 top-4 rounded-full bg-slate-800/85 px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-white shadow">Registration closed</span>}
-                {event.eventType && <span className="absolute bottom-4 left-4 inline-flex items-center gap-2 rounded-full bg-black/75 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide text-white backdrop-blur"><span aria-hidden="true">◉</span>{event.eventType}</span>}
+                {event.status === 'live' && action.state === 'open' && <span className="absolute right-4 top-4 rounded-full bg-red-600 px-3 py-1.5 text-xs font-black uppercase tracking-widest text-white shadow">Live now</span>}
+                {event.status === 'live' && action.state === 'closed' && <span className="absolute right-4 top-4 rounded-full bg-slate-800/85 px-3 py-1.5 text-xs font-black uppercase tracking-widest text-white shadow">Registration closed</span>}
+                {event.eventType && <span className="absolute bottom-4 left-4 inline-flex items-center gap-2 rounded-full bg-black/75 px-3 py-1.5 text-xs font-bold uppercase tracking-wide text-white backdrop-blur"><span aria-hidden="true">◉</span>{event.eventType}</span>}
               </div>
               <div className="flex flex-1 flex-col p-5 sm:p-6">
                 <div className="flex items-start justify-between gap-3">
@@ -186,7 +186,7 @@ export default function EventsPage() {
                 </dl>
                 {event.ruleBookText?.trim() && <p className="mb-4 whitespace-pre-line text-sm leading-6 text-slate-600">{event.ruleBookText}</p>}
                 {event.ruleBookPdfUrl && <a href={event.ruleBookPdfUrl} target="_blank" rel="noopener noreferrer" className="mb-4 inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-200 px-4 py-2 text-sm font-bold text-slate-700 transition hover:border-red-300 hover:text-red-700">View event rules (PDF)</a>}
-                {action.enabled ? <Link href="/login" className="mt-auto inline-flex min-h-14 w-full items-center justify-center rounded-2xl bg-[#e5232b] px-5 py-4 text-sm font-black tracking-wide text-white shadow-sm transition hover:bg-red-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-200">REGISTER NOW</Link>
+                {action.enabled ? <Link href="/login" className="mt-auto inline-flex min-h-14 w-full items-center justify-center rounded-2xl bg-[#C81E2C] px-5 py-4 text-sm font-black tracking-wide text-white shadow-sm transition hover:bg-red-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-200">REGISTER NOW</Link>
                   : <button type="button" disabled className="mt-auto min-h-14 w-full cursor-not-allowed rounded-2xl bg-slate-200 px-5 py-4 text-sm font-black tracking-wide text-slate-500" aria-disabled="true">{action.label}</button>}
               </div>
             </article>;

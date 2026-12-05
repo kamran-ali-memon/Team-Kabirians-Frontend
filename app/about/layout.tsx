@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { OG_IMAGE } from '@/lib/siteConfig';
 
 export const metadata: Metadata = {
   title: 'About Us | History & Vision',
@@ -12,6 +13,8 @@ export const metadata: Metadata = {
     description:
       'Empowering youth through martial arts discipline and competition excellence in Pakistan. Learn about our legacy since 1995.',
     url: 'https://www.tkdloverspak.com/about',
+    images: [OG_IMAGE],
+    type: 'website',
   },
 };
 

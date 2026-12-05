@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { OG_IMAGE } from '@/lib/siteConfig';
 
 export const metadata: Metadata = {
   title: 'Photo Gallery & Championship Moments',
@@ -12,6 +13,8 @@ export const metadata: Metadata = {
     description:
       'Photographs and historical archive of championships, medal ceremonies, and martial arts training in Pakistan.',
     url: 'https://www.tkdloverspak.com/gallery',
+    images: [OG_IMAGE],
+    type: 'website',
   },
 };
 

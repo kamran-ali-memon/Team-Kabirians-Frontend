@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { OG_IMAGE } from '@/lib/siteConfig';
 
 export const metadata: Metadata = {
   title: 'Portfolio & Achievements Archive',
@@ -12,6 +13,8 @@ export const metadata: Metadata = {
     description:
       'Archived milestones, tournament participation, and honors earned by Team Kabirians since 1995.',
     url: 'https://www.tkdloverspak.com/portfolio',
+    images: [OG_IMAGE],
+    type: 'website',
   },
 };
 

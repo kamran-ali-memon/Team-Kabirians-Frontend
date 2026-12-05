@@ -1,3 +1,4 @@
+import { API_URL } from './siteConfig';
 import axios, { AxiosRequestConfig, AxiosResponse, InternalAxiosRequestConfig } from 'axios';
 
 declare module 'axios' {
@@ -7,7 +8,7 @@ declare module 'axios' {
 }
 
 // Backend Base URL
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1';
+const API_BASE_URL = API_URL;
 
 interface CacheEntry {
   data: unknown;

@@ -15,10 +15,10 @@ export default function PublicPageHero({ eyebrow, title, description, image, ima
       <div className="absolute inset-0 -z-10 bg-gradient-to-r from-black/85 via-black/55 to-black/25" />
       <div className="mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-16 lg:py-[4.5rem]">
         <div className="max-w-3xl">
-          <p className="inline-flex rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[.2em] text-red-300 backdrop-blur-sm">{eyebrow}</p>
+          <p className="inline-flex rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-bold uppercase tracking-[.18em] text-red-200 backdrop-blur-sm">{eyebrow}</p>
           <h1 className="mt-4 text-4xl font-black leading-[1.04] tracking-tight sm:text-5xl lg:text-6xl">{title}</h1>
           <p className="mt-4 max-w-2xl text-sm leading-6 text-white/75 sm:text-base sm:leading-7">{description}</p>
-          <div className="mt-6 h-1 w-16 rounded-full bg-[#e5232b]" />
+          <div className="mt-6 h-1 w-16 rounded-full bg-[#C81E2C]" />
         </div>
       </div>
     </section>

@@ -448,7 +448,7 @@ export default function PortalResultsPage() {
 
     if (rawMedal.includes('gold') || rawMedal === '1' || rawMedal === '1st') {
       return (
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-black uppercase bg-amber-50 text-amber-800 border border-amber-300">
+        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black uppercase bg-amber-50 text-amber-800 border border-amber-300">
           <Medal className="w-3.5 h-3.5 text-amber-600 fill-amber-400" />
           <span>1st Place (Gold 🥇)</span>
         </span>
@@ -456,7 +456,7 @@ export default function PortalResultsPage() {
     }
     if (rawMedal.includes('silver') || rawMedal === '2' || rawMedal === '2nd') {
       return (
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-black uppercase bg-slate-100 text-slate-800 border border-slate-300">
+        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black uppercase bg-slate-100 text-slate-800 border border-slate-300">
           <Medal className="w-3.5 h-3.5 text-slate-500 fill-slate-300" />
           <span>2nd Place (Silver 🥈)</span>
         </span>
@@ -464,7 +464,7 @@ export default function PortalResultsPage() {
     }
     if (rawMedal.includes('bronze') || rawMedal === '3' || rawMedal === '3rd') {
       return (
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-black uppercase bg-orange-50 text-orange-900 border border-orange-300">
+        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black uppercase bg-orange-50 text-orange-900 border border-orange-300">
           <Medal className="w-3.5 h-3.5 text-amber-700 fill-orange-400" />
           <span>3rd Place (Bronze 🥉)</span>
         </span>
@@ -472,14 +472,14 @@ export default function PortalResultsPage() {
     }
     if (ath.score || ath.points) {
       return (
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-black uppercase bg-blue-50 text-blue-800 border border-blue-200">
+        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black uppercase bg-blue-50 text-blue-800 border border-blue-200">
           <Star className="w-3 h-3 text-blue-600" />
           <span>Score: {ath.score || ath.points} Pts</span>
         </span>
       );
     }
     return (
-      <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[10px] font-black uppercase bg-slate-100 text-slate-600 border border-slate-200">
+      <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-black uppercase bg-slate-100 text-slate-600 border border-slate-200">
         <span>Participant</span>
       </span>
     );
@@ -531,7 +531,7 @@ export default function PortalResultsPage() {
               >
                 <Bell className="w-4 h-4" />
                 {unreadCount > 0 && (
-                  <span className="absolute -top-1 -right-1 w-4 h-4 bg-[#E63946] text-white text-[9px] font-black rounded-full flex items-center justify-center animate-pulse shadow-xs">
+                  <span className="absolute -top-1 -right-1 w-4 h-4 bg-[#E63946] text-white text-[11px] font-black rounded-full flex items-center justify-center animate-pulse shadow-xs">
                     {unreadCount}
                   </span>
                 )}
@@ -551,7 +551,7 @@ export default function PortalResultsPage() {
                         <h4 className="text-xs font-black text-slate-900 uppercase tracking-wide">
                           Notifications
                         </h4>
-                        <span className="text-[10px] text-slate-400 font-bold">
+                        <span className="text-[11px] text-slate-400 font-bold">
                           {unreadCount} unread alerts
                         </span>
                       </div>
@@ -571,7 +571,7 @@ export default function PortalResultsPage() {
                         <div className="p-8 text-center text-slate-400 space-y-1">
                           <Bell className="w-6 h-6 mx-auto opacity-30" />
                           <p className="text-xs font-bold text-slate-700">No new notifications</p>
-                          <p className="text-[10px]">Approvals, video unlock, and results will appear here.</p>
+                          <p className="text-[11px]">Approvals, video unlock, and results will appear here.</p>
                         </div>
                       ) : (
                         portalNotifications.slice(0, 10).map((n: any, idx: number) => {
@@ -604,7 +604,7 @@ export default function PortalResultsPage() {
                                   <span className={`truncate ${isRead ? 'text-slate-800' : 'text-slate-950 font-black'}`}>
                                     {n.title}
                                   </span>
-                                  <span className="text-[9px] font-mono text-slate-400 whitespace-nowrap">
+                                  <span className="text-[11px] font-mono text-slate-400 whitespace-nowrap">
                                     {n.createdAt ? new Date(n.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Now'}
                                   </span>
                                 </div>
@@ -628,7 +628,7 @@ export default function PortalResultsPage() {
               </div>
               <div className="text-left hidden sm:block">
                 <div className="text-xs font-black text-slate-900 leading-tight">{userProfile.name}</div>
-                <div className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">{userProfile.role}</div>
+                <div className="text-[11px] text-slate-400 font-bold uppercase tracking-wider">{userProfile.role}</div>
               </div>
             </div>
 
@@ -657,7 +657,7 @@ export default function PortalResultsPage() {
                     <div>
                      <h1 className="text-xl font-black text-slate-900">My Team's Tournament Results</h1>
                       <p className="text-xs text-slate-500 mt-0.5">
-                        Yahan sirf woh tournaments dikh rahe hain jinme aapki team ne register kiya hai ya past mein participate kiya hai.
+                        Only tournaments your team has registered for or taken part in are shown here.
                       </p>
                     </div>
 
@@ -701,7 +701,7 @@ export default function PortalResultsPage() {
                         🥇
                       </div>
                       <div>
-                        <span className="text-[10px] font-black uppercase text-amber-800 tracking-wider block">Gold Medals</span>
+                        <span className="text-[11px] font-black uppercase text-amber-800 tracking-wider block">Gold Medals</span>
                         <span className="text-xl font-black text-amber-950 font-mono leading-tight">{clubOverallTally.gold}</span>
                       </div>
                     </div>
@@ -711,7 +711,7 @@ export default function PortalResultsPage() {
                         🥈
                       </div>
                       <div>
-                        <span className="text-[10px] font-black uppercase text-slate-600 tracking-wider block">Silver Medals</span>
+                        <span className="text-[11px] font-black uppercase text-slate-600 tracking-wider block">Silver Medals</span>
                         <span className="text-xl font-black text-slate-900 font-mono leading-tight">{clubOverallTally.silver}</span>
                       </div>
                     </div>
@@ -721,7 +721,7 @@ export default function PortalResultsPage() {
                         🥉
                       </div>
                       <div>
-                        <span className="text-[10px] font-black uppercase text-orange-800 tracking-wider block">Bronze Medals</span>
+                        <span className="text-[11px] font-black uppercase text-orange-800 tracking-wider block">Bronze Medals</span>
                         <span className="text-xl font-black text-orange-950 font-mono leading-tight">{clubOverallTally.bronze}</span>
                       </div>
                     </div>
@@ -731,7 +731,7 @@ export default function PortalResultsPage() {
                         <Trophy className="w-5 h-5" />
                       </div>
                       <div>
-                        <span className="text-[10px] font-black uppercase text-emerald-800 tracking-wider block">Total Podiums</span>
+                        <span className="text-[11px] font-black uppercase text-emerald-800 tracking-wider block">Total Podiums</span>
                         <span className="text-xl font-black text-emerald-950 font-mono leading-tight">{clubOverallTally.podiums}</span>
                       </div>
                     </div>
@@ -741,7 +741,7 @@ export default function PortalResultsPage() {
                         <Users className="w-5 h-5" />
                       </div>
                       <div>
-                        <span className="text-[10px] font-black uppercase text-blue-800 tracking-wider block">Club Athletes</span>
+                        <span className="text-[11px] font-black uppercase text-blue-800 tracking-wider block">Club Athletes</span>
                         <span className="text-xl font-black text-blue-950 font-mono leading-tight">{clubOverallTally.athletes}</span>
                       </div>
                     </div>
@@ -754,7 +754,7 @@ export default function PortalResultsPage() {
                       </div>
                       <h3 className="text-base font-black text-slate-900">No Registered Tournaments Found</h3>
                       <p className="text-xs text-slate-500 max-w-sm mx-auto">
-                        Aapki team abhi kisi event mein registered nahi hai. Live tournaments mein register karne ke baad unke results yahan show honge.
+                        Your team is not registered for any event yet. Results will appear here after you register for a tournament.
                       </p>
                       <Link
                         href="/portal/events"
@@ -783,11 +783,11 @@ export default function PortalResultsPage() {
                                   <Trophy className="w-5 h-5" />
                                 </div>
                                 {isPublic ? (
-                                  <span className="px-3 py-1 rounded-full text-[10px] font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                  <span className="px-3 py-1 rounded-full text-[11px] font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-200">
                                     Results Published ✓
                                   </span>
                                 ) : (
-                                  <span className="px-3 py-1 rounded-full text-[10px] font-black uppercase bg-amber-50 text-amber-800 border border-amber-300 flex items-center gap-1">
+                                  <span className="px-3 py-1 rounded-full text-[11px] font-black uppercase bg-amber-50 text-amber-800 border border-amber-300 flex items-center gap-1">
                                     <Clock className="w-3 h-3 text-amber-600" />
                                     <span>Matches In Progress</span>
                                   </span>
@@ -868,7 +868,7 @@ export default function PortalResultsPage() {
                         🥇
                       </div>
                       <div>
-                        <span className="text-[10px] font-black uppercase text-amber-800 tracking-wider block">Gold Medals</span>
+                        <span className="text-[11px] font-black uppercase text-amber-800 tracking-wider block">Gold Medals</span>
                         <span className="text-xl font-black text-amber-950 font-mono leading-tight">{activeEventGroup.goldCount}</span>
                       </div>
                     </div>
@@ -878,7 +878,7 @@ export default function PortalResultsPage() {
                         🥈
                       </div>
                       <div>
-                        <span className="text-[10px] font-black uppercase text-slate-600 tracking-wider block">Silver Medals</span>
+                        <span className="text-[11px] font-black uppercase text-slate-600 tracking-wider block">Silver Medals</span>
                         <span className="text-xl font-black text-slate-900 font-mono leading-tight">{activeEventGroup.silverCount}</span>
                       </div>
                     </div>
@@ -888,7 +888,7 @@ export default function PortalResultsPage() {
                         🥉
                       </div>
                       <div>
-                        <span className="text-[10px] font-black uppercase text-orange-800 tracking-wider block">Bronze Medals</span>
+                        <span className="text-[11px] font-black uppercase text-orange-800 tracking-wider block">Bronze Medals</span>
                         <span className="text-xl font-black text-orange-950 font-mono leading-tight">{activeEventGroup.bronzeCount}</span>
                       </div>
                     </div>
@@ -898,7 +898,7 @@ export default function PortalResultsPage() {
                         <Trophy className="w-5 h-5" />
                       </div>
                       <div>
-                        <span className="text-[10px] font-black uppercase text-emerald-800 tracking-wider block">Total Podiums</span>
+                        <span className="text-[11px] font-black uppercase text-emerald-800 tracking-wider block">Total Podiums</span>
                         <span className="text-xl font-black text-emerald-950 font-mono leading-tight">{activeEventGroup.totalMedals}</span>
                       </div>
                     </div>
@@ -908,7 +908,7 @@ export default function PortalResultsPage() {
                         <Users className="w-5 h-5" />
                       </div>
                       <div>
-                        <span className="text-[10px] font-black uppercase text-blue-800 tracking-wider block">Participating</span>
+                        <span className="text-[11px] font-black uppercase text-blue-800 tracking-wider block">Participating</span>
                         <span className="text-xl font-black text-blue-950 font-mono leading-tight">{activeEventGroup.athletes.length}</span>
                       </div>
                     </div>
@@ -921,7 +921,7 @@ export default function PortalResultsPage() {
                       </div>
                       <h3 className="text-lg font-black text-slate-900">Official Results Awaiting Publication</h3>
                       <p className="text-xs text-slate-500 max-w-md mx-auto leading-relaxed">
-                        Is tournament ke official results abhi organizing committee ki taraf se finalize nahi hue. Jaise hi admin results ko approve aur public karega, yahan category-wise standings aur certificates unlock ho jayenge.
+                        The organising committee has not finalised the official results for this tournament yet. Category standings and certificates will appear here once the admin publishes them.
                       </p>
                       <div className="inline-block px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono text-slate-600">
                         Status: Evaluating &amp; Scoring Matches
@@ -954,7 +954,7 @@ export default function PortalResultsPage() {
                             <div className="overflow-x-auto">
                               <table className="w-full text-left border-collapse text-xs">
                                 <thead>
-                                  <tr className="border-b border-slate-200 bg-slate-50 text-[10px] font-black uppercase text-slate-400 tracking-wider">
+                                  <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-black uppercase text-slate-400 tracking-wider">
                                     <th className="py-3 px-3 w-10">#</th>
                                     <th className="py-3 px-4">Athlete</th>
                                     <th className="py-3 px-4">Belt / Division</th>
@@ -968,7 +968,7 @@ export default function PortalResultsPage() {
                                       <td className="py-3.5 px-3 font-bold text-slate-400">{athIdx + 1}</td>
                                       <td className="py-3.5 px-4 font-black text-slate-900">
                                         <div>{ath.name}</div>
-                                        <div className="text-[10px] text-slate-400 font-normal">
+                                        <div className="text-[11px] text-slate-400 font-normal">
                                           {ath.age ? `${ath.age} Yrs` : '—'} / {ath.gender || 'Male'}
                                         </div>
                                       </td>
@@ -1057,7 +1057,7 @@ export default function PortalResultsPage() {
             </div>
 
             <div className="text-center space-y-2 border-b-2 border-slate-900 pb-6 relative">
-              <div className="inline-block px-4 py-1 rounded-full bg-amber-50 border border-amber-300 text-amber-800 text-[10px] font-black uppercase tracking-widest">
+              <div className="inline-block px-4 py-1 rounded-full bg-amber-50 border border-amber-300 text-amber-800 text-[11px] font-black uppercase tracking-widest">
                 Certificate of Achievement &amp; Participation
               </div>
               <h1 className="text-3xl sm:text-4xl font-black text-slate-950 tracking-tight uppercase">
@@ -1090,14 +1090,14 @@ export default function PortalResultsPage() {
                 <div className="h-10 border-b border-dashed border-slate-400" />
                 <div>
                   <div className="text-xs font-black text-slate-900">Head Coach</div>
-                  <span className="text-[9px] text-slate-400 font-bold uppercase block">{userProfile.name}</span>
+                  <span className="text-[11px] text-slate-400 font-bold uppercase block">{userProfile.name}</span>
                 </div>
               </div>
 
               <div className="flex flex-col items-center justify-center">
                 <div className="w-20 h-20 rounded-full border-2 border-double border-red-600 text-red-700 bg-red-50/40 flex flex-col items-center justify-center p-1 transform -rotate-6 select-none">
                   <span className="text-[6px] font-black uppercase tracking-widest">OFFICIAL SEAL</span>
-                  <div className="text-[8px] font-black uppercase border-y py-0.5 w-full my-0.5">VERIFIED</div>
+                  <div className="text-[11px] font-black uppercase border-y py-0.5 w-full my-0.5">VERIFIED</div>
                   <span className="text-[6px] font-bold">TLP BOARD</span>
                 </div>
               </div>
@@ -1106,7 +1106,7 @@ export default function PortalResultsPage() {
                 <div className="h-10 border-b border-dashed border-slate-400" />
                 <div>
                   <div className="text-xs font-black text-slate-900">President / Secretary</div>
-                  <span className="text-[9px] text-slate-400 font-bold uppercase block">Team Kabirians</span>
+                  <span className="text-[11px] text-slate-400 font-bold uppercase block">Team Kabirians</span>
                 </div>
               </div>
             </div>

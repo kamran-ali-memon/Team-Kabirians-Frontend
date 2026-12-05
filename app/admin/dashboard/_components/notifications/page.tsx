@@ -74,7 +74,7 @@ export default function AdminNotificationsPage() {
           </div>
           <h3 className="text-sm font-black text-slate-900">No Notifications Yet</h3>
           <p className="text-xs text-slate-500 max-w-xs mx-auto">
-            Jab bhi koi nayi team register karegi ya payment submit hogi, uski notification yahan show hogi.
+            Notifications appear here whenever a new team registers or submits a payment.
           </p>
         </div>
       ) : (
@@ -92,7 +92,7 @@ export default function AdminNotificationsPage() {
               <div className="flex-1 min-w-0">
                 <div className="flex items-center justify-between gap-2">
                   <h4 className="text-xs font-black uppercase text-slate-900">{item.title || item.subject || 'System Alert'}</h4>
-                  <span className="text-[10px] text-slate-400 font-mono">
+                  <span className="text-[11px] text-slate-400 font-mono">
                     {item.createdAt ? new Date(item.createdAt).toLocaleDateString('en-GB') : 'Just now'}
                   </span>
                 </div>

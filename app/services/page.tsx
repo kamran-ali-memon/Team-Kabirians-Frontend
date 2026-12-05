@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { OG_IMAGE } from '@/lib/siteConfig';
 import Link from 'next/link';
 import { ArrowRight, Award, Calendar, CheckCircle2, ShieldCheck, Users } from 'lucide-react';
 import PublicFrame from '@/components/PublicFrame';
@@ -16,6 +17,8 @@ export const metadata: Metadata = {
     description:
       'Explore elite martial arts coaching, competition management, belt tests, and certification services in Pakistan.',
     url: 'https://www.tkdloverspak.com/services',
+    images: [OG_IMAGE],
+    type: 'website',
   },
 };
 
@@ -98,7 +101,7 @@ export default function ServicesPage() {
           <div className="mt-8 flex flex-wrap justify-center gap-4">
             <Link
               href="/contact"
-              className="inline-flex items-center gap-2 rounded-full bg-[#d51e2b] px-6 py-3.5 text-sm font-bold text-white transition hover:bg-red-700"
+              className="inline-flex items-center gap-2 rounded-full bg-[#C81E2C] px-6 py-3.5 text-sm font-bold text-white transition hover:bg-red-700"
             >
               Contact academy <ArrowRight className="h-4 w-4" />
             </Link>

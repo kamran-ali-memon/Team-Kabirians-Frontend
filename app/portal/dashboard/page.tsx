@@ -139,7 +139,7 @@ export default function TeamHeadDashboard() {
               : 'Payment Verification Under Review',
             message: isApproved
               ? `Registration #TLP-${String(reg._id || '').slice(-8).toUpperCase()} officially approve ho chuki hai. Accreditation pass available hai.`
-              : `Registration #TLP-${String(reg._id || '').slice(-8).toUpperCase()} ki verification review mein hai.`,
+              : `Registration #TLP-${String(reg._id || '').slice(-8).toUpperCase()} is being reviewed.`,
             type: isApproved ? 'approval' : 'payment',
             isRead: isApproved,
             createdAt: reg.createdAt || new Date(),
@@ -239,7 +239,7 @@ export default function TeamHeadDashboard() {
               >
                 <Bell className="w-4 h-4" />
                 {unreadCount > 0 && (
-                  <span className="absolute -top-1 -right-1 w-4 h-4 bg-[#E63946] text-white text-[9px] font-black rounded-full flex items-center justify-center animate-pulse shadow-xs">
+                  <span className="absolute -top-1 -right-1 w-4 h-4 bg-[#E63946] text-white text-[11px] font-black rounded-full flex items-center justify-center animate-pulse shadow-xs">
                     {unreadCount}
                   </span>
                 )}
@@ -259,7 +259,7 @@ export default function TeamHeadDashboard() {
                         <h4 className="text-xs font-black text-slate-900 uppercase tracking-wide">
                           Notifications
                         </h4>
-                        <span className="text-[10px] text-slate-400 font-bold">
+                        <span className="text-[11px] text-slate-400 font-bold">
                           {unreadCount} unread alerts
                         </span>
                       </div>
@@ -279,7 +279,7 @@ export default function TeamHeadDashboard() {
                         <div className="p-8 text-center text-slate-400 space-y-1">
                           <Bell className="w-6 h-6 mx-auto opacity-30" />
                           <p className="text-xs font-bold text-slate-700">No new notifications</p>
-                          <p className="text-[10px]">Approvals, video unlock, and results will appear here.</p>
+                          <p className="text-[11px]">Approvals, video unlock, and results will appear here.</p>
                         </div>
                       ) : (
                         portalNotifications.slice(0, 10).map((n: any, idx: number) => {
@@ -303,7 +303,7 @@ export default function TeamHeadDashboard() {
                                   <span className="font-black text-slate-900 truncate">
                                     {n.title}
                                   </span>
-                                  <span className="text-[9px] font-mono text-slate-400 whitespace-nowrap">
+                                  <span className="text-[11px] font-mono text-slate-400 whitespace-nowrap">
                                     {n.createdAt ? new Date(n.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Now'}
                                   </span>
                                 </div>
@@ -327,7 +327,7 @@ export default function TeamHeadDashboard() {
               </div>
               <div className="text-left hidden sm:block">
                 <div className="text-xs font-black text-slate-900 leading-tight">{userProfile.name}</div>
-                <div className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">{userProfile.role}</div>
+                <div className="text-[11px] text-slate-400 font-bold uppercase tracking-wider">{userProfile.role}</div>
               </div>
             </div>
 
@@ -368,7 +368,7 @@ export default function TeamHeadDashboard() {
                     <Users className="w-6 h-6" />
                   </div>
                   <div>
-                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">Total Registrations</span>
+                    <span className="text-[11px] font-black uppercase tracking-wider text-slate-400">Total Registrations</span>
                     <p className="text-2xl font-black text-slate-900 font-mono mt-0.5">{metrics.totalRegistrations}</p>
                   </div>
                 </div>
@@ -378,7 +378,7 @@ export default function TeamHeadDashboard() {
                     <Clock className="w-6 h-6" />
                   </div>
                   <div>
-                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">Pending Payments</span>
+                    <span className="text-[11px] font-black uppercase tracking-wider text-slate-400">Pending Payments</span>
                     <p className="text-2xl font-black text-slate-900 font-mono mt-0.5">{metrics.pendingPayments}</p>
                   </div>
                 </div>
@@ -388,7 +388,7 @@ export default function TeamHeadDashboard() {
                     <CheckCircle className="w-6 h-6" />
                   </div>
                   <div>
-                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">Approved Entries</span>
+                    <span className="text-[11px] font-black uppercase tracking-wider text-slate-400">Approved Entries</span>
                     <p className="text-2xl font-black text-slate-900 font-mono mt-0.5">{metrics.approved}</p>
                   </div>
                 </div>
@@ -398,7 +398,7 @@ export default function TeamHeadDashboard() {
                     <Calendar className="w-6 h-6" />
                   </div>
                   <div>
-                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">Open Events</span>
+                    <span className="text-[11px] font-black uppercase tracking-wider text-slate-400">Open Events</span>
                     <p className="text-2xl font-black text-slate-900 font-mono mt-0.5">{metrics.upcomingEventsCount}</p>
                   </div>
                 </div>
@@ -439,7 +439,7 @@ export default function TeamHeadDashboard() {
                   <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse text-xs">
                       <thead>
-                        <tr className="bg-slate-50 text-[10px] font-black uppercase text-slate-400 border-b">
+                        <tr className="bg-slate-50 text-[11px] font-black uppercase text-slate-400 border-b">
                           <th className="py-3 px-4">#</th>
                           <th className="py-3 px-4">Registration ID</th>
                           <th className="py-3 px-4">Team Name</th>
@@ -476,7 +476,7 @@ export default function TeamHeadDashboard() {
                                   #TLP-{String(reg._id || '').slice(-8).toUpperCase()}
                                 </span>
                                 {eventTitle && (
-                                  <div className="text-[10px] text-slate-400 font-medium truncate max-w-[170px] mt-1" title={eventTitle}>
+                                  <div className="text-[11px] text-slate-400 font-medium truncate max-w-[170px] mt-1" title={eventTitle}>
                                     {eventTitle}
                                   </div>
                                 )}
@@ -485,7 +485,7 @@ export default function TeamHeadDashboard() {
                                 <div className="font-black text-slate-900 text-xs">
                                   {teamName}
                                 </div>
-                                <div className="text-[10px] text-slate-400 font-medium mt-0.5">
+                                <div className="text-[11px] text-slate-400 font-medium mt-0.5">
                                   {reg.createdAt ? new Date(reg.createdAt).toLocaleDateString('en-GB') : 'Registered'}
                                 </div>
                               </td>
@@ -494,8 +494,8 @@ export default function TeamHeadDashboard() {
                                   <div className="font-black text-slate-900 text-xs truncate max-w-[200px]" title={athleteNames || `${teamName} Athlete(s)`}>
                                     {athleteNames || `${teamName} Athletes`}
                                   </div>
-                                  <div className="text-[10px] text-slate-500 font-semibold flex items-center gap-1.5 mt-0.5">
-                                    <span className="px-1.5 py-0.5 bg-blue-50 text-[#1E3A8A] rounded text-[9px] font-black border border-blue-200">
+                                  <div className="text-[11px] text-slate-500 font-semibold flex items-center gap-1.5 mt-0.5">
+                                    <span className="px-1.5 py-0.5 bg-blue-50 text-[#1E3A8A] rounded text-[11px] font-black border border-blue-200">
                                       {athletesCount} {athletesCount === 1 ? 'Player' : 'Players'}
                                     </span>
                                   </div>
@@ -506,7 +506,7 @@ export default function TeamHeadDashboard() {
                               </td>
                               <td className="py-3.5 px-4 text-right whitespace-nowrap">
                                 <span
-                                  className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase ${
+                                  className={`px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase ${
                                     (reg.registrationStatus || reg.status || '').toLowerCase() === 'approved'
                                       ? 'bg-emerald-50 text-emerald-700'
                                       : 'bg-amber-50 text-amber-700'

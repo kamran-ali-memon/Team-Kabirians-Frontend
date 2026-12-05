@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
+import { SITE_URL, OG_IMAGE } from '@/lib/siteConfig';
 
-const SITE_URL = 'https://www.tkdloverspak.com';
 
 export const viewport: Viewport = {
   themeColor: '#1E3A8A',
@@ -17,19 +17,6 @@ export const metadata: Metadata = {
   },
   description:
     'Official portal of Team Kabirians Taekwondo, proudly associated with Pakistan Taekwondo Lovers. Explore national and international tournaments, athlete profiles, championship results, and martial arts training in Pakistan.',
-  keywords: [
-    'Taekwondo Pakistan',
-    'Team Kabirians',
-    'Pakistan Taekwondo Lovers',
-    'martial arts events Pakistan',
-    'Taekwondo championship Pakistan',
-    'Kabirwala Taekwondo',
-    'sports registrations Pakistan',
-    'Taekwondo competition results',
-    'Master Muhammad Asif Ali Nadir',
-    'Taekwondo club Kabirwala',
-    'martial arts training Punjab',
-  ],
   authors: [{ name: 'Team Kabirians Taekwondo', url: SITE_URL }],
   creator: 'Team Kabirians Taekwondo',
   publisher: 'Pakistan Taekwondo Lovers',
@@ -39,23 +26,13 @@ export const metadata: Metadata = {
     address: false,
     telephone: false,
   },
-  alternates: {
-    canonical: '/',
-  },
   openGraph: {
     title: 'Team Kabirians Taekwondo | Premier Martial Arts & Events Portal',
     description:
       'Official portal of Team Kabirians Taekwondo and Pakistan Taekwondo Lovers. Explore tournaments, online championships, athlete profiles, and verified competition results.',
     url: SITE_URL,
     siteName: 'Team Kabirians Taekwondo',
-    images: [
-      {
-        url: '/assets/team-kabirians-full.png',
-        width: 1200,
-        height: 630,
-        alt: 'Team Kabirians Taekwondo & Pakistan Taekwondo Lovers',
-      },
-    ],
+    images: [OG_IMAGE],
     locale: 'en_PK',
     type: 'website',
   },
@@ -77,15 +54,6 @@ export const metadata: Metadata = {
       'max-image-preview': 'large',
       'max-snippet': -1,
     },
-  },
-  icons: {
-    icon: [
-      { url: '/favicon.ico' },
-      { url: '/icon.png', type: 'image/png' },
-      { url: '/assets/team-kabirians-shield.png', type: 'image/png' },
-    ],
-    shortcut: '/favicon.ico',
-    apple: '/icon.png',
   },
   verification: {
     google: 'lcdZDo6-feaPzoeTMAvIgBHXDKlqCnhey2jARX_vLFQ',
@@ -135,7 +103,7 @@ export default function RootLayout({
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
-            __html: JSON.stringify(sportsOrganizationSchema),
+            __html: JSON.stringify(sportsOrganizationSchema).replace(/</g, '\\u003c'),
           }}
         />
       </head>

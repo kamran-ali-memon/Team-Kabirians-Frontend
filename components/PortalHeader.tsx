@@ -129,7 +129,7 @@ export default function PortalHeader({ searchPlaceholder = 'Search tournament...
           >
             <Bell className="w-4 h-4" />
             {unreadCount > 0 && (
-              <span className="absolute -top-1 -right-1 w-4 h-4 bg-[#E63946] text-white text-[9px] font-black rounded-full flex items-center justify-center animate-pulse shadow-xs">
+              <span className="absolute -top-1 -right-1 w-4 h-4 bg-[#E63946] text-white text-[11px] font-black rounded-full flex items-center justify-center animate-pulse shadow-xs">
                 {unreadCount}
               </span>
             )}
@@ -148,7 +148,7 @@ export default function PortalHeader({ searchPlaceholder = 'Search tournament...
                     <h4 className="text-xs font-black text-slate-900 uppercase tracking-wide">
                       Notifications
                     </h4>
-                    <span className="text-[10px] text-slate-400 font-bold">
+                    <span className="text-[11px] text-slate-400 font-bold">
                       {unreadCount} unread alerts
                     </span>
                   </div>
@@ -168,7 +168,7 @@ export default function PortalHeader({ searchPlaceholder = 'Search tournament...
                     <div className="p-8 text-center text-slate-400 space-y-1">
                       <Bell className="w-6 h-6 mx-auto opacity-30" />
                       <p className="text-xs font-bold text-slate-700">No new notifications</p>
-                      <p className="text-[10px]">Approvals, video unlock, and results will appear here.</p>
+                      <p className="text-[11px]">Approvals, video unlock, and results will appear here.</p>
                     </div>
                   ) : (
                     portalNotifications.slice(0, 10).map((n: any, idx: number) => {
@@ -192,7 +192,7 @@ export default function PortalHeader({ searchPlaceholder = 'Search tournament...
                               <span className="font-black text-slate-900 truncate">
                                 {n.title}
                               </span>
-                              <span className="text-[9px] font-mono text-slate-400 whitespace-nowrap">
+                              <span className="text-[11px] font-mono text-slate-400 whitespace-nowrap">
                                 {n.createdAt ? new Date(n.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Now'}
                               </span>
                             </div>
@@ -217,7 +217,7 @@ export default function PortalHeader({ searchPlaceholder = 'Search tournament...
           </div>
           <div className="text-left hidden sm:block">
             <div className="text-xs font-black text-slate-900 leading-tight">{userProfile.name}</div>
-            <div className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">{userProfile.role}</div>
+            <div className="text-[11px] text-slate-400 font-bold uppercase tracking-wider">{userProfile.role}</div>
           </div>
         </div>
 

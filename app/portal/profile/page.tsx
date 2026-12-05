@@ -238,15 +238,7 @@ export default function PortalProfilePage() {
         address: formData.address,
       };
 
-      try {
-        await api.put('/portal/profile', payload);
-      } catch (e1) {
-        try {
-          await api.patch('/users/profile', payload);
-        } catch (e2) {
-          console.warn('Profile API fallback to local storage');
-        }
-      }
+      await api.put('/portal/profile', payload);
 
       const stored = localStorage.getItem('user');
       let currentObj = {};
@@ -257,10 +249,10 @@ export default function PortalProfilePage() {
       localStorage.setItem('user', JSON.stringify(newStoredUser));
 
       setUserProfile((prev) => ({ ...prev, ...payload }));
-      showNotice('Profile information kamyabi se update ho gayi!', 'success');
+      showNotice('Profile updated.', 'success');
     } catch (err: any) {
       console.error('Profile update failed:', err);
-      showNotice(err.response?.data?.message || 'Profile update karne mein masla hua.', 'error');
+      showNotice(err.response?.data?.message || 'Could not update your profile. Please try again.', 'error');
     } finally {
       setSavingProfile(false);
     }
@@ -270,15 +262,15 @@ export default function PortalProfilePage() {
     e.preventDefault();
 
     if (!passwordData.currentPassword) {
-      showNotice('Kripya apna current password likhein.', 'error');
+      showNotice('Please enter your current password.', 'error');
       return;
     }
-    if (passwordData.newPassword.length < 6) {
-      showNotice('Naya password kam az kam 6 characters ka hona chahiye.', 'error');
+    if (passwordData.newPassword.length < 8) {
+      showNotice('New password must be at least 8 characters long.', 'error');
       return;
     }
     if (passwordData.newPassword !== passwordData.confirmPassword) {
-      showNotice('Naya password aur confirm password match nahi kar rahe.', 'error');
+      showNotice('The new password and confirmation do not match.', 'error');
       return;
     }
 
@@ -290,17 +282,13 @@ export default function PortalProfilePage() {
         newPassword: passwordData.newPassword,
       };
 
-      try {
-        await api.put('/portal/change-password', payload);
-      } catch (e1) {
-        await api.put('/auth/change-password', payload);
-      }
+      await api.put('/portal/change-password', payload);
 
       setPasswordData({ currentPassword: '', newPassword: '', confirmPassword: '' });
-      showNotice('Password kamyabi se change ho gaya!', 'success');
+      showNotice('Password changed successfully.', 'success');
     } catch (err: any) {
       console.error('Password change error:', err);
-      showNotice(err.response?.data?.message || 'Password update karne mein masla hua.', 'error');
+      showNotice(err.response?.data?.message || 'Could not update your password. Please try again.', 'error');
     } finally {
       setSavingPassword(false);
     }
@@ -346,7 +334,7 @@ export default function PortalProfilePage() {
               >
                 <Bell className="w-4 h-4" />
                 {unreadCount > 0 && (
-                  <span className="absolute -top-1 -right-1 w-4 h-4 bg-[#E63946] text-white text-[9px] font-black rounded-full flex items-center justify-center animate-pulse shadow-xs">
+                  <span className="absolute -top-1 -right-1 w-4 h-4 bg-[#E63946] text-white text-[11px] font-black rounded-full flex items-center justify-center animate-pulse shadow-xs">
                     {unreadCount}
                   </span>
                 )}
@@ -366,7 +354,7 @@ export default function PortalProfilePage() {
                         <h4 className="text-xs font-black text-slate-900 uppercase tracking-wide">
                           Notifications
                         </h4>
-                        <span className="text-[10px] text-slate-400 font-bold">
+                        <span className="text-[11px] text-slate-400 font-bold">
                           {unreadCount} unread alerts
                         </span>
                       </div>
@@ -386,7 +374,7 @@ export default function PortalProfilePage() {
                         <div className="p-8 text-center text-slate-400 space-y-1">
                           <Bell className="w-6 h-6 mx-auto opacity-30" />
                           <p className="text-xs font-bold text-slate-700">No new notifications</p>
-                          <p className="text-[10px]">Approvals, video unlock, and results will appear here.</p>
+                          <p className="text-[11px]">Approvals, video unlock, and results will appear here.</p>
                         </div>
                       ) : (
                         portalNotifications.slice(0, 10).map((n: any, idx: number) => {
@@ -419,7 +407,7 @@ export default function PortalProfilePage() {
                                   <span className={`truncate ${isRead ? 'text-slate-800' : 'text-slate-950 font-black'}`}>
                                     {n.title}
                                   </span>
-                                  <span className="text-[9px] font-mono text-slate-400 whitespace-nowrap">
+                                  <span className="text-[11px] font-mono text-slate-400 whitespace-nowrap">
                                     {n.createdAt ? new Date(n.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Now'}
                                   </span>
                                 </div>
@@ -443,7 +431,7 @@ export default function PortalProfilePage() {
               </div>
               <div className="text-left hidden sm:block">
                 <div className="text-xs font-black text-slate-900 leading-tight">{userProfile.name}</div>
-                <div className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">{userProfile.role}</div>
+                <div className="text-[11px] text-slate-400 font-bold uppercase tracking-wider">{userProfile.role}</div>
               </div>
             </div>
 
@@ -496,7 +484,7 @@ export default function PortalProfilePage() {
                   <div>
                     <div className="flex items-center gap-2">
                       <h1 className="text-xl sm:text-2xl font-black tracking-tight">{userProfile.name}</h1>
-                      <span className="px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+                      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
                         Active Head
                       </span>
                     </div>
@@ -509,7 +497,7 @@ export default function PortalProfilePage() {
                 </div>
 
                 <div className="px-4 py-2.5 rounded-2xl bg-white/10 border border-white/10 text-right sm:text-left">
-                  <span className="text-[10px] font-bold uppercase text-slate-400 block">Designation</span>
+                  <span className="text-[11px] font-bold uppercase text-slate-400 block">Designation</span>
                   <span className="text-xs font-black text-white">{userProfile.role}</span>
                 </div>
               </div>

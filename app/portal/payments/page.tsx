@@ -308,22 +308,7 @@ export default function PortalPaymentsPage() {
           const d = res2.data?.data || {};
           if (Array.isArray(d.registrations)) myRegs = d.registrations;
         } catch (e2) {
-          try {
-            const res3 = await api.get('/admin/dashboard');
-            const d3 = res3.data?.data || {};
-            if (Array.isArray(d3.events) && allEvents.length === 0) allEvents = d3.events;
-            if (Array.isArray(d3.registrations)) {
-              const uId = String(currentUser._id || currentUser.id || '');
-              const uEmail = (currentUser.email || '').toLowerCase();
-              myRegs = d3.registrations.filter((r: any) => {
-                const rUserId = String(r.userId?._id || r.userId || '');
-                const rEmail = (r.email || r.coachEmail || r.userId?.email || '').toLowerCase();
-                return (uId && rUserId === uId) || (uEmail && rEmail === uEmail);
-              });
-            }
-          } catch (e3) {
-            console.warn('Fallback payments fetch failed');
-          }
+          console.warn('Fallback payments fetch failed');
         }
       }
 
@@ -481,7 +466,7 @@ export default function PortalPaymentsPage() {
               >
                 <Bell className="w-4 h-4" />
                 {unreadCount > 0 && (
-                  <span className="absolute -top-1 -right-1 w-4 h-4 bg-[#E63946] text-white text-[9px] font-black rounded-full flex items-center justify-center animate-pulse shadow-xs">
+                  <span className="absolute -top-1 -right-1 w-4 h-4 bg-[#E63946] text-white text-[11px] font-black rounded-full flex items-center justify-center animate-pulse shadow-xs">
                     {unreadCount}
                   </span>
                 )}
@@ -501,7 +486,7 @@ export default function PortalPaymentsPage() {
                         <h4 className="text-xs font-black text-slate-900 uppercase tracking-wide">
                           Notifications
                         </h4>
-                        <span className="text-[10px] text-slate-400 font-bold">
+                        <span className="text-[11px] text-slate-400 font-bold">
                           {unreadCount} unread alerts
                         </span>
                       </div>
@@ -521,7 +506,7 @@ export default function PortalPaymentsPage() {
                         <div className="p-8 text-center text-slate-400 space-y-1">
                           <Bell className="w-6 h-6 mx-auto opacity-30" />
                           <p className="text-xs font-bold text-slate-700">No new notifications</p>
-                          <p className="text-[10px]">Approvals, video unlock, and results will appear here.</p>
+                          <p className="text-[11px]">Approvals, video unlock, and results will appear here.</p>
                         </div>
                       ) : (
                         portalNotifications.slice(0, 10).map((n: any, idx: number) => {
@@ -554,7 +539,7 @@ export default function PortalPaymentsPage() {
                                   <span className={`truncate ${isRead ? 'text-slate-800' : 'text-slate-950 font-black'}`}>
                                     {n.title}
                                   </span>
-                                  <span className="text-[9px] font-mono text-slate-400 whitespace-nowrap">
+                                  <span className="text-[11px] font-mono text-slate-400 whitespace-nowrap">
                                     {n.createdAt ? new Date(n.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Now'}
                                   </span>
                                 </div>
@@ -578,7 +563,7 @@ export default function PortalPaymentsPage() {
               </div>
               <div className="text-left hidden sm:block">
                 <div className="text-xs font-black text-slate-900 leading-tight">{userProfile.name}</div>
-                <div className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">{userProfile.role}</div>
+                <div className="text-[11px] text-slate-400 font-bold uppercase tracking-wider">{userProfile.role}</div>
               </div>
             </div>
 
@@ -667,11 +652,11 @@ export default function PortalPaymentsPage() {
                                 </div>
                                 <div className="flex flex-col items-end gap-1">
                                   {anyAdjusted && (
-                                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-purple-50 text-purple-700 border border-purple-200">
+                                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase bg-purple-50 text-purple-700 border border-purple-200">
                                       Fee Adjusted by Admin
                                     </span>
                                   )}
-                                  <span className={`px-3 py-1 rounded-full text-[10px] font-black uppercase border ${
+                                  <span className={`px-3 py-1 rounded-full text-[11px] font-black uppercase border ${
                                     allApproved ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-blue-50 text-blue-700 border-blue-200'
                                   }`}>
                                     {allApproved ? '✓ Verified & Enrolled' : 'Under Review'}
@@ -751,7 +736,7 @@ export default function PortalPaymentsPage() {
                       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 animate-in fade-in">
                         {/* 1. PKR Fee Counter */}
                         <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-2xs">
-                          <span className="text-[10px] font-black uppercase text-slate-400 block tracking-wider">
+                          <span className="text-[11px] font-black uppercase text-slate-400 block tracking-wider">
                             Total Fee (PKR)
                           </span>
                           <span className="text-2xl font-black text-slate-900 font-mono mt-1 block">
@@ -764,7 +749,7 @@ export default function PortalPaymentsPage() {
 
                         {/* 2. USD Dollar Fee Counter */}
                         <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-2xs">
-                          <span className="text-[10px] font-black uppercase text-slate-400 block tracking-wider">
+                          <span className="text-[11px] font-black uppercase text-slate-400 block tracking-wider">
                             Total Fee (USD)
                           </span>
                           <span className="text-2xl font-black text-blue-600 font-mono mt-1 block">
@@ -777,7 +762,7 @@ export default function PortalPaymentsPage() {
 
                         {/* 3. Payment Status */}
                         <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-2xs">
-                          <span className="text-[10px] font-black uppercase text-slate-400 block tracking-wider">
+                          <span className="text-[11px] font-black uppercase text-slate-400 block tracking-wider">
                             Payment Status
                           </span>
                           <div className="mt-2">
@@ -796,7 +781,7 @@ export default function PortalPaymentsPage() {
 
                         {/* 4. Payment Mode */}
                         <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-2xs">
-                          <span className="text-[10px] font-black uppercase text-slate-400 block tracking-wider">
+                          <span className="text-[11px] font-black uppercase text-slate-400 block tracking-wider">
                             Payment Mode
                           </span>
                           <span className="text-sm font-black text-slate-900 mt-2 block">
@@ -880,11 +865,11 @@ export default function PortalPaymentsPage() {
 
                             <div className="flex gap-2 items-center flex-wrap">
                               {isAdminOverridden && (
-                                <span className="px-3 py-1 rounded-full text-[10px] font-black uppercase bg-purple-50 text-purple-700 border border-purple-200">
+                                <span className="px-3 py-1 rounded-full text-[11px] font-black uppercase bg-purple-50 text-purple-700 border border-purple-200">
                                   Fee Adjusted by Admin
                                 </span>
                               )}
-                              <span className={`px-3 py-1 rounded-full text-[10px] font-black uppercase border ${
+                              <span className={`px-3 py-1 rounded-full text-[11px] font-black uppercase border ${
                                 isApproved ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : isDraft ? 'bg-amber-50 text-amber-800 border-amber-300' : 'bg-blue-50 text-blue-700 border-blue-200'
                               }`}>
                                 {isApproved ? '✓ Verified & Cleared' : isDraft ? 'Draft (Payment Pending)' : 'Under Review'}
@@ -897,7 +882,7 @@ export default function PortalPaymentsPage() {
                             {/* Left: Official Payment Slip */}
                             <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200 space-y-3">
                               <div className="flex justify-between items-center">
-                                <span className="font-black text-slate-700 uppercase text-[10px] block">
+                                <span className="font-black text-slate-700 uppercase text-[11px] block">
                                   Official Payment Proof Slip
                                 </span>
                                 {officialSlip && (
@@ -932,7 +917,7 @@ export default function PortalPaymentsPage() {
                                   {isDraft ? (
                                     <div className="flex flex-col items-center gap-2 p-2">
                                       <span className="font-black text-amber-900 text-xs">Draft Registration (Unpaid)</span>
-                                      <span className="text-[10px] text-amber-700">Attach bank slip to submit to admin</span>
+                                      <span className="text-[11px] text-amber-700">Attach bank slip to submit to admin</span>
                                       <button
                                         type="button"
                                         onClick={() => {
@@ -955,7 +940,7 @@ export default function PortalPaymentsPage() {
 
                             {/* Right: Payment Ledger Details */}
                             <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200 space-y-4">
-                              <span className="font-black text-slate-700 uppercase text-[10px] block">
+                              <span className="font-black text-slate-700 uppercase text-[11px] block">
                                 Payment &amp; Package Summary
                               </span>
 
@@ -967,7 +952,7 @@ export default function PortalPaymentsPage() {
                                       {isRegUSD ? `$${currentTotalFee.toLocaleString()} USD` : `PKR ${currentTotalFee.toLocaleString()}`}
                                     </strong>
                                     {isAdminOverridden && (
-                                      <span className="block text-[10px] font-bold text-purple-700">
+                                      <span className="block text-[11px] font-bold text-purple-700">
                                         (Fee Adjusted by Admin)
                                       </span>
                                     )}
@@ -1115,7 +1100,7 @@ export default function PortalPaymentsPage() {
                     <div className="bg-white rounded-3xl max-w-xl w-full p-6 sm:p-8 space-y-5 shadow-2xl border border-slate-200 max-h-[92vh] overflow-y-auto">
                       <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                         <div>
-                          <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">Complete Registration</span>
+                          <span className="text-[11px] font-black uppercase tracking-wider text-slate-400">Complete Registration</span>
                           <h3 className="text-lg font-black text-slate-900">
                             Pay Now &amp; Attach Bank Slip
                           </h3>
@@ -1141,7 +1126,7 @@ export default function PortalPaymentsPage() {
                             {(activeDraftPaymentReg.athletes || []).length} Athletes &bull; {totalCatsCount} Category {totalCatsCount === 1 ? 'Entry' : 'Entries'}
                           </div>
                         </div>
-                        <span className="self-start sm:self-auto px-3 py-1 rounded-full text-[10px] font-black uppercase bg-amber-50 text-amber-800 border border-amber-200">
+                        <span className="self-start sm:self-auto px-3 py-1 rounded-full text-[11px] font-black uppercase bg-amber-50 text-amber-800 border border-amber-200">
                           Draft (Unpaid)
                         </span>
                       </div>
@@ -1154,7 +1139,7 @@ export default function PortalPaymentsPage() {
                             <span>Late Registration Window Active</span>
                           </div>
                           <p className="text-[11px] text-amber-800 leading-relaxed">
-                            Aap nay registration draft standard deadline mein save ki thi, lekin payment late fee deadline ke doran ho rahi hai. Tournament rules ke mutabiq <strong>{isUSD ? '$' + perCategoryLateRate : 'PKR ' + perCategoryLateRate.toLocaleString()}</strong> fi category late surcharge dynamically shamil kar diya gaya hai.
+                            You saved this draft before the standard deadline, but payment is being made during the late-fee period. Under the tournament rules a late surcharge of <strong>{isUSD ? '$' + perCategoryLateRate : 'PKR ' + perCategoryLateRate.toLocaleString()}</strong> per category has been added.
                           </p>
                         </div>
                       ) : (
@@ -1170,26 +1155,26 @@ export default function PortalPaymentsPage() {
                           <span className="text-[11px] font-black uppercase tracking-wider text-blue-900">
                             Official Bank Account Details
                           </span>
-                          <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800 border border-blue-200">
+                          <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800 border border-blue-200">
                             {isUSD ? 'International USD' : 'Local PKR'}
                           </span>
                         </div>
 
                         <div className="grid grid-cols-2 gap-2 text-xs">
                           <div className="p-2.5 rounded-xl bg-white/80 border border-blue-100">
-                            <span className="text-[10px] font-bold uppercase text-slate-400 block">Bank Name</span>
+                            <span className="text-[11px] font-bold uppercase text-slate-400 block">Bank Name</span>
                             <strong className="text-slate-900">{event?.bankDetails?.bankName || event?.bankName || 'Organizer Bank'}</strong>
                           </div>
                           <div className="p-2.5 rounded-xl bg-white/80 border border-blue-100">
-                            <span className="text-[10px] font-bold uppercase text-slate-400 block">Account Title</span>
+                            <span className="text-[11px] font-bold uppercase text-slate-400 block">Account Title</span>
                             <strong className="text-slate-900">{event?.bankDetails?.accountTitle || event?.accountTitle || 'Event Organizer'}</strong>
                           </div>
                           <div className="p-2.5 rounded-xl bg-white/80 border border-blue-100">
-                            <span className="text-[10px] font-bold uppercase text-slate-400 block">Account No.</span>
+                            <span className="text-[11px] font-bold uppercase text-slate-400 block">Account No.</span>
                             <strong className="text-slate-900 font-mono">{event?.bankDetails?.accountNumber || event?.accountNumber || '—'}</strong>
                           </div>
                           <div className="p-2.5 rounded-xl bg-white/80 border border-blue-100">
-                            <span className="text-[10px] font-bold uppercase text-slate-400 block">IBAN / Swift</span>
+                            <span className="text-[11px] font-bold uppercase text-slate-400 block">IBAN / Swift</span>
                             <strong className="text-slate-900 font-mono">{event?.bankDetails?.iban || event?.iban || '—'}</strong>
                           </div>
                         </div>
@@ -1280,7 +1265,7 @@ export default function PortalPaymentsPage() {
                             required
                             className="w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-[#1E3A8A] hover:file:bg-blue-100 cursor-pointer"
                           />
-                          <p className="text-[10px] text-slate-400 mt-1">
+                          <p className="text-[11px] text-slate-400 mt-1">
                             Accepted formats: JPEG, PNG, PDF. Max file size: 10MB.
                           </p>
                         </div>

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { OG_IMAGE } from '@/lib/siteConfig';
 
 export const metadata: Metadata = {
   title: 'Championship Results & Standings',
@@ -12,6 +13,8 @@ export const metadata: Metadata = {
     description:
       'View verified results, winners, and category medalists for Taekwondo competitions across Pakistan.',
     url: 'https://www.tkdloverspak.com/results',
+    images: [OG_IMAGE],
+    type: 'website',
   },
 };
 

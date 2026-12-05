@@ -1,3 +1,5 @@
+import { OG_IMAGE } from '@/lib/siteConfig';
+import { API_URL } from '@/lib/siteConfig';
 import type { Metadata } from 'next';
 
 type Props = {
@@ -7,10 +9,7 @@ type Props = {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
-  const apiUrl = (
-    process.env.NEXT_PUBLIC_API_URL || 
-    'https://team-kabirians-backend-1.onrender.com/api/v1'
-  ).replace(/\/$/, '');
+  const apiUrl = API_URL;
 
   try {
     const res = await fetch(`${apiUrl}/events/public`, {
@@ -32,7 +31,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
             title: `Register: ${ev.title} | Team Kabirians`,
             description: `Official registration portal for ${ev.title}. Submit athlete entries and category choices.`,
             url: `https://www.tkdloverspak.com/events/${id}/register`,
-            images: ev.coverImageUrl ? [{ url: ev.coverImageUrl, alt: ev.title }] : undefined,
+            images: ev.coverImageUrl ? [{ url: ev.coverImageUrl, alt: ev.title }] : [OG_IMAGE],
           },
         };
       }

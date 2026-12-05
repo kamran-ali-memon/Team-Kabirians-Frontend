@@ -232,8 +232,8 @@ export default function AdminDashboardPage() {
 
   // Tab 10: Settings State
   const [settingsForm, setSettingsForm] = useState({
-    websiteName: 'EventPortal',
-    contactEmail: 'admin@eventportal.com',
+    websiteName: 'Team Kabirians Taekwondo',
+    contactEmail: '',
     contactPhone: '+92 300 1234567',
     address: 'Karachi, Pakistan'
   });
@@ -532,7 +532,7 @@ export default function AdminDashboardPage() {
     const registrationId = typeof registrationOrId === 'string' ? registrationOrId : getRegId(registrationOrId);
 
     if (!registrationId || registrationId === 'undefined' || registrationId === 'null') {
-      showNotice('Registration ID nahi mili. Page refresh karke dobara try karein.', 'error');
+      showNotice('Registration ID not found. Please refresh the page and try again.', 'error');
       return;
     }
 
@@ -822,13 +822,13 @@ export default function AdminDashboardPage() {
       const isApproved = status === 'approved';
       showNotice(
         isApproved
-          ? `Team ke tamam receipts aur batches ki payment successfully APPROVE kar di gayi hai!`
-          : `Team ke tamam receipts aur batches REJECT kar diye gaye hain.`,
+          ? `All of this team's receipts and batches have been approved.`
+          : `All of this team's receipts and batches have been rejected.`,
         isApproved ? 'success' : 'reject',
         isApproved ? 'All Batches Approved' : 'All Batches Rejected'
       );
     } catch (err: any) {
-      showNotice(err.message || 'Payment verify karne mein masla hua.', 'error', 'Error');
+      showNotice(err.message || 'Could not verify the payment. Please try again.', 'error', 'Error');
     }
   };
 
@@ -972,7 +972,7 @@ export default function AdminDashboardPage() {
     );
 
     if (matchingResults.length === 0) {
-      showNotice('Pehle players ko medals assign karein.', 'error');
+      showNotice('Assign medals to players first.', 'error');
       return;
     }
 
@@ -994,8 +994,8 @@ export default function AdminDashboardPage() {
 
     showNotice(
       publishState
-        ? 'Is division ke tamam results PUBLIC (Live) kar diye gaye hain!'
-        : 'Is division ke tamam results PRIVATE (Draft) kar diye gaye hain!',
+        ? 'All results in this division are now public (live).'
+        : 'All results in this division are now private (draft).',
       'success'
     );
   };
@@ -1571,10 +1571,10 @@ export default function AdminDashboardPage() {
         <div className="flex flex-col flex-1 min-h-0">
           <div className="h-20 flex items-center justify-between px-6 border-b border-slate-800 shrink-0">
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 bg-gradient-to-tr from-red-600 to-rose-600 rounded-xl flex items-center justify-center text-white font-black">K</div>
+              <img src="/assets/team-kabirians-shield.png" alt="" width={36} height={36} className="w-9 h-9 rounded-xl bg-white object-contain p-0.5" />
               <div>
-                <div className="text-white font-black text-lg leading-none">Event<span className="text-[#E63946]">Portal</span></div>
-                <div className="text-[10px] uppercase font-bold text-slate-400 mt-1">Admin Portal</div>
+                <div className="text-white font-black text-lg leading-none">Team <span className="text-red-400">Kabirians</span></div>
+                <div className="text-[11px] uppercase font-bold text-slate-300 mt-1">Admin Portal</div>
               </div>
             </div>
             <button
@@ -1632,7 +1632,7 @@ export default function AdminDashboardPage() {
 
         <div className="p-4 m-4 rounded-2xl bg-gradient-to-b from-slate-900 to-[#101b3d] border border-slate-800 text-center shrink-0">
           <div className="text-[11px] font-bold text-white">Organize • Manage • Inspire</div>
-          <div className="text-[9px] text-slate-400 mt-0.5 font-medium">Team Kabirians Championship</div>
+          <div className="text-[11px] text-slate-400 mt-0.5 font-medium">Team Kabirians Championship</div>
         </div>
       </aside>
 
@@ -1667,7 +1667,7 @@ export default function AdminDashboardPage() {
             <button onClick={() => setActiveNav('Notifications')} className="relative p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-600 cursor-pointer">
               <Bell className="w-4 h-4" />
               {pendingApprovals > 0 && (
-                <span className="absolute -top-1 -right-1 w-4 h-4 bg-[#E63946] text-white text-[9px] font-black rounded-full flex items-center justify-center">
+                <span className="absolute -top-1 -right-1 w-4 h-4 bg-[#E63946] text-white text-[11px] font-black rounded-full flex items-center justify-center">
                   {pendingApprovals}
                 </span>
               )}
@@ -1677,7 +1677,7 @@ export default function AdminDashboardPage() {
               <div className="w-9 h-9 rounded-xl bg-[#0B132B] text-white font-black text-sm flex items-center justify-center">A</div>
               <div className="text-left hidden sm:block">
                 <div className="text-xs font-bold text-slate-900">Admin</div>
-                <div className="text-[10px] text-slate-400">Master Console</div>
+                <div className="text-[11px] text-slate-400">Master Console</div>
               </div>
             </button>
             <button onClick={handleSignOut} title="Sign Out" className="text-slate-400 hover:text-red-600 cursor-pointer p-1.5"><LogOut className="w-4 h-4" /></button>
@@ -1755,7 +1755,7 @@ export default function AdminDashboardPage() {
                     <div className={`w-10 h-10 rounded-xl ${k.bg} text-white flex items-center justify-center mb-3`}><k.icon className="w-5 h-5" /></div>
                     <div className="text-[11px] font-bold text-slate-500 uppercase">{k.label}</div>
                     <div className="text-2xl font-black text-slate-900 mt-1">{k.val}</div>
-                    <div className="text-[10px] text-emerald-600 font-bold mt-1">{k.trend}</div>
+                    <div className="text-[11px] text-emerald-600 font-bold mt-1">{k.trend}</div>
                   </div>
                 ))}
               </div>
@@ -1829,10 +1829,10 @@ export default function AdminDashboardPage() {
                               >
                                 <Edit className="w-3.5 h-3.5 text-blue-600" />
                               </button>
-                              {isLive && <span className="px-3 py-1 rounded-full text-[10px] font-black uppercase bg-red-600 text-white shadow-md animate-pulse">LIVE NOW</span>}
-                              {evStatus === 'upcoming' && <span className="px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-[#059669] text-white shadow-md">UPCOMING</span>}
-                              {isClosed && <span className="px-3 py-1 rounded-full text-[10px] font-black uppercase bg-amber-600 text-white shadow-md">CLOSED</span>}
-                              {isEnded && <span className="px-3 py-1 rounded-full text-[10px] font-black uppercase bg-slate-800 text-slate-300 shadow-md">ENDED</span>}
+                              {isLive && <span className="px-3 py-1 rounded-full text-[11px] font-black uppercase bg-red-600 text-white shadow-md animate-pulse">LIVE NOW</span>}
+                              {evStatus === 'upcoming' && <span className="px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-[#059669] text-white shadow-md">UPCOMING</span>}
+                              {isClosed && <span className="px-3 py-1 rounded-full text-[11px] font-black uppercase bg-amber-600 text-white shadow-md">CLOSED</span>}
+                              {isEnded && <span className="px-3 py-1 rounded-full text-[11px] font-black uppercase bg-slate-800 text-slate-300 shadow-md">ENDED</span>}
                             </div>
 
                             <div className="absolute bottom-3.5 left-3.5">
@@ -1937,7 +1937,7 @@ export default function AdminDashboardPage() {
                       return (
                         <div key={ev._id} className="bg-white p-6 rounded-3xl border border-slate-200 shadow-2xs hover:border-[#1E3A8A] hover:shadow-md transition space-y-4 group">
                           <div className="flex justify-between items-start">
-                            <span className="text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full bg-blue-50 text-[#1E3A8A]">{ev.eventType}</span>
+                            <span className="text-[11px] font-black uppercase px-2.5 py-0.5 rounded-full bg-blue-50 text-[#1E3A8A]">{ev.eventType}</span>
                             <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-2.5 py-0.5 rounded-full">{totalAthletesInEvent} Athletes</span>
                           </div>
                           <div onClick={() => setSelectedCatEvent(ev)} className="cursor-pointer">
@@ -2041,7 +2041,7 @@ export default function AdminDashboardPage() {
                                   <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#1E3A8A] flex items-center justify-center font-bold"><Layers className="w-5 h-5" /></div>
                                   <div>
                                     <h3 className="text-base font-black text-slate-900">{cat.name}</h3>
-                                    <span className="text-[10px] font-bold uppercase text-slate-400">Division #{idx + 1}</span>
+                                    <span className="text-[11px] font-bold uppercase text-slate-400">Division #{idx + 1}</span>
                                   </div>
                                 </div>
                                 <div className="flex flex-wrap items-center gap-3">
@@ -2053,14 +2053,14 @@ export default function AdminDashboardPage() {
                                     className="bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-3.5 py-1.5 rounded-xl text-right cursor-pointer transition shadow-2xs group"
                                     title="Click to view enrolled athlete roster"
                                   >
-                                    <span className="text-[10px] font-bold uppercase text-emerald-700 block">Enrolled Athletes</span>
+                                    <span className="text-[11px] font-bold uppercase text-emerald-700 block">Enrolled Athletes</span>
                                     <span className="text-sm font-black text-emerald-800 flex items-center justify-end gap-1">
                                       {registeredCount} Registered
                                       <Users className="w-3.5 h-3.5 text-emerald-600 opacity-70 group-hover:opacity-100" />
                                     </span>
                                   </div>
                                   <div className="bg-slate-50 border border-slate-200 px-3.5 py-1.5 rounded-xl text-right font-mono text-xs">
-                                    <span className="text-[10px] font-bold uppercase text-slate-400 block font-sans">Dual Pricing</span>
+                                    <span className="text-[11px] font-bold uppercase text-slate-400 block font-sans">Dual Pricing</span>
                                     <span className="font-bold text-slate-800">PKR {cat.baseFee?.toLocaleString() || 0}</span>
                                     <span className="text-[11px] text-blue-700 font-bold block">${cat.baseFeeUSD || 20} USD</span>
                                   </div>
@@ -2097,9 +2097,9 @@ export default function AdminDashboardPage() {
                                       >
                                         <div className="truncate mr-2">
                                           <span className="font-bold text-slate-800 group-hover:text-[#1E3A8A] block truncate">{subTitle}</span>
-                                          <span className="text-[10px] text-slate-400 group-hover:text-blue-600 font-medium">View roster &rarr;</span>
+                                          <span className="text-[11px] text-slate-400 group-hover:text-blue-600 font-medium">View roster &rarr;</span>
                                         </div>
-                                        <span className={`px-2.5 py-1 rounded-xl text-[10px] font-black font-mono shrink-0 ${subCount > 0 ? 'bg-blue-100 text-[#1E3A8A]' : 'bg-slate-200/70 text-slate-500'}`}>
+                                        <span className={`px-2.5 py-1 rounded-xl text-[11px] font-black font-mono shrink-0 ${subCount > 0 ? 'bg-blue-100 text-[#1E3A8A]' : 'bg-slate-200/70 text-slate-500'}`}>
                                           {subCount}
                                         </span>
                                       </div>
@@ -2209,7 +2209,7 @@ export default function AdminDashboardPage() {
                 <div className="bg-white rounded-2xl border shadow-2xs overflow-x-auto">
                   <table className="w-full text-left border-collapse text-xs">
                     <thead>
-                      <tr className="border-b bg-slate-50 text-[10px] font-black uppercase text-slate-400">
+                      <tr className="border-b bg-slate-50 text-[11px] font-black uppercase text-slate-400">
                         <th className="py-3 px-5">#</th>
                         <th className="py-3 px-5">TEAM</th>
                         <th className="py-3 px-5">CONTACT</th>
@@ -2345,11 +2345,11 @@ export default function AdminDashboardPage() {
                             <Trophy className="w-6 h-6" />
                           </div>
                           <div className="flex flex-col items-end gap-1">
-                            <span className="text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full bg-blue-50 text-[#1E3A8A]">
+                            <span className="text-[11px] font-black uppercase px-2.5 py-0.5 rounded-full bg-blue-50 text-[#1E3A8A]">
                               {matchedCats.length} Categories
                             </span>
                             {evResults.length > 0 && (
-                              <span className="text-[10px] font-bold text-slate-500">
+                              <span className="text-[11px] font-bold text-slate-500">
                                 {pubCount} Public • {draftCount} Private
                               </span>
                             )}
@@ -2380,7 +2380,7 @@ export default function AdminDashboardPage() {
                 <div className="space-y-4">
                   <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 shadow-2xs">
                     <div>
-                      <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider block">Tournament Overview</span>
+                      <span className="text-[11px] font-black uppercase text-slate-400 tracking-wider block">Tournament Overview</span>
                       <h3 className="text-base font-black text-slate-900">{selectedResultEvent.title}</h3>
                       <p className="text-xs text-slate-500 mt-0.5">
                         Choose a category folder below to manage podium results, or view the complete tournament roster.
@@ -2441,7 +2441,7 @@ export default function AdminDashboardPage() {
                             <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center font-bold group-hover:scale-105 transition-transform">
                               <Folder className="w-6 h-6" />
                             </div>
-                            <span className="px-3 py-1 rounded-full text-[10px] font-black bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            <span className="px-3 py-1 rounded-full text-[11px] font-black bg-emerald-50 text-emerald-700 border border-emerald-200">
                               {enrolledCount} Athletes
                             </span>
                           </div>
@@ -2489,13 +2489,13 @@ export default function AdminDashboardPage() {
                           <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#1E3A8A] flex items-center justify-center font-bold">
                             <Users className="w-5 h-5" />
                           </div>
-                          <span className="px-2.5 py-0.5 rounded-lg text-[10px] font-black bg-blue-100 text-[#1E3A8A]">
+                          <span className="px-2.5 py-0.5 rounded-lg text-[11px] font-black bg-blue-100 text-[#1E3A8A]">
                             {totalInCat} Players
                           </span>
                         </div>
                         <div>
                           <h4 className="font-black text-slate-900 text-sm">All Athletes</h4>
-                          <p className="text-[10px] text-slate-400 mt-0.5">Master roster &amp; unassigned players</p>
+                          <p className="text-[11px] text-slate-400 mt-0.5">Master roster &amp; unassigned players</p>
                         </div>
                       </div>
                     );
@@ -2523,7 +2523,7 @@ export default function AdminDashboardPage() {
                           <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center font-bold">
                             <FolderOpen className="w-5 h-5" />
                           </div>
-                          <span className={`px-2.5 py-0.5 rounded-lg text-[10px] font-black font-mono ${
+                          <span className={`px-2.5 py-0.5 rounded-lg text-[11px] font-black font-mono ${
                             subAthleteCount > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'
                           }`}>
                             {subAthleteCount} Players
@@ -2570,7 +2570,7 @@ export default function AdminDashboardPage() {
                   <div className="space-y-4">
                     <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 shadow-2xs">
                       <div>
-                        <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider block">
+                        <span className="text-[11px] font-black uppercase text-slate-400 tracking-wider block">
                           Scope: Category &quot;{selectedResultCategory.name}&quot; ({categoryAthletes.length} Athletes) | Tournament Total: {eventRegs.flatMap((r) => getAthletes(r)).length} Athletes
                         </span>
                         <h3 className="text-base font-black text-slate-900">
@@ -2599,7 +2599,7 @@ export default function AdminDashboardPage() {
                     <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-x-auto">
                       <table className="w-full text-left border-collapse text-xs">
                         <thead>
-                          <tr className="border-b bg-slate-50 text-[10px] font-black uppercase text-slate-400">
+                          <tr className="border-b bg-slate-50 text-[11px] font-black uppercase text-slate-400">
                             <th className="py-3.5 px-5">#</th>
                             <th className="py-3.5 px-5">ATHLETE</th>
                             <th className="py-3.5 px-5">GENDER / AGE</th>
@@ -2613,9 +2613,9 @@ export default function AdminDashboardPage() {
                           {playersToDisplay.length === 0 ? (
                             <tr>
                               <td colSpan={7} className="py-12 text-center text-slate-400 font-semibold space-y-1">
-                                <p className="font-bold text-slate-600">Is sub-division ({selectedResultSubcategory}) mein abhi koi athlete matched nahi hai.</p>
+                                <p className="font-bold text-slate-600">No athletes match this sub-division ({selectedResultSubcategory}) yet.</p>
                                 <p className="text-[11px] text-slate-400">
-                                  Aap peeche ja kar <strong className="text-blue-600 cursor-pointer" onClick={() => setSelectedResultSubcategory('All Athletes')}>&quot;All Athletes&quot;</strong> folder se kisi bhi player ko is division me medal assign kar sakte hain.
+                                  Go back to the <strong className="text-blue-600 cursor-pointer" onClick={() => setSelectedResultSubcategory('All Athletes')}>&quot;All Athletes&quot;</strong> folder to assign a medal to any player in this division.
                                 </p>
                               </td>
                             </tr>
@@ -2656,7 +2656,7 @@ export default function AdminDashboardPage() {
                                       <button
                                         type="button"
                                         onClick={() => handleToggleResult(resMatch._id)}
-                                        className={`px-3 py-1 rounded-full text-[10px] font-black uppercase cursor-pointer transition border ${
+                                        className={`px-3 py-1 rounded-full text-[11px] font-black uppercase cursor-pointer transition border ${
                                           resMatch.isPublished ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-800 border-amber-200'
                                         }`}
                                       >
@@ -2736,7 +2736,7 @@ export default function AdminDashboardPage() {
                             <td className="py-4 px-6 font-black text-slate-900">{u.name || 'Unnamed User'}</td>
                             <td className="py-4 px-6 text-slate-500 font-mono text-[11px]">{u.email}</td>
                             <td className="py-4 px-6 font-bold capitalize">
-                              <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase ${
+                              <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase ${
                                 (u.role || '').toLowerCase() === 'admin' ? 'bg-purple-50 text-purple-700 border border-purple-200' : 'bg-blue-50 text-blue-700 border border-blue-200'
                               }`}>
                                 {u.role || 'Coach'}
@@ -2744,7 +2744,7 @@ export default function AdminDashboardPage() {
                             </td>
                             <td className="py-4 px-6 text-slate-600 font-medium">{createdDate}</td>
                             <td className="py-4 px-6">
-                              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                                 Active
                               </span>
                             </td>
@@ -2935,7 +2935,7 @@ export default function AdminDashboardPage() {
                                   {n.title || 'System Notification'}
                                 </span>
                                 {!isRead && (
-                                  <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase bg-red-100 text-red-700">
+                                  <span className="px-2 py-0.5 rounded-full text-[11px] font-black uppercase bg-red-100 text-red-700">
                                     NEW
                                   </span>
                                 )}
@@ -2943,7 +2943,7 @@ export default function AdminDashboardPage() {
                               <p className="text-slate-600 text-xs mt-1 leading-relaxed">{n.message}</p>
                             </div>
                           </div>
-                          <span className="text-[10px] font-mono text-slate-400 whitespace-nowrap self-start mt-1">
+                          <span className="text-[11px] font-mono text-slate-400 whitespace-nowrap self-start mt-1">
                             {n.createdAt ? new Date(n.createdAt).toLocaleTimeString() : 'Today'}
                           </span>
                         </div>
@@ -2963,8 +2963,8 @@ export default function AdminDashboardPage() {
                   <div className="w-16 h-16 rounded-2xl bg-[#0B132B] text-white flex items-center justify-center font-black text-2xl">A</div>
                   <div>
                     <h2 className="text-xl font-black text-slate-900">Admin</h2>
-                    <p className="text-xs text-slate-400">admin@eventportal.com</p>
-                    <span className="inline-block mt-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700">Master Secret Key Active</span>
+                    <p className="text-xs text-slate-500">Master admin session</p>
+                    <span className="inline-block mt-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700">Master Secret Key Active</span>
                   </div>
                 </div>
                 <button onClick={handleSignOut} className="px-4 py-2 bg-red-50 text-red-600 rounded-xl text-xs font-bold cursor-pointer hover:bg-red-100 transition">Sign Out</button>
@@ -3083,7 +3083,7 @@ export default function AdminDashboardPage() {
                 <label className="text-xs font-black uppercase text-slate-700 block">BANK PAYMENT CREDENTIALS</label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Account Title</label>
+                    <label className="block text-[11px] font-bold text-slate-500 uppercase mb-1">Account Title</label>
                     <input
                       type="text"
                       placeholder="e.g. Team Kabirians / Organizer Name"
@@ -3093,7 +3093,7 @@ export default function AdminDashboardPage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Bank Name</label>
+                    <label className="block text-[11px] font-bold text-slate-500 uppercase mb-1">Bank Name</label>
                     <input
                       type="text"
                       placeholder="e.g. Meezan Bank / HBL"
@@ -3103,7 +3103,7 @@ export default function AdminDashboardPage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Account Number</label>
+                    <label className="block text-[11px] font-bold text-slate-500 uppercase mb-1">Account Number</label>
                     <input
                       type="text"
                       placeholder="e.g. 010203040506"
@@ -3113,7 +3113,7 @@ export default function AdminDashboardPage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">IBAN</label>
+                    <label className="block text-[11px] font-bold text-slate-500 uppercase mb-1">IBAN</label>
                     <input
                       type="text"
                       placeholder="e.g. PK00MEZN00000000000000"
@@ -3135,7 +3135,7 @@ export default function AdminDashboardPage() {
                   <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto">
                     <table className="w-full text-left text-xs border-collapse">
                       <thead>
-                        <tr className="border-b bg-slate-50 text-[10px] font-black uppercase text-slate-400">
+                        <tr className="border-b bg-slate-50 text-[11px] font-black uppercase text-slate-400">
                           <th className="py-2.5 px-3">Category</th>
                           <th className="py-2.5 px-3">PKR Base/Late</th>
                           <th className="py-2.5 px-3">USD Base/Late</th>
@@ -3364,7 +3364,7 @@ export default function AdminDashboardPage() {
                 <label className="text-xs font-black uppercase text-slate-700 block">BANK PAYMENT CREDENTIALS</label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Account Title</label>
+                    <label className="block text-[11px] font-bold text-slate-500 uppercase mb-1">Account Title</label>
                     <input
                       type="text"
                       value={editEventForm.accountTitle}
@@ -3373,7 +3373,7 @@ export default function AdminDashboardPage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Bank Name</label>
+                    <label className="block text-[11px] font-bold text-slate-500 uppercase mb-1">Bank Name</label>
                     <input
                       type="text"
                       value={editEventForm.bankName}
@@ -3382,7 +3382,7 @@ export default function AdminDashboardPage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Account Number</label>
+                    <label className="block text-[11px] font-bold text-slate-500 uppercase mb-1">Account Number</label>
                     <input
                       type="text"
                       value={editEventForm.accountNumber}
@@ -3391,7 +3391,7 @@ export default function AdminDashboardPage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">IBAN</label>
+                    <label className="block text-[11px] font-bold text-slate-500 uppercase mb-1">IBAN</label>
                     <input
                       type="text"
                       value={editEventForm.iban}
@@ -3410,7 +3410,7 @@ export default function AdminDashboardPage() {
                   <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto">
                     <table className="w-full text-left text-xs border-collapse">
                       <thead>
-                        <tr className="border-b bg-slate-50 text-[10px] font-black uppercase text-slate-400">
+                        <tr className="border-b bg-slate-50 text-[11px] font-black uppercase text-slate-400">
                           <th className="py-2.5 px-3">Category</th>
                           <th className="py-2.5 px-3">PKR Base/Late</th>
                           <th className="py-2.5 px-3">USD Base/Late</th>
@@ -3438,7 +3438,7 @@ export default function AdminDashboardPage() {
                                 </div>
                                 <div className="grid grid-cols-1 sm:grid-cols-5 gap-2">
                                   <div className="sm:col-span-2">
-                                    <label className="block text-[9px] font-black text-slate-500 uppercase mb-0.5">Category Name</label>
+                                    <label className="block text-[11px] font-black text-slate-500 uppercase mb-0.5">Category Name</label>
                                     <input
                                       type="text"
                                       placeholder="Category Name"
@@ -3449,7 +3449,7 @@ export default function AdminDashboardPage() {
                                     />
                                   </div>
                                   <div>
-                                    <label className="block text-[9px] font-black text-slate-500 uppercase mb-0.5">PKR Base Fee</label>
+                                    <label className="block text-[11px] font-black text-slate-500 uppercase mb-0.5">PKR Base Fee</label>
                                     <input
                                       type="number"
                                       placeholder="PKR Base"
@@ -3459,7 +3459,7 @@ export default function AdminDashboardPage() {
                                     />
                                   </div>
                                   <div>
-                                    <label className="block text-[9px] font-black text-red-600 uppercase mb-0.5">PKR Late Fee</label>
+                                    <label className="block text-[11px] font-black text-red-600 uppercase mb-0.5">PKR Late Fee</label>
                                     <input
                                       type="number"
                                       placeholder="PKR Late"
@@ -3470,7 +3470,7 @@ export default function AdminDashboardPage() {
                                   </div>
                                   <div className="grid grid-cols-2 gap-1">
                                     <div>
-                                      <label className="block text-[9px] font-black text-blue-700 uppercase mb-0.5">$ USD</label>
+                                      <label className="block text-[11px] font-black text-blue-700 uppercase mb-0.5">$ USD</label>
                                       <input
                                         type="number"
                                         placeholder="$"
@@ -3481,7 +3481,7 @@ export default function AdminDashboardPage() {
                                       />
                                     </div>
                                     <div>
-                                      <label className="block text-[9px] font-black text-red-600 uppercase mb-0.5">+$ Late</label>
+                                      <label className="block text-[11px] font-black text-red-600 uppercase mb-0.5">+$ Late</label>
                                       <input
                                         type="number"
                                         placeholder="+$"
@@ -3495,7 +3495,7 @@ export default function AdminDashboardPage() {
                                 </div>
                                 <div className="flex flex-col sm:flex-row gap-2 pt-1">
                                   <div className="flex-1">
-                                    <label className="block text-[9px] font-black text-slate-500 uppercase mb-0.5">Subcategories (Comma separated)</label>
+                                    <label className="block text-[11px] font-black text-slate-500 uppercase mb-0.5">Subcategories (Comma separated)</label>
                                     <input
                                       type="text"
                                       placeholder="e.g. Under 54 kg, Under 58 kg"
@@ -3701,7 +3701,7 @@ export default function AdminDashboardPage() {
     >
       <div className="flex justify-between items-center pb-3 border-b">
         <div>
-          <span className="text-[10px] font-black uppercase text-red-600 tracking-wider block">
+          <span className="text-[11px] font-black uppercase text-red-600 tracking-wider block">
             Tournament Management &amp; Status Control
           </span>
           <h3 className="text-xl font-black text-slate-900">{selectedEventStats.title}</h3>
@@ -3734,7 +3734,7 @@ export default function AdminDashboardPage() {
                       fetchAdminData();
                       showNotice(`Tournament status successfully changed to ${st.toUpperCase()}!`, 'success');
                     } catch (err: any) {
-                      showNotice('Status update karne mein masla hua.', 'error');
+                      showNotice('Could not update the status. Please try again.', 'error');
                     }
                   }}
                   className={`px-4 py-2 rounded-xl text-xs font-black uppercase transition cursor-pointer ${
@@ -3749,22 +3749,22 @@ export default function AdminDashboardPage() {
             })}
           </div>
           <p className="text-[11px] text-slate-400 mt-1">
-            Status change karne par Team Head portal aur User view par events ki availability foran update ho jayegi.
+            Changing the status immediately updates event availability in the Team Head portal and on the public site.
           </p>
         </div>
 
         {/* Quick Details View */}
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
           <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
-            <span className="text-slate-400 block uppercase text-[10px]">Event Type</span>
+            <span className="text-slate-400 block uppercase text-[11px]">Event Type</span>
             <span className="font-black text-slate-900 uppercase mt-0.5 block">{selectedEventStats.eventType}</span>
           </div>
           <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
-            <span className="text-slate-400 block uppercase text-[10px]">Tournament Date</span>
+            <span className="text-slate-400 block uppercase text-[11px]">Tournament Date</span>
             <span className="font-black text-slate-900 mt-0.5 block">{new Date(selectedEventStats.eventDate).toLocaleDateString()}</span>
           </div>
           <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
-            <span className="text-slate-400 block uppercase text-[10px]">Standard Deadline</span>
+            <span className="text-slate-400 block uppercase text-[11px]">Standard Deadline</span>
             <span className="font-black text-slate-900 mt-0.5 block">{new Date(selectedEventStats.standardDeadline || selectedEventStats.registrationDeadline).toLocaleDateString()}</span>
           </div>
         </div>
@@ -3852,25 +3852,25 @@ export default function AdminDashboardPage() {
             {/* Team Summary Bar */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200 text-xs">
               <div>
-                <span className="text-slate-400 block text-[10px] font-bold uppercase">Team Name</span>
+                <span className="text-slate-400 block text-[11px] font-bold uppercase">Team Name</span>
                 <span className="font-black text-slate-900 truncate block">
                   {selectedPaymentProof.teamName || selectedPaymentProof.teamId?.teamName || '—'}
                 </span>
               </div>
               <div>
-                <span className="text-slate-400 block text-[10px] font-bold uppercase">Currency</span>
+                <span className="text-slate-400 block text-[11px] font-bold uppercase">Currency</span>
                 <span className="font-black text-slate-800">
                   {isInternationalReg(selectedPaymentProof) ? 'USD ($)' : 'PKR (Rs)'}
                 </span>
               </div>
               <div>
-                <span className="text-slate-400 block text-[10px] font-bold uppercase">Total Athletes</span>
+                <span className="text-slate-400 block text-[11px] font-bold uppercase">Total Athletes</span>
                 <span className="font-black text-slate-800">
                   {getAthletes(selectedPaymentProof).length} Athletes
                 </span>
               </div>
               <div>
-                <span className="text-slate-400 block text-[10px] font-bold uppercase">Total Verified Fee</span>
+                <span className="text-slate-400 block text-[11px] font-bold uppercase">Total Verified Fee</span>
                 <span className="font-black text-emerald-700 text-sm">
                   {isInternationalReg(selectedPaymentProof) ? '$' : 'Rs'}{' '}
                   {totalVerifiedModalAmount.toLocaleString()}{' '}
@@ -3882,7 +3882,7 @@ export default function AdminDashboardPage() {
             {/* Multi-Receipt Filter Tabs (if more than 1 slip) */}
             {selectedPaymentSlips.length > 1 && (
               <div className="flex flex-wrap items-center gap-2 bg-slate-100/70 p-2 rounded-2xl border border-slate-200 text-xs">
-                <span className="text-[10px] font-black uppercase text-slate-400 mr-1">View Receipts:</span>
+                <span className="text-[11px] font-black uppercase text-slate-400 mr-1">View Receipts:</span>
                 <button
                   type="button"
                   onClick={() => setActiveSlipTab('all')}
@@ -3945,7 +3945,7 @@ export default function AdminDashboardPage() {
                           </h4>
                         </div>
                         <span
-                          className={`px-3 py-0.5 rounded-full text-[10px] font-black uppercase ${
+                          className={`px-3 py-0.5 rounded-full text-[11px] font-black uppercase ${
                             isSlipApproved
                               ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                               : isSlipPending
@@ -3961,7 +3961,7 @@ export default function AdminDashboardPage() {
                         {/* Receipt Image Box */}
                         <div className="space-y-2">
                           <div className="flex justify-between items-center">
-                            <span className="font-bold text-slate-700 uppercase text-[10px]">
+                            <span className="font-bold text-slate-700 uppercase text-[11px]">
                               Receipt Image / Slip
                             </span>
                             {slip.slipUrl && (
@@ -4005,7 +4005,7 @@ export default function AdminDashboardPage() {
                                 <p className="text-xs font-semibold text-slate-400">
                                   No receipt image attached
                                 </p>
-                                <span className="text-[10px] text-slate-400 font-mono">
+                                <span className="text-[11px] text-slate-400 font-mono">
                                   Tx ID: {slip.transactionId || 'None'}
                                 </span>
                               </div>
@@ -4043,9 +4043,9 @@ export default function AdminDashboardPage() {
                                 <span className="font-black text-slate-900 block text-xs">
                                   Verified Fee / Amount:
                                 </span>
-                                <span className="text-[10px] text-slate-400">Admin can manually edit amount</span>
+                                <span className="text-[11px] text-slate-400">Admin can manually edit amount</span>
                               </div>
-                              <span className="text-[10px] font-black uppercase text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                              <span className="text-[11px] font-black uppercase text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
                                 Editable
                               </span>
                             </div>
@@ -4155,7 +4155,7 @@ export default function AdminDashboardPage() {
                 <>
                   <div className="flex justify-between items-start pb-3 border-b">
                     <div>
-                      <span className="text-[10px] font-black uppercase text-purple-600 tracking-wider block">
+                      <span className="text-[11px] font-black uppercase text-purple-600 tracking-wider block">
                         Athlete Video Inspection
                       </span>
                       <h3 className="text-xl font-black text-slate-900 capitalize">
@@ -4231,7 +4231,7 @@ export default function AdminDashboardPage() {
           >
             <div className="flex justify-between items-start pb-3 border-b">
               <div>
-                <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider block">
+                <span className="text-[11px] font-black uppercase text-slate-400 tracking-wider block">
                   Category Athlete Roster
                 </span>
                 <h3 className="text-xl font-black text-slate-900">
@@ -4256,7 +4256,7 @@ export default function AdminDashboardPage() {
             <div className="bg-white rounded-2xl border border-slate-200 overflow-x-auto shadow-2xs">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="border-b bg-slate-50 text-[10px] font-black uppercase text-slate-400">
+                  <tr className="border-b bg-slate-50 text-[11px] font-black uppercase text-slate-400">
                     <th className="py-3 px-4">#</th>
                     <th className="py-3 px-4">Athlete Name</th>
                     <th className="py-3 px-4">Team / Club</th>
@@ -4293,7 +4293,7 @@ export default function AdminDashboardPage() {
                         </td>
                         <td className="py-3 px-4 text-right">
                           <span
-                            className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase ${
+                            className={`px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase ${
                               ath.paymentStatus === 'Paid / Cleared'
                                 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                                 : 'bg-amber-50 text-amber-700 border border-amber-200'
@@ -4323,7 +4323,7 @@ export default function AdminDashboardPage() {
           >
             <div className="flex justify-between items-center pb-3 border-b">
               <div>
-                <span className="text-[10px] font-black uppercase text-amber-600 tracking-wider block">
+                <span className="text-[11px] font-black uppercase text-amber-600 tracking-wider block">
                   Podium Ranking &amp; Medals
                 </span>
                 <h3 className="text-lg font-black text-slate-900">

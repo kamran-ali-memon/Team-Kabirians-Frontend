@@ -72,7 +72,7 @@ export function CategoriesTab({
                   className="bg-white p-6 rounded-3xl border border-slate-200 shadow-2xs hover:border-[#1E3A8A] hover:shadow-md transition space-y-4 group"
                 >
                   <div className="flex justify-between items-start">
-                    <span className="text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full bg-blue-50 text-[#1E3A8A]">
+                    <span className="text-[11px] font-black uppercase px-2.5 py-0.5 rounded-full bg-blue-50 text-[#1E3A8A]">
                       {ev.eventType}
                     </span>
                     <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-2.5 py-0.5 rounded-full">
@@ -186,7 +186,7 @@ export function CategoriesTab({
                         </div>
                         <div>
                           <h3 className="text-base font-black text-slate-900">{cat.name}</h3>
-                          <span className="text-[10px] font-bold uppercase text-slate-400">
+                          <span className="text-[11px] font-bold uppercase text-slate-400">
                             Division #{idx + 1}
                           </span>
                         </div>
@@ -194,7 +194,7 @@ export function CategoriesTab({
 
                       <div className="flex flex-wrap items-center gap-3">
                         <div className="bg-emerald-50 border border-emerald-200 px-3.5 py-1.5 rounded-xl text-right">
-                          <span className="text-[10px] font-bold uppercase text-emerald-700 block">
+                          <span className="text-[11px] font-bold uppercase text-emerald-700 block">
                             Enrolled Athletes
                           </span>
                           <span className="text-sm font-black text-emerald-800">
@@ -203,7 +203,7 @@ export function CategoriesTab({
                         </div>
 
                         <div className="bg-slate-50 border px-3.5 py-1.5 rounded-xl text-right font-mono text-xs">
-                          <span className="text-[10px] font-bold uppercase text-slate-400 block font-sans">
+                          <span className="text-[11px] font-bold uppercase text-slate-400 block font-sans">
                             Base Fee
                           </span>
                           <span className="font-bold text-slate-800">
@@ -263,7 +263,7 @@ export function CategoriesTab({
                             >
                               <span className="font-bold text-slate-800 truncate mr-2">{subTitle}</span>
                               <span
-                                className={`px-2.5 py-1 rounded-xl text-[10px] font-black font-mono ${
+                                className={`px-2.5 py-1 rounded-xl text-[11px] font-black font-mono ${
                                   subCount > 0
                                     ? 'bg-blue-100 text-[#1E3A8A]'
                                     : 'bg-slate-200/70 text-slate-500'
@@ -822,13 +822,13 @@ export function RegistrationsTab({
                   className="bg-white p-6 rounded-3xl border border-slate-200 shadow-2xs hover:border-[#1E3A8A] transition cursor-pointer space-y-3"
                 >
                   <div className="flex justify-between items-start">
-                    <span className="text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700">
+                    <span className="text-[11px] font-bold uppercase px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700">
                       {ev.eventType}
                     </span>
                     <span className="text-xs font-bold text-slate-500">
                       {consolidated.length} {consolidated.length === 1 ? 'Team' : 'Teams'}
                       {eventRegs.length > consolidated.length && (
-                        <span className="text-[10px] text-purple-600 ml-1 font-semibold">
+                        <span className="text-[11px] text-purple-600 ml-1 font-semibold">
                           ({eventRegs.length} Batches)
                         </span>
                       )}
@@ -875,7 +875,7 @@ export function RegistrationsTab({
           <div className="bg-white rounded-2xl border shadow-2xs overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs min-w-[650px]">
               <thead>
-                <tr className="border-b bg-slate-50 text-[10px] font-black text-slate-400 uppercase">
+                <tr className="border-b bg-slate-50 text-[11px] font-black text-slate-400 uppercase">
                   <th className="py-3.5 px-5">#</th>
                   <th className="py-3.5 px-5">TEAM NAME</th>
                   <th className="py-3.5 px-5">HEAD / COACH</th>
@@ -889,7 +889,7 @@ export function RegistrationsTab({
                 {consolidatedTeams.length === 0 ? (
                   <tr>
                     <td colSpan={7} className="py-8 text-center text-slate-400 font-semibold">
-                      Is event ke liye abhi koi team register nahi hui.
+                      No teams have registered for this event yet.
                     </td>
                   </tr>
                 ) : (
@@ -902,7 +902,7 @@ export function RegistrationsTab({
                           <div className="flex items-center gap-2 flex-wrap">
                             <span>{team.teamName}</span>
                             {batchCount > 1 && (
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-purple-50 text-purple-700 border border-purple-200">
+                              <span className="px-2 py-0.5 rounded-full text-[11px] font-black bg-purple-50 text-purple-700 border border-purple-200">
                                 {batchCount} Batches
                               </span>
                             )}
@@ -912,19 +912,19 @@ export function RegistrationsTab({
                         <td className="py-3 px-5 font-bold text-slate-900">
                           <div>{team.totalAthletesCount} Athletes</div>
                           {team.totalCategoryEntries > team.totalAthletesCount && (
-                            <span className="text-[10px] font-black text-purple-700 bg-purple-50 px-2 py-0.5 rounded-full border border-purple-200 inline-block mt-0.5">
+                            <span className="text-[11px] font-black text-purple-700 bg-purple-50 px-2 py-0.5 rounded-full border border-purple-200 inline-block mt-0.5">
                               {team.totalCategoryEntries} Category Entries
                             </span>
                           )}
                         </td>
                         <td className="py-3 px-5">
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 uppercase">
+                          <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 uppercase">
                             {team.paymentOption}
                           </span>
                         </td>
                         <td className="py-3 px-5">
                           <span
-                            className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase ${
+                            className={`px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase ${
                               team.registrationStatus === 'approved'
                                 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                                 : team.registrationStatus === 'rejected'
@@ -1087,7 +1087,7 @@ export function RegistrationsTab({
                         Click on any batch to view its registered team members and attached payment slip.
                       </p>
                     </div>
-                    <span className="text-[10px] font-black uppercase tracking-wider text-blue-700 bg-blue-50 px-2.5 py-1 rounded-full border border-blue-200">
+                    <span className="text-[11px] font-black uppercase tracking-wider text-blue-700 bg-blue-50 px-2.5 py-1 rounded-full border border-blue-200">
                       Interactive Breakdown
                     </span>
                   </div>
@@ -1127,7 +1127,7 @@ export function RegistrationsTab({
                                 {bAthletes.length} {bAthletes.length === 1 ? 'Athlete' : 'Athletes'}
                               </span>
                               <span
-                                className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase ${
+                                className={`px-2 py-0.5 rounded-md text-[11px] font-black uppercase ${
                                   (b.registrationStatus || b.status) === 'approved'
                                     ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                                     : (b.registrationStatus || b.status) === 'rejected'
@@ -1167,7 +1167,7 @@ export function RegistrationsTab({
 
                               {bAthletes.length === 0 ? (
                                 <div className="p-4 text-center text-slate-400 text-xs">
-                                  Is batch mein koi athlete registered nahi hai.
+                                  No athletes are registered in this batch.
                                 </div>
                               ) : (
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1184,16 +1184,16 @@ export function RegistrationsTab({
                                         <div className="flex justify-between items-start">
                                           <div>
                                             <div className="font-black text-slate-900 text-sm">{ath.name}</div>
-                                            <span className="text-[10px] text-slate-400 font-bold uppercase">
+                                            <span className="text-[11px] text-slate-400 font-bold uppercase">
                                               Athlete ID: #{ath._id ? ath._id.toString().slice(-6).toUpperCase() : `ATH-${aIdx + 1}`}
                                             </span>
                                           </div>
                                           {bDetailedCats.length > 1 ? (
-                                            <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase bg-purple-100 text-purple-800 border border-purple-200">
+                                            <span className="px-2 py-0.5 rounded text-[11px] font-black uppercase bg-purple-100 text-purple-800 border border-purple-200">
                                               {bDetailedCats.length} Categories
                                             </span>
                                           ) : (
-                                            <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase bg-blue-100 text-[#1E3A8A]">
+                                            <span className="px-2 py-0.5 rounded text-[11px] font-black uppercase bg-blue-100 text-[#1E3A8A]">
                                               {bDetailedCats[0]?.subCategory || belt}
                                             </span>
                                           )}
@@ -1201,16 +1201,16 @@ export function RegistrationsTab({
 
                                         <div className="grid grid-cols-3 gap-2 bg-white p-2 rounded-lg border border-slate-200/80 text-[11px]">
                                           <div>
-                                            <span className="text-slate-400 block text-[9px] font-bold uppercase">Age</span>
+                                            <span className="text-slate-400 block text-[11px] font-bold uppercase">Age</span>
                                             <span className="font-bold text-slate-800">{ath.age ? `${ath.age} Yrs` : 'N/A'}</span>
                                           </div>
                                           <div>
-                                            <span className="text-slate-400 block text-[9px] font-bold uppercase">Gender</span>
+                                            <span className="text-slate-400 block text-[11px] font-bold uppercase">Gender</span>
                                             <span className="font-bold text-slate-800 capitalize">{ath.gender || 'N/A'}</span>
                                           </div>
                                           <div>
-                                            <span className="text-slate-400 block text-[9px] font-bold uppercase">CNIC</span>
-                                            <span className="font-mono font-bold text-slate-800 text-[10px]">{cnic}</span>
+                                            <span className="text-slate-400 block text-[11px] font-bold uppercase">CNIC</span>
+                                            <span className="font-mono font-bold text-slate-800 text-[11px]">{cnic}</span>
                                           </div>
                                         </div>
 
@@ -1218,7 +1218,7 @@ export function RegistrationsTab({
                                           {bDetailedCats.map((catItem, cIdx) => (
                                             <span
                                               key={cIdx}
-                                              className="px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-bold inline-flex items-center gap-1"
+                                              className="px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-bold inline-flex items-center gap-1"
                                             >
                                               <span>🥋</span>
                                               <span>{catItem.categoryName}</span>
@@ -1313,7 +1313,7 @@ export function RegistrationsTab({
               {/* Batch Filter Pills */}
               {inspectReg.batches && inspectReg.batches.length > 1 && (
                 <div className="flex flex-wrap items-center gap-2 bg-slate-50 p-2.5 rounded-2xl border border-slate-200 text-xs">
-                  <span className="text-[10px] font-black uppercase text-slate-400 mr-1">Filter Batch:</span>
+                  <span className="text-[11px] font-black uppercase text-slate-400 mr-1">Filter Batch:</span>
                   <button
                     type="button"
                     onClick={() => setBatchFilter('all')}
@@ -1347,7 +1347,7 @@ export function RegistrationsTab({
 
               {getAthletes(inspectReg).length === 0 ? (
                 <div className="p-8 text-center text-slate-400 text-xs font-semibold bg-slate-50 rounded-2xl border border-dashed border-slate-200">
-                  Is team registration mein koi athlete mojood nahi hai.
+                  This team registration has no athletes.
                 </div>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1386,12 +1386,12 @@ export function RegistrationsTab({
                                   {p.name}
                                 </h5>
                                 {p._batchNumber && inspectReg.batches && inspectReg.batches.length > 1 && (
-                                  <span className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-purple-50 text-purple-700 border border-purple-200">
+                                  <span className="px-1.5 py-0.5 rounded text-[11px] font-black uppercase bg-purple-50 text-purple-700 border border-purple-200">
                                     Batch #{p._batchNumber}
                                   </span>
                                 )}
                               </div>
-                              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">
+                              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wide">
                                 Athlete ID: #
                                 {p._id ? p._id.toString().slice(-6).toUpperCase() : `ATH-${idx + 1}`}
                               </span>
@@ -1400,11 +1400,11 @@ export function RegistrationsTab({
 
                           <div className="flex items-center gap-1.5 flex-wrap justify-end">
                             {detailedCats.length > 1 ? (
-                              <span className="px-3 py-1 rounded-full text-[10px] font-black uppercase bg-purple-100 text-purple-800 border border-purple-200">
+                              <span className="px-3 py-1 rounded-full text-[11px] font-black uppercase bg-purple-100 text-purple-800 border border-purple-200">
                                 {detailedCats.length} Categories Enrolled
                               </span>
                             ) : (
-                              <span className="px-3 py-1 rounded-full text-[10px] font-black uppercase bg-blue-100 text-[#1E3A8A] border border-blue-200">
+                              <span className="px-3 py-1 rounded-full text-[11px] font-black uppercase bg-blue-100 text-[#1E3A8A] border border-blue-200">
                                 {detailedCats[0]?.subCategory || beltOrDivision}
                               </span>
                             )}
@@ -1431,13 +1431,13 @@ export function RegistrationsTab({
 
                         <div className="grid grid-cols-3 gap-2 bg-white p-3 rounded-xl border border-slate-200 text-xs">
                           <div>
-                            <span className="text-slate-400 block text-[10px] font-bold uppercase">
+                            <span className="text-slate-400 block text-[11px] font-bold uppercase">
                               Age
                             </span>
                             <span className="font-bold text-slate-800">{ageDisplay}</span>
                           </div>
                           <div>
-                            <span className="text-slate-400 block text-[10px] font-bold uppercase">
+                            <span className="text-slate-400 block text-[11px] font-bold uppercase">
                               Gender
                             </span>
                             <span className="font-bold text-slate-800 capitalize">
@@ -1445,7 +1445,7 @@ export function RegistrationsTab({
                             </span>
                           </div>
                           <div>
-                            <span className="text-slate-400 block text-[10px] font-bold uppercase">
+                            <span className="text-slate-400 block text-[11px] font-bold uppercase">
                               CNIC / B-Form
                             </span>
                             <span className="font-mono font-bold text-slate-800 text-[11px]">
@@ -1456,7 +1456,7 @@ export function RegistrationsTab({
 
                         <div className="pt-2.5 border-t border-slate-200 space-y-2">
                           <div className="flex items-center justify-between text-xs">
-                            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
                               {detailedCats.length > 1 ? `Registered Categories (${detailedCats.length}):` : 'Registered Category:'}
                             </span>
                           </div>
@@ -1469,12 +1469,12 @@ export function RegistrationsTab({
                                 <span className="text-emerald-700 font-extrabold">🥋</span>
                                 <span className="font-black text-slate-900">{catItem.categoryName}</span>
                                 {catItem.subCategory && (
-                                  <span className="px-2 py-0.5 rounded-md bg-white border border-emerald-200 text-emerald-700 text-[10px] font-extrabold uppercase">
+                                  <span className="px-2 py-0.5 rounded-md bg-white border border-emerald-200 text-emerald-700 text-[11px] font-extrabold uppercase">
                                     {catItem.subCategory}
                                   </span>
                                 )}
                                 {catItem.fee ? (
-                                  <span className="font-mono text-[10px] font-bold text-emerald-800 bg-emerald-100/70 px-1.5 py-0.5 rounded">
+                                  <span className="font-mono text-[11px] font-bold text-emerald-800 bg-emerald-100/70 px-1.5 py-0.5 rounded">
                                     {isInternationalReg(inspectReg) ? `$${catItem.fee}` : `PKR ${catItem.fee.toLocaleString()}`}
                                   </span>
                                 ) : null}
@@ -1502,7 +1502,7 @@ export function RegistrationsTab({
                   </p>
                 </div>
                 <span
-                  className={`px-3 py-1 rounded-full text-[10px] font-black uppercase ${
+                  className={`px-3 py-1 rounded-full text-[11px] font-black uppercase ${
                     inspectReg.paymentOption === 'half'
                       ? 'bg-blue-50 text-blue-700 border border-blue-200'
                       : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
@@ -1515,25 +1515,25 @@ export function RegistrationsTab({
               {/* Consolidated Financial Summary Cards */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200 text-xs">
                 <div>
-                  <span className="text-[10px] font-bold text-slate-400 uppercase block">Total Due</span>
+                  <span className="text-[11px] font-bold text-slate-400 uppercase block">Total Due</span>
                   <span className="text-sm font-black text-slate-900">
                     PKR {Number(inspectReg.totalAmountDue || 0).toLocaleString()}
                   </span>
                 </div>
                 <div>
-                  <span className="text-[10px] font-bold text-slate-400 uppercase block">Total Paid</span>
+                  <span className="text-[11px] font-bold text-slate-400 uppercase block">Total Paid</span>
                   <span className="text-sm font-black text-emerald-700">
                     PKR {Number(inspectReg.totalAmountPaid || 0).toLocaleString()}
                   </span>
                 </div>
                 <div>
-                  <span className="text-[10px] font-bold text-slate-400 uppercase block">Remaining</span>
+                  <span className="text-[11px] font-bold text-slate-400 uppercase block">Remaining</span>
                   <span className={`text-sm font-black ${Number(inspectReg.remainingBalance || 0) > 0 ? 'text-red-600' : 'text-slate-600'}`}>
                     PKR {Number(inspectReg.remainingBalance || 0).toLocaleString()}
                   </span>
                 </div>
                 <div>
-                  <span className="text-[10px] font-bold text-slate-400 uppercase block">Batches</span>
+                  <span className="text-[11px] font-bold text-slate-400 uppercase block">Batches</span>
                   <span className="text-sm font-black text-purple-700">
                     {inspectReg.batches?.length || 1} Batch{(inspectReg.batches?.length || 1) > 1 ? 'es' : ''}
                   </span>
@@ -1568,12 +1568,12 @@ export function RegistrationsTab({
                             <span className="font-black text-xs text-slate-900">
                               Batch #{slip.batchNumber} Receipt
                             </span>
-                            <span className="text-[10px] text-slate-400">
+                            <span className="text-[11px] text-slate-400">
                               {new Date(slip.paymentDate).toLocaleDateString()}
                             </span>
                           </div>
                           <span
-                            className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase ${
+                            className={`px-2 py-0.5 rounded-full text-[11px] font-black uppercase ${
                               slip.status === 'approved'
                                 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                                 : slip.status === 'rejected'
@@ -1587,23 +1587,23 @@ export function RegistrationsTab({
 
                         <div className="grid grid-cols-2 gap-2 text-xs">
                           <div>
-                            <span className="text-[10px] text-slate-400 block font-bold uppercase">Method</span>
+                            <span className="text-[11px] text-slate-400 block font-bold uppercase">Method</span>
                             <span className="font-bold text-slate-800">{slip.paymentMethod || 'Bank Transfer'}</span>
                           </div>
                           <div>
-                            <span className="text-[10px] text-slate-400 block font-bold uppercase">Tx ID</span>
+                            <span className="text-[11px] text-slate-400 block font-bold uppercase">Tx ID</span>
                             <span className="font-mono font-bold text-slate-900 text-[11px] truncate block">
                               {slip.transactionId}
                             </span>
                           </div>
                           <div>
-                            <span className="text-[10px] text-slate-400 block font-bold uppercase">Amount Paid</span>
+                            <span className="text-[11px] text-slate-400 block font-bold uppercase">Amount Paid</span>
                             <span className="font-bold text-emerald-700">
                               PKR {Number(slip.amountPaid).toLocaleString()}
                             </span>
                           </div>
                           <div>
-                            <span className="text-[10px] text-slate-400 block font-bold uppercase">Amount Due</span>
+                            <span className="text-[11px] text-slate-400 block font-bold uppercase">Amount Due</span>
                             <span className="font-bold text-slate-700">
                               PKR {Number(slip.amountDue).toLocaleString()}
                             </span>
@@ -1621,7 +1621,7 @@ export function RegistrationsTab({
                               />
                             </div>
                             <div className="w-full flex items-center justify-between px-1">
-                              <span className="text-[10px] text-slate-400 font-bold">Click to enlarge</span>
+                              <span className="text-[11px] text-slate-400 font-bold">Click to enlarge</span>
                               <button
                                 type="button"
                                 onClick={() =>
@@ -1873,7 +1873,7 @@ export function RegistrationsTab({
             <div>
               <h3 className="text-lg font-black text-slate-900">Remove Athlete from Registration?</h3>
               <p className="text-xs text-slate-500 mt-1">
-                Kya aap waqai <strong className="text-slate-800">{deletingAthlete.athlete.name}</strong> ko is team registration se delete karna chahte hain? Yeh amal wapas nahi ho sakta.
+                Are you sure you want to remove <strong className="text-slate-800">{deletingAthlete.athlete.name}</strong> from this team registration? This cannot be undone.
               </p>
             </div>
 

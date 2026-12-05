@@ -90,23 +90,7 @@ export default function RegistrationsAndSlipsPage() {
           const d = res2.data?.data || {};
           if (Array.isArray(d.registrations)) myRegs = d.registrations;
         } catch (e2) {
-          try {
-            const res3 = await api.get('/admin/dashboard');
-            const d3 = res3.data?.data || {};
-            if (Array.isArray(d3.categories)) allCats = d3.categories;
-            if (Array.isArray(d3.events) && allEvents.length === 0) allEvents = d3.events;
-            if (Array.isArray(d3.registrations)) {
-              const uId = String(currentUser._id || currentUser.id || '');
-              const uEmail = (currentUser.email || '').toLowerCase();
-              myRegs = d3.registrations.filter((r: any) => {
-                const rUserId = String(r.userId?._id || r.userId || '');
-                const rEmail = (r.email || r.coachEmail || r.userId?.email || '').toLowerCase();
-                return (uId && rUserId === uId) || (uEmail && rEmail === uEmail);
-              });
-            }
-          } catch (e3) {
-            console.warn('Fallback registration fetch failed');
-          }
+          console.warn('Fallback registration fetch failed');
         }
       }
 

@@ -1,9 +1,10 @@
+import { API_URL } from './siteConfig';
 import axios from 'axios';
 
 // Public requests are deliberately unauthenticated and do not share the portal
 // API's local-storage token interceptor or its private-data cache.
 const publicApi = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1',
+  baseURL: API_URL,
   headers: { 'Content-Type': 'application/json' },
   timeout: 35000,
 });

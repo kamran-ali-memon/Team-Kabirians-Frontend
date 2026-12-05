@@ -51,7 +51,7 @@ export function DashboardTab({
             </div>
             <div className="text-[11px] font-bold text-slate-500 uppercase">{k.label}</div>
             <div className="text-2xl font-black text-slate-900 mt-1">{k.val}</div>
-            <div className="text-[10px] text-emerald-600 font-bold mt-1">{k.trend}</div>
+            <div className="text-[11px] text-emerald-600 font-bold mt-1">{k.trend}</div>
           </div>
         ))}
       </div>
@@ -154,22 +154,22 @@ export function EventsTab({
                       </button>
 
                       {isLive && (
-                        <span className="px-3 py-1 rounded-full text-[10px] font-black uppercase bg-red-600 text-white shadow-md animate-pulse">
+                        <span className="px-3 py-1 rounded-full text-[11px] font-black uppercase bg-red-600 text-white shadow-md animate-pulse">
                           LIVE NOW
                         </span>
                       )}
                       {evStatus === 'upcoming' && (
-                        <span className="px-3.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-[#059669] text-white shadow-md">
+                        <span className="px-3.5 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-[#059669] text-white shadow-md">
                           UPCOMING
                         </span>
                       )}
                       {isClosed && (
-                        <span className="px-3.5 py-1 rounded-full text-[10px] font-black uppercase bg-amber-600 text-white shadow-md">
+                        <span className="px-3.5 py-1 rounded-full text-[11px] font-black uppercase bg-amber-600 text-white shadow-md">
                           CLOSED
                         </span>
                       )}
                       {isEnded && (
-                        <span className="px-3.5 py-1 rounded-full text-[10px] font-black uppercase bg-slate-800 text-slate-300 shadow-md">
+                        <span className="px-3.5 py-1 rounded-full text-[11px] font-black uppercase bg-slate-800 text-slate-300 shadow-md">
                           ENDED
                         </span>
                       )}

@@ -114,7 +114,7 @@ export default function PortalVideosPage() {
       setRegistrations(myRegs);
     } catch (err) {
       console.error('Error fetching video submissions data:', err);
-      showNotice('Tournament data load karne mein masla hua.', 'error');
+      showNotice('Could not load tournament data. Please try again.', 'error');
     } finally {
       setLoading(false);
     }
@@ -270,11 +270,11 @@ export default function PortalVideosPage() {
     isUnlocked: boolean
   ) => {
     if (!isUnlocked) {
-      showNotice('Tournament administration ne video submissions filhal lock ki hui hain.', 'error');
+      showNotice('Video submissions are currently locked by the tournament administration.', 'error');
       return;
     }
     if (!isApproved) {
-      showNotice('Payment approval ke baghair video submit nahi ki ja sakti.', 'error');
+      showNotice('Videos can only be submitted after your payment is approved.', 'error');
       return;
     }
     const localVideos = typeof window !== 'undefined'
@@ -295,7 +295,7 @@ export default function PortalVideosPage() {
     let finalYoutubeId = '';
 
     if (!finalVideoUrl && !videoFileInput) {
-      showNotice('Kripya video file upload karein ya video ka link paste karein.', 'error');
+      showNotice('Please upload a video file or paste a video link.', 'error');
       return;
     }
 
@@ -305,7 +305,7 @@ export default function PortalVideosPage() {
 
       if (videoFileInput) {
         if (videoFileInput.size > 500 * 1024 * 1024) {
-          showNotice('Video file size 500MB se zyada hai. Kripya choti file upload karein.', 'error');
+          showNotice('The video is larger than 500 MB. Please upload a smaller file.', 'error');
           setSubmitting(false);
           return;
         }
@@ -339,7 +339,7 @@ export default function PortalVideosPage() {
         setUploadProgress(100);
 
         if (!finalVideoUrl) {
-          throw new Error('YouTube video upload complete nahi ho saka.');
+          throw new Error('The video upload could not be completed. Please try again.');
         }
       } else {
         // Option 2: Direct link or YouTube video URL
@@ -387,8 +387,8 @@ export default function PortalVideosPage() {
 
       showNotice(
         videoFileInput
-          ? `${athlete.name} ki performance video YouTube (Unlisted) par upload aur MongoDB mein save ho gayi!`
-          : `${athlete.name} ka video link kamyabi se save ho gaya!`,
+          ? `${athlete.name}'s performance video was uploaded successfully.`
+          : `Video link saved for ${athlete.name}.`,
         'success'
       );
       setActiveUploadTarget(null);
@@ -397,7 +397,7 @@ export default function PortalVideosPage() {
     } catch (err: any) {
       console.error('Video submit error:', err);
       showNotice(
-        err.response?.data?.message || err.message || 'Video submit karne mein masla hua.',
+        err.response?.data?.message || err.message || 'Could not submit the video. Please try again.',
         'error'
       );
     } finally {
@@ -450,7 +450,7 @@ export default function PortalVideosPage() {
               </div>
               <div className="text-left hidden sm:block">
                 <div className="text-xs font-black text-slate-900 leading-tight">{userProfile.name}</div>
-                <div className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">{userProfile.role}</div>
+                <div className="text-[11px] text-slate-400 font-bold uppercase tracking-wider">{userProfile.role}</div>
               </div>
             </div>
 
@@ -497,7 +497,7 @@ export default function PortalVideosPage() {
               {!selectedEventId && (
                 <div className="space-y-6 animate-in fade-in">
                   <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-2xs">
-                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-50 text-purple-700 text-[10px] font-black uppercase mb-2">
+                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-50 text-purple-700 text-[11px] font-black uppercase mb-2">
                       <Video className="w-3.5 h-3.5" />
                       <span>Online &amp; Virtual Championships Only</span>
                     </div>
@@ -514,7 +514,7 @@ export default function PortalVideosPage() {
                       </div>
                       <h3 className="text-base font-black text-slate-900">No Online Championships Found</h3>
                       <p className="text-xs text-slate-500 max-w-sm mx-auto">
-                        Video submission portal sirf <strong>Online / Video Events</strong> ke liye mukhtas hai. Aapke paas filhal kisi online tournament ki registration mojood nahi hai.
+                        Video submission is only for <strong>online / video events</strong>. You do not have a registration for an online tournament yet.
                       </p>
                       <Link
                         href="/portal/events"
@@ -546,7 +546,7 @@ export default function PortalVideosPage() {
                                 </div>
                                 <div className="flex flex-col items-end gap-1.5">
                                   <span
-                                    className={`px-3 py-1 rounded-full text-[10px] font-black uppercase border ${
+                                    className={`px-3 py-1 rounded-full text-[11px] font-black uppercase border ${
                                       isAllSubmitted
                                         ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                                         : 'bg-purple-50 text-purple-800 border-purple-200'
@@ -555,12 +555,12 @@ export default function PortalVideosPage() {
                                     {group.submittedVideosCount} / {group.totalAthletes} Videos
                                   </span>
                                   {Boolean(ev.videoSubmissionsOpen || ev.isVideoUnlocked || group.regs.some((r: any) => r.isVideoUnlocked)) ? (
-                                    <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-200 inline-flex items-center gap-1">
+                                    <span className="px-2 py-0.5 rounded-full text-[11px] font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-200 inline-flex items-center gap-1">
                                       <CheckCircle2 className="w-2.5 h-2.5 text-emerald-600" />
                                       <span>Submissions Open</span>
                                     </span>
                                   ) : (
-                                    <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-amber-50 text-amber-800 border border-amber-200 inline-flex items-center gap-1">
+                                    <span className="px-2 py-0.5 rounded-full text-[11px] font-black uppercase bg-amber-50 text-amber-800 border border-amber-200 inline-flex items-center gap-1">
                                       <Lock className="w-2.5 h-2.5 text-amber-700" />
                                       <span>Locked by Admin</span>
                                     </span>
@@ -635,7 +635,7 @@ export default function PortalVideosPage() {
                               <div className="px-3.5 py-2 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center gap-2 text-emerald-800">
                                 <CheckCircle2 className="w-4 h-4 text-emerald-600" />
                                 <div>
-                                  <span className="text-[10px] font-bold uppercase tracking-wider block">Video Submissions</span>
+                                  <span className="text-[11px] font-bold uppercase tracking-wider block">Video Submissions</span>
                                   <span className="text-xs font-black">Open &amp; Active</span>
                                 </div>
                               </div>
@@ -643,14 +643,14 @@ export default function PortalVideosPage() {
                               <div className="px-3.5 py-2 rounded-2xl bg-amber-50 border border-amber-300 flex items-center gap-2 text-amber-900">
                                 <Lock className="w-4 h-4 text-amber-700" />
                                 <div>
-                                  <span className="text-[10px] font-bold uppercase tracking-wider block">Video Submissions</span>
+                                  <span className="text-[11px] font-bold uppercase tracking-wider block">Video Submissions</span>
                                   <span className="text-xs font-black">Locked by Admin</span>
                                 </div>
                               </div>
                             )}
 
                             <div className="px-4 py-2 rounded-2xl bg-purple-50 border border-purple-200 text-right">
-                              <span className="text-[10px] font-bold uppercase text-purple-700 block">Total Videos</span>
+                              <span className="text-[11px] font-bold uppercase text-purple-700 block">Total Videos</span>
                               <span className="text-sm font-black text-purple-900">
                                 {activeEventGroup.submittedVideosCount} / {activeEventGroup.totalAthletes} Submitted
                               </span>
@@ -668,7 +668,7 @@ export default function PortalVideosPage() {
                                 Video Submissions Are Currently Locked
                               </h4>
                               <p className="text-xs text-amber-800 mt-0.5 font-medium leading-relaxed">
-                                Tournament administration ne is online event ke liye video submissions section filhal lock kiya hua hai. Admin ke unlock karne ke baad approved athletes routine videos upload kar saken gay.
+                                Video submissions for this online event are currently locked by the tournament administration. Approved athletes can upload their routine videos once an admin unlocks them.
                               </p>
                             </div>
                           </div>
@@ -692,7 +692,7 @@ export default function PortalVideosPage() {
                         <div key={reg._id || regIdx} className="bg-white rounded-3xl border border-slate-200 shadow-2xs p-6 space-y-4">
                           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
                             <div>
-                              <span className="text-[10px] font-black uppercase text-slate-400">
+                              <span className="text-[11px] font-black uppercase text-slate-400">
                                 Registration Batch #{regIdx + 1}
                               </span>
                               <h3 className="text-base font-black text-slate-900">
@@ -702,7 +702,7 @@ export default function PortalVideosPage() {
 
                             <div className="flex items-center gap-2">
                               <span
-                                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-black uppercase border ${
+                                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black uppercase border ${
                                   isApproved
                                     ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                                     : 'bg-amber-50 text-amber-800 border-amber-300'
@@ -732,8 +732,8 @@ export default function PortalVideosPage() {
                               <ShieldAlert className="w-4 h-4 text-amber-600 flex-shrink-0" />
                               <span className="text-[11px] font-semibold">
                                 {isDraft
-                                  ? 'Registration draft save hai. Video submission tab tak locked rahegi jab tak aap Payments section se slip attach karke payment submit nahi kartay aur admin approve nahi karta.'
-                                  : 'Is batch ki payment verification under review hai. Admin ki taraf se payment approve hone ke baad hi videos upload karne ka button enable hoga.'}
+                                  ? 'This registration is saved as a draft. Video submission stays locked until you submit payment from the Payments section and an admin approves it.'
+                                  : 'Payment for this batch is under review. You can upload videos once an admin approves the payment.'}
                               </span>
                               {isDraft && (
                                 <Link
@@ -752,7 +752,7 @@ export default function PortalVideosPage() {
                           <div className="overflow-x-auto">
                             <table className="w-full text-left border-collapse text-xs">
                               <thead>
-                                <tr className="border-b border-slate-200 bg-slate-50 text-[10px] font-black uppercase text-slate-400 tracking-wider">
+                                <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-black uppercase text-slate-400 tracking-wider">
                                   <th className="py-3 px-3 w-10">#</th>
                                   <th className="py-3 px-4">Athlete</th>
                                   <th className="py-3 px-4">Belt / Division</th>
@@ -771,7 +771,7 @@ export default function PortalVideosPage() {
                                       <td className="py-3.5 px-3 font-bold text-slate-400">{athIdx + 1}</td>
                                       <td className="py-3.5 px-4 font-black text-slate-900">
                                         <div>{ath.name}</div>
-                                        <div className="text-[10px] text-slate-400 font-normal">
+                                        <div className="text-[11px] text-slate-400 font-normal">
                                           {ath.age ? `${ath.age} Yrs` : '—'} / {ath.gender || 'Male'}
                                         </div>
                                       </td>
@@ -780,12 +780,12 @@ export default function PortalVideosPage() {
                                       </td>
                                       <td className="py-3.5 px-4">
                                         {hasSubmitted ? (
-                                          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-200">
                                             <Check className="w-3 h-3 text-emerald-600" />
                                             <span>Video Submitted</span>
                                           </div>
                                         ) : (
-                                          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-black uppercase bg-slate-100 text-slate-600 border border-slate-200">
+                                          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-black uppercase bg-slate-100 text-slate-600 border border-slate-200">
                                             <Clock className="w-3 h-3 text-slate-400" />
                                             <span>No Video</span>
                                           </div>
@@ -894,7 +894,7 @@ export default function PortalVideosPage() {
           <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-5">
             <div className="flex justify-between items-start pb-3 border-b border-slate-100">
               <div>
-                <span className="text-[10px] font-black uppercase text-purple-600 tracking-wider">
+                <span className="text-[11px] font-black uppercase text-purple-600 tracking-wider">
                   Competition Performance Video
                 </span>
                 <h3 className="text-lg font-black text-slate-900 mt-0.5">
@@ -927,7 +927,7 @@ export default function PortalVideosPage() {
                     <label className="cursor-pointer flex flex-col items-center justify-center space-y-1">
                       <Film className="w-6 h-6 text-blue-600 mb-1" />
                       <span className="text-xs font-bold text-blue-700">Click to select video from computer</span>
-                      <span className="text-[10px] text-slate-400">Max size: 500MB (MP4, MOV, MKV, WEBM, AVI)</span>
+                      <span className="text-[11px] text-slate-400">Max size: 500MB (MP4, MOV, MKV, WEBM, AVI)</span>
                       <input
                         type="file"
                         accept="video/mp4,video/quicktime,video/webm,video/x-matroska,video/x-msvideo,.mp4,.mov,.avi,.wmv,.mkv,.webm,.m4v,.3gp,.flv"
@@ -958,14 +958,14 @@ export default function PortalVideosPage() {
                   onChange={(e) => setVideoLinkInput(e.target.value)}
                   className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none focus:ring-2 focus:ring-blue-600 font-mono"
                 />
-                <p className="text-[10px] text-slate-400">
+                <p className="text-[11px] text-slate-400">
                   Make sure Google Drive link permissions are set to &quot;Anyone with the link can view&quot;.
                 </p>
               </div>
 
               {uploadProgress > 0 && (
                 <div className="space-y-1">
-                  <div className="flex justify-between text-[10px] font-bold text-slate-600">
+                  <div className="flex justify-between text-[11px] font-bold text-slate-600">
                     <span>{uploadProgress >= 95 ? 'Processing YouTube Upload (Unlisted)...' : 'Uploading to YouTube...'}</span>
                     <span>{uploadProgress}%</span>
                   </div>

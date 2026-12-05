@@ -59,7 +59,7 @@ export default function AdminTopbar({
         >
           <Bell className="w-4 h-4" />
           {pendingApprovals > 0 && (
-            <span className="absolute -top-1 -right-1 w-4 h-4 bg-[#E63946] text-white text-[9px] font-black rounded-full flex items-center justify-center">
+            <span className="absolute -top-1 -right-1 w-4 h-4 bg-[#E63946] text-white text-[11px] font-black rounded-full flex items-center justify-center">
               {pendingApprovals}
             </span>
           )}
@@ -74,7 +74,7 @@ export default function AdminTopbar({
           </div>
           <div className="text-left hidden sm:block">
             <div className="text-xs font-bold text-slate-900">Admin</div>
-            <div className="text-[10px] text-slate-400">Master Console</div>
+            <div className="text-[11px] text-slate-400">Master Console</div>
           </div>
         </button>
         <button

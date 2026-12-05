@@ -194,7 +194,7 @@ export default function PortalEventsPage() {
               >
                 <Bell className="w-4 h-4" />
                 {unreadCount > 0 && (
-                  <span className="absolute -top-1 -right-1 w-4 h-4 bg-[#E63946] text-white text-[9px] font-black rounded-full flex items-center justify-center animate-pulse shadow-xs">
+                  <span className="absolute -top-1 -right-1 w-4 h-4 bg-[#E63946] text-white text-[11px] font-black rounded-full flex items-center justify-center animate-pulse shadow-xs">
                     {unreadCount}
                   </span>
                 )}
@@ -214,7 +214,7 @@ export default function PortalEventsPage() {
                         <h4 className="text-xs font-black text-slate-900 uppercase tracking-wide">
                           Notifications
                         </h4>
-                        <span className="text-[10px] text-slate-400 font-bold">
+                        <span className="text-[11px] text-slate-400 font-bold">
                           {unreadCount} unread alerts
                         </span>
                       </div>
@@ -234,7 +234,7 @@ export default function PortalEventsPage() {
                         <div className="p-8 text-center text-slate-400 space-y-1">
                           <Bell className="w-6 h-6 mx-auto opacity-30" />
                           <p className="text-xs font-bold text-slate-700">No new notifications</p>
-                          <p className="text-[10px]">Approvals, video unlock, and results will appear here.</p>
+                          <p className="text-[11px]">Approvals, video unlock, and results will appear here.</p>
                         </div>
                       ) : (
                         portalNotifications.slice(0, 10).map((n: any, idx: number) => {
@@ -258,7 +258,7 @@ export default function PortalEventsPage() {
                                   <span className="font-black text-slate-900 truncate">
                                     {n.title}
                                   </span>
-                                  <span className="text-[9px] font-mono text-slate-400 whitespace-nowrap">
+                                  <span className="text-[11px] font-mono text-slate-400 whitespace-nowrap">
                                     {n.createdAt ? new Date(n.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Now'}
                                   </span>
                                 </div>
@@ -284,7 +284,7 @@ export default function PortalEventsPage() {
                 <div className="text-xs font-black text-slate-900 leading-tight">
                   {userProfile.name}
                 </div>
-                <div className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">
+                <div className="text-[11px] text-slate-400 font-bold uppercase tracking-wider">
                   {userProfile.role}
                 </div>
               </div>
@@ -386,7 +386,7 @@ export default function PortalEventsPage() {
                       {/* Top Right Status Badge */}
                       <div className="absolute top-3 right-3 z-10">
                         <span
-                          className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider shadow-xs ${
+                          className={`px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider shadow-xs ${
                             isLive
                               ? 'bg-red-500 text-white animate-pulse'
                               : 'bg-emerald-500 text-white'
@@ -398,7 +398,7 @@ export default function PortalEventsPage() {
 
                       {/* Bottom Left Type Badge (Physical / Online) */}
                       <div className="absolute bottom-3 left-3 z-10">
-                        <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/60 text-white backdrop-blur-md text-[10px] font-bold uppercase tracking-wider">
+                        <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/60 text-white backdrop-blur-md text-[11px] font-bold uppercase tracking-wider">
                           <Monitor className="w-3 h-3 text-cyan-400" />
                           <span>{eventTypeLabel}</span>
                         </div>
@@ -424,7 +424,7 @@ export default function PortalEventsPage() {
                             <FileDown className="w-4 h-4 text-purple-600" />
                             <span>Official Rule Book (PDF)</span>
                           </div>
-                          <span className="text-[10px] bg-purple-200/60 px-1.5 py-0.5 rounded">PDF</span>
+                          <span className="text-[11px] bg-purple-200/60 px-1.5 py-0.5 rounded">PDF</span>
                         </a>
                       )}
 

@@ -62,7 +62,7 @@ export function OfflineTab({
         <div className="bg-white rounded-2xl border shadow-2xs overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs min-w-[600px]">
             <thead>
-              <tr className="border-b bg-slate-50 text-[10px] font-black uppercase text-slate-400">
+              <tr className="border-b bg-slate-50 text-[11px] font-black uppercase text-slate-400">
                 <th className="py-3 px-5">#</th>
                 <th className="py-3 px-5">TEAM</th>
                 <th className="py-3 px-5">CONTACT</th>
@@ -229,11 +229,11 @@ export function ResultsTab({
                     <Trophy className="w-6 h-6" />
                   </div>
                   <div className="flex flex-col items-end gap-1">
-                    <span className="text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full bg-blue-50 text-[#1E3A8A]">
+                    <span className="text-[11px] font-black uppercase px-2.5 py-0.5 rounded-full bg-blue-50 text-[#1E3A8A]">
                       {matchedCats.length} Categories
                     </span>
                     {evResults.length > 0 && (
-                      <span className="text-[10px] font-bold text-slate-500">
+                      <span className="text-[11px] font-bold text-slate-500">
                         {pubCount} Public • {draftCount} Private
                       </span>
                     )}
@@ -294,7 +294,7 @@ export function ResultsTab({
                     <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center font-bold group-hover:scale-105 transition-transform">
                       <Folder className="w-6 h-6" />
                     </div>
-                    <span className="px-3 py-1 rounded-full text-[10px] font-black bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    <span className="px-3 py-1 rounded-full text-[11px] font-black bg-emerald-50 text-emerald-700 border border-emerald-200">
                       {enrolledCount} Athletes
                     </span>
                   </div>
@@ -350,7 +350,7 @@ export function ResultsTab({
                   <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#1E3A8A] flex items-center justify-center font-bold group-hover:scale-105 transition-transform">
                     <FolderOpen className="w-5 h-5" />
                   </div>
-                  <span className="px-2.5 py-0.5 rounded-lg text-[10px] font-black bg-slate-100 text-slate-700">
+                  <span className="px-2.5 py-0.5 rounded-lg text-[11px] font-black bg-slate-100 text-slate-700">
                     {subAthleteCount} Players
                   </span>
                 </div>
@@ -426,7 +426,7 @@ export function ResultsTab({
             <div className="space-y-4">
               <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 shadow-2xs">
                 <div>
-                  <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider block">
+                  <span className="text-[11px] font-black uppercase text-slate-400 tracking-wider block">
                     Active Division Roster
                   </span>
                   <h3 className="text-base font-black text-slate-900">
@@ -460,7 +460,7 @@ export function ResultsTab({
               <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs min-w-[650px]">
                   <thead>
-                    <tr className="border-b bg-slate-50 text-[10px] font-black uppercase text-slate-400">
+                    <tr className="border-b bg-slate-50 text-[11px] font-black uppercase text-slate-400">
                       <th className="py-3.5 px-5">#</th>
                       <th className="py-3.5 px-5">ATHLETE</th>
                       <th className="py-3.5 px-5">GENDER / AGE</th>
@@ -477,7 +477,7 @@ export function ResultsTab({
                           colSpan={7}
                           className="py-10 text-center text-slate-400 font-semibold"
                         >
-                          Is category division mein koi athlete registered nahi hai.
+                          No athletes are registered in this category division.
                         </td>
                       </tr>
                     ) : (
@@ -524,7 +524,7 @@ export function ResultsTab({
                                   type="button"
                                   onClick={() => handleToggleResult(resMatch._id)}
                                   title="Click to switch between Private (Draft) and Public (Live)"
-                                  className={`px-3 py-1 rounded-full text-[10px] font-black uppercase cursor-pointer transition border ${
+                                  className={`px-3 py-1 rounded-full text-[11px] font-black uppercase cursor-pointer transition border ${
                                     resMatch.isPublished
                                       ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
                                       : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'

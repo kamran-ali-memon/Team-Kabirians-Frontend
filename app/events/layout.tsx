@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { OG_IMAGE } from '@/lib/siteConfig';
 
 export const metadata: Metadata = {
   title: 'Championships & Tournaments',
@@ -12,6 +13,8 @@ export const metadata: Metadata = {
     description:
       'Official competition calendar, tournament registration deadlines, and rule books by Team Kabirians and Pakistan Taekwondo Lovers.',
     url: 'https://www.tkdloverspak.com/events',
+    images: [OG_IMAGE],
+    type: 'website',
   },
 };
 

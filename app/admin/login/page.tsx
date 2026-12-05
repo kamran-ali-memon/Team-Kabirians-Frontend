@@ -2,11 +2,11 @@
 
 import { useState } from 'react';
 import api from '@/lib/api';
+import Image from 'next/image';
 import { Shield, Lock, AlertCircle, ArrowRight } from 'lucide-react';
 import '@/app/styles/admin-responsive.css'; 
 export default function AdminLoginPage() {
   const [secretKey, setSecretKey] = useState('');
-  const [rememberMe, setRememberMe] = useState(true);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -22,7 +22,7 @@ export default function AdminLoginPage() {
 
       if (res.data?.success) {
         const token = res.data.token;
-        const adminUser = res.data.user || { name: 'Admin', role: 'admin', email: 'admin@eventportal.com' };
+        const adminUser = res.data.user || { name: 'Admin', role: 'admin' };
 
         // 1. Purani Team Head session ko bilkul saaf (wipe) karein
         localStorage.clear();
@@ -34,11 +34,6 @@ export default function AdminLoginPage() {
         localStorage.setItem('role', 'admin');
         localStorage.setItem('user', JSON.stringify(adminUser));
         localStorage.setItem('admin_user', JSON.stringify(adminUser));
-
-        // 3. Cookies set karein (Next.js middleware ke liye lazmi)
-        document.cookie = `token=${token}; path=/; max-age=604800; SameSite=Lax`;
-        document.cookie = `role=admin; path=/; max-age=604800; SameSite=Lax`;
-        document.cookie = `user=${encodeURIComponent(JSON.stringify(adminUser))}; path=/; max-age=604800; SameSite=Lax`;
 
         // 4. Hard Redirect to Admin Dashboard (Bypasses Next.js cache)
         window.location.href = '/admin/dashboard';
@@ -61,32 +56,29 @@ export default function AdminLoginPage() {
         {/* Left Side: Dark Navy Branding Banner */}
         <div className="admin-login-branding md:w-1/2 bg-[#0B132B] p-5 sm:p-8 md:p-10 lg:p-12 text-white flex flex-col justify-between relative overflow-hidden">
           <div className="flex items-center gap-3 z-10">
-            <div className="w-10 h-10 bg-gradient-to-tr from-red-600 to-rose-600 rounded-xl flex items-center justify-center text-white font-black text-xl shadow-md">
-              K
+            <div className="rounded-xl bg-white px-3 py-2 shadow-md">
+              <Image src="/assets/team-kabirians-logo.png" alt="Team Kabirians Taekwondo" width={180} height={42} className="h-8 w-auto object-contain" priority />
             </div>
             <div>
-              <div className="text-xl font-black tracking-tight text-white">
-                Event<span className="text-[#E63946]">Portal</span>
-              </div>
-              <div className="text-[10px] uppercase font-bold tracking-widest text-slate-400">
+              <div className="text-xs uppercase font-bold tracking-widest text-slate-300">
                 Admin Portal
               </div>
             </div>
           </div>
 
           <div className="space-y-3 my-4 sm:my-8 z-10">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-950/60 border border-red-800/60 text-[#E63946] text-xs font-bold uppercase tracking-wider">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-950/60 border border-red-800/60 text-red-300 text-xs font-bold uppercase tracking-wider">
               <Shield className="w-3.5 h-3.5" /> Restricted Console
             </div>
             <h2 className="text-xl sm:text-3xl font-black text-white leading-tight">
               Manage Events. Review Registrations. Create Opportunities.
             </h2>
-            <p className="text-xs text-slate-400 leading-relaxed">
+            <p className="text-sm text-slate-300 leading-relaxed">
               Official command hub for championship schedules, payment approvals, and live podium rankings.
             </p>
           </div>
 
-          <div className="text-[10px] text-slate-500 font-semibold tracking-wider uppercase z-10 border-t border-slate-800/80 pt-4">
+          <div className="text-xs text-slate-400 font-semibold tracking-wider uppercase z-10 border-t border-slate-800/80 pt-4">
             Secured Infrastructure • Team Kabirians
           </div>
         </div>
@@ -97,13 +89,13 @@ export default function AdminLoginPage() {
             
             <div>
               <h1 className="text-2xl font-black text-slate-900 tracking-tight">Admin Login</h1>
-              <p className="text-xs text-slate-500 mt-1">
+              <p className="text-sm text-slate-600 mt-1">
                 Please enter your master admin secret key to continue.
               </p>
             </div>
 
             {error && (
-              <div className="p-3 bg-red-50 text-xs font-bold text-[#DC2626] rounded-xl border border-red-200 flex items-center gap-2">
+              <div role="alert" className="p-3 bg-red-50 text-sm font-bold text-red-800 rounded-xl border border-red-200 flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 flex-shrink-0" />
                 <span>{error}</span>
               </div>
@@ -111,39 +103,30 @@ export default function AdminLoginPage() {
 
             <form onSubmit={handleSubmit} className="space-y-5">
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+                <label htmlFor="admin-secret" className="block text-xs font-bold text-slate-800 uppercase tracking-wider mb-2">
                   Admin Secret Key
                 </label>
                 <div className="relative">
                   <Shield className="w-4 h-4 text-red-500 absolute left-3.5 top-3.5" />
                   <input
+                    id="admin-secret"
+                    name="admin-secret"
                     type="password"
                     required
                     autoFocus
+                    autoComplete="current-password"
                     placeholder="Enter Master Secret Key"
                     value={secretKey}
                     onChange={(e) => setSecretKey(e.target.value)}
-                    className="w-full pl-10 pr-4 py-3 text-xs sm:text-sm border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-[#DC2626] bg-slate-50/50 focus:bg-white transition"
+                    className="w-full min-h-12 pl-10 pr-4 text-sm border border-slate-300 rounded-xl outline-none focus:ring-2 focus:ring-[#DC2626] bg-slate-50/50 focus:bg-white transition"
                   />
                 </div>
-              </div>
-
-              <div className="flex items-center text-xs">
-                <label className="flex items-center gap-2 cursor-pointer text-slate-600 font-medium">
-                  <input
-                    type="checkbox"
-                    checked={rememberMe}
-                    onChange={(e) => setRememberMe(e.target.checked)}
-                    className="rounded text-[#E63946]"
-                  />
-                  <span>Remember me</span>
-                </label>
               </div>
 
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-3.5 bg-[#E63946] hover:bg-red-700 text-white font-bold text-xs sm:text-sm rounded-xl transition shadow-md flex items-center justify-center gap-2 disabled:opacity-50"
+                className="w-full min-h-12 bg-[#C81E2C] hover:bg-red-800 text-white font-bold text-sm rounded-xl transition shadow-md flex items-center justify-center gap-2 disabled:opacity-50"
               >
                 <span>{loading ? 'Authenticating Key...' : 'Login'}</span>
                 <ArrowRight className="w-4 h-4" />
@@ -151,7 +134,7 @@ export default function AdminLoginPage() {
             </form>
 
             <div className="pt-2 text-center">
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-400">
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600">
                 <Lock className="w-3 h-3 text-slate-400" />
                 <span>Secure Access Only</span>
               </span>

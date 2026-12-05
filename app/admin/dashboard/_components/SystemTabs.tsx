@@ -59,7 +59,7 @@ export default function SystemTabs({
                       <td className="py-4 px-6 text-slate-500">{u.email || 'N/A'}</td>
                       <td className="py-4 px-6 font-bold capitalize">{u.role || 'Coach'}</td>
                       <td className="py-4 px-6 text-right">
-                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700">
+                        <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700">
                           Active
                         </span>
                       </td>
@@ -267,7 +267,7 @@ export default function SystemTabs({
                               {n.title || 'System Notification'}
                             </span>
                             {!isRead && (
-                              <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase bg-red-100 text-red-700">
+                              <span className="px-2 py-0.5 rounded-full text-[11px] font-black uppercase bg-red-100 text-red-700">
                                 NEW
                               </span>
                             )}
@@ -277,7 +277,7 @@ export default function SystemTabs({
                           </p>
                         </div>
                       </div>
-                      <span className="text-[10px] font-mono text-slate-400 whitespace-nowrap self-start mt-1">
+                      <span className="text-[11px] font-mono text-slate-400 whitespace-nowrap self-start mt-1">
                         {n.createdAt ? new Date(n.createdAt).toLocaleDateString('en-GB') : 'Today'}
                       </span>
                     </div>
@@ -299,8 +299,8 @@ export default function SystemTabs({
               </div>
               <div>
                 <h2 className="text-xl font-black text-slate-900">Admin</h2>
-                <p className="text-xs text-slate-400">admin@eventportal.com</p>
-                <span className="inline-block mt-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700">
+                <p className="text-xs text-slate-500">Master admin session</p>
+                <span className="inline-block mt-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700">
                   Master Secret Key Active
                 </span>
               </div>

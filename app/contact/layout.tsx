@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { OG_IMAGE } from '@/lib/siteConfig';
 
 export const metadata: Metadata = {
   title: 'Contact Us | Admissions & Inquiries',
@@ -12,6 +13,8 @@ export const metadata: Metadata = {
     description:
       'Reach out to Master Muhammad Asif Ali Nadir and the Team Kabirians administration for admissions and tournament inquiries.',
     url: 'https://www.tkdloverspak.com/contact',
+    images: [OG_IMAGE],
+    type: 'website',
   },
 };
 

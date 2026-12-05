@@ -5,6 +5,7 @@ const links = [
   ['Home', '/'],
   ['About', '/about'],
   ['Team', '/team'],
+  ['Services', '/services'],
   ['Portfolio', '/portfolio'],
   ['Events', '/events'],
   ['Results', '/results'],
@@ -39,23 +40,23 @@ export default function Footer() {
                 />
               </div>
               <div className="text-left pr-1">
-                <p className="text-[9px] uppercase font-bold tracking-wider text-red-400 leading-tight">Affiliated With</p>
-                <p className="text-xs font-bold text-white leading-tight">Taekwondo Lovers</p>
+                <p className="text-[11px] uppercase font-bold tracking-wider text-red-300 leading-tight">Affiliated With</p>
+                <p className="text-sm font-bold text-white leading-tight">Pakistan Taekwondo Lovers</p>
               </div>
             </div>
           </div>
 
-          <p className="mt-5 max-w-md text-sm leading-6 text-white/60">
-            Team Kabirians Taekwondo Lovers — promoting Olympic Taekwondo, character-building, youth athletic excellence, and championship pathways since 1995.
+          <p className="mt-5 max-w-md text-sm leading-6 text-white/75">
+            Team Kabirians Taekwondo, affiliated with Pakistan Taekwondo Lovers — promoting Olympic Taekwondo, character-building, youth athletic excellence, and championship pathways since 1995.
           </p>
         </div>
 
         <nav aria-label="Footer navigation">
-          <h2 className="text-xs font-bold uppercase tracking-[.2em] text-white/50">Explore</h2>
-          <ul className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+          <h2 className="text-xs font-bold uppercase tracking-[.2em] text-white/70">Explore</h2>
+          <ul className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
             {links.map(([label, href]) => (
               <li key={href}>
-                <Link href={href} className="text-white/75 transition hover:text-white">
+                <Link href={href} className="inline-flex min-h-10 items-center text-white/80 transition hover:text-white hover:underline underline-offset-4">
                   {label}
                 </Link>
               </li>
@@ -64,21 +65,27 @@ export default function Footer() {
         </nav>
 
         <div>
-          <h2 className="text-xs font-bold uppercase tracking-[.2em] text-white/50">Get in touch</h2>
-          <p className="mt-4 text-sm leading-6 text-white/70">
+          <h2 className="text-xs font-bold uppercase tracking-[.2em] text-white/70">Get in touch</h2>
+          <p className="mt-4 text-sm leading-6 text-white/75">
             For admissions, tournament participation, or general inquiries, contact our management.
           </p>
           <Link
             href="/contact"
-            className="mt-4 inline-flex rounded-full bg-[#d51e2b] px-5 py-3 text-sm font-semibold text-white transition hover:bg-red-700 shadow-sm"
+            className="mt-4 inline-flex min-h-11 items-center rounded-full bg-[#C81E2C] px-5 py-3 text-sm font-semibold text-white transition hover:bg-red-700 shadow-sm"
           >
             Contact Us
           </Link>
         </div>
       </div>
 
-      <div className="border-t border-white/10 px-5 py-5 text-center text-xs text-white/45">
-        © {new Date().getFullYear()} Team Kabirians Taekwondo. All rights reserved.
+      <div className="border-t border-white/10 px-5 py-5 text-xs text-white/70">
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 sm:flex-row">
+          <p>© {new Date().getFullYear()} Team Kabirians Taekwondo. All rights reserved.</p>
+          <nav aria-label="Legal" className="flex gap-5">
+            <Link href="/privacy" className="inline-flex min-h-10 items-center hover:text-white hover:underline underline-offset-4">Privacy Policy</Link>
+            <Link href="/terms" className="inline-flex min-h-10 items-center hover:text-white hover:underline underline-offset-4">Terms of Use</Link>
+          </nav>
+        </div>
       </div>
     </footer>
   );

@@ -94,15 +94,15 @@ export function PaymentsTab({
                   className="bg-white p-6 rounded-3xl border border-slate-200 shadow-2xs hover:border-[#1E3A8A] transition cursor-pointer space-y-4 group"
                 >
                   <div className="flex justify-between items-start">
-                    <span className="text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full bg-blue-50 text-[#1E3A8A]">
+                    <span className="text-[11px] font-black uppercase px-2.5 py-0.5 rounded-full bg-blue-50 text-[#1E3A8A]">
                       {ev.eventType}
                     </span>
                     {evPending > 0 ? (
-                      <span className="text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full bg-red-50 text-red-600 border border-red-200">
+                      <span className="text-[11px] font-black uppercase px-2.5 py-0.5 rounded-full bg-red-50 text-red-600 border border-red-200">
                         {evPending} Review Pending
                       </span>
                     ) : (
-                      <span className="text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700">
+                      <span className="text-[11px] font-black uppercase px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700">
                         All Cleared
                       </span>
                     )}
@@ -194,10 +194,10 @@ export function PaymentsTab({
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 animate-in fade-in">
                 <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs">
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-black uppercase text-slate-400 block tracking-wider">
+                    <span className="text-[11px] font-black uppercase text-slate-400 block tracking-wider">
                       Pakistani Teams (PKR)
                     </span>
-                    <span className="px-2 py-0.5 text-[9px] font-black bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-md">
+                    <span className="px-2 py-0.5 text-[11px] font-black bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-md">
                       Approved Only
                     </span>
                   </div>
@@ -211,10 +211,10 @@ export function PaymentsTab({
 
                 <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs">
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-black uppercase text-slate-400 block tracking-wider">
+                    <span className="text-[11px] font-black uppercase text-slate-400 block tracking-wider">
                       International Teams (USD)
                     </span>
-                    <span className="px-2 py-0.5 text-[9px] font-black bg-blue-50 text-blue-700 border border-blue-200 rounded-md">
+                    <span className="px-2 py-0.5 text-[11px] font-black bg-blue-50 text-blue-700 border border-blue-200 rounded-md">
                       Approved Only
                     </span>
                   </div>
@@ -227,7 +227,7 @@ export function PaymentsTab({
                 </div>
 
                 <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs">
-                  <span className="text-[10px] font-black uppercase text-slate-400 block tracking-wider">
+                  <span className="text-[11px] font-black uppercase text-slate-400 block tracking-wider">
                     Pending Review
                   </span>
                   <div className="text-2xl font-black text-[#E63946] font-mono mt-1">
@@ -239,7 +239,7 @@ export function PaymentsTab({
                 </div>
 
                 <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs">
-                  <span className="text-[10px] font-black uppercase text-slate-400 block tracking-wider">
+                  <span className="text-[11px] font-black uppercase text-slate-400 block tracking-wider">
                     Full Payments Cleared
                   </span>
                   <div className="text-2xl font-black text-emerald-700 font-mono mt-1">
@@ -346,12 +346,12 @@ export function PaymentsTab({
                           <div className="flex items-center gap-2 flex-wrap">
                             <span>{reg.teamName || reg.teamId?.teamName || 'Team Name'}</span>
                             {batchCount > 1 && (
-                              <span className="px-2 py-0.5 text-[9px] font-black bg-purple-50 text-purple-700 border border-purple-200 rounded-md">
+                              <span className="px-2 py-0.5 text-[11px] font-black bg-purple-50 text-purple-700 border border-purple-200 rounded-md">
                                 {batchCount} Batches
                               </span>
                             )}
                             {isInt && (
-                              <span className="px-2 py-0.5 text-[9px] font-black uppercase bg-blue-50 text-blue-700 border border-blue-200 rounded-md">
+                              <span className="px-2 py-0.5 text-[11px] font-black uppercase bg-blue-50 text-blue-700 border border-blue-200 rounded-md">
                                 🌐 INTL
                               </span>
                             )}
@@ -368,13 +368,13 @@ export function PaymentsTab({
                           )}
                         </td>
                         <td className="py-4 px-6">
-                          <span className="px-3 py-1 rounded-full text-[10px] font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          <span className="px-3 py-1 rounded-full text-[11px] font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-200">
                             {reg.paymentOption === 'half' ? 'HALF PAYMENT' : 'FULL PAYMENT'}
                           </span>
                         </td>
                         <td className="py-4 px-6">
                           <span
-                            className={`px-3 py-1 rounded-full text-[10px] font-black uppercase ${
+                            className={`px-3 py-1 rounded-full text-[11px] font-black uppercase ${
                               isApproved
                                 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                                 : isPending
@@ -556,7 +556,7 @@ export function VideosTab({
     } catch (err: any) {
       console.error('Toggle Video Lock Error:', err);
       setActionNotice({
-        msg: err.response?.data?.message || err.message || 'Video lock status update karne mein masla hua.',
+        msg: err.response?.data?.message || err.message || 'Could not update the video lock status. Please try again.',
         type: 'error',
       });
       setTimeout(() => setActionNotice(null), 5000);
@@ -704,7 +704,7 @@ export function VideosTab({
                 </>
               )}
             </div>
-            <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md bg-white/70 border border-current">
+            <span className="text-[11px] font-black uppercase px-2 py-0.5 rounded-md bg-white/70 border border-current">
               {Boolean(selectedVideoEvent.videoSubmissionsOpen || selectedVideoEvent.isVideoUnlocked) ? 'Active' : 'Locked'}
             </span>
           </div>
@@ -782,16 +782,16 @@ export function VideosTab({
                       <Video className="w-6 h-6" />
                     </div>
                     <div className="flex flex-col items-end gap-1.5">
-                      <span className="px-3 py-1 rounded-full text-[10px] font-black bg-purple-50 text-purple-700 border border-purple-200">
+                      <span className="px-3 py-1 rounded-full text-[11px] font-black bg-purple-50 text-purple-700 border border-purple-200">
                         {totalAthletes} Athletes
                       </span>
                       {isUnlocked ? (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-200 inline-flex items-center gap-1">
+                        <span className="px-2 py-0.5 rounded-full text-[11px] font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-200 inline-flex items-center gap-1">
                           <CheckCircle2 className="w-2.5 h-2.5 text-emerald-600" />
                           <span>Submissions Open</span>
                         </span>
                       ) : (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-amber-50 text-amber-800 border border-amber-200 inline-flex items-center gap-1">
+                        <span className="px-2 py-0.5 rounded-full text-[11px] font-black uppercase bg-amber-50 text-amber-800 border border-amber-200 inline-flex items-center gap-1">
                           <Lock className="w-2.5 h-2.5 text-amber-700" />
                           <span>Locked</span>
                         </span>
@@ -870,7 +870,7 @@ export function VideosTab({
                     <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center font-bold group-hover:scale-105 transition-transform">
                       <Folder className="w-6 h-6" />
                     </div>
-                    <span className="px-3 py-1 rounded-full text-[10px] font-black bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    <span className="px-3 py-1 rounded-full text-[11px] font-black bg-emerald-50 text-emerald-700 border border-emerald-200">
                       {enrolledCount} Athletes
                     </span>
                   </div>
@@ -917,7 +917,7 @@ export function VideosTab({
                     <FolderOpen className="w-5 h-5" />
                   </div>
                   <span
-                    className={`px-2.5 py-0.5 rounded-lg text-[10px] font-black font-mono ${
+                    className={`px-2.5 py-0.5 rounded-lg text-[11px] font-black font-mono ${
                       subCount > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'
                     }`}
                   >
@@ -993,7 +993,7 @@ export function VideosTab({
                   return (
                     <tr>
                       <td colSpan={5} className="py-12 text-center text-slate-400 font-medium">
-                        Is sub-division ({selectedVideoSubcategory}) mein koi athlete registered nahi hai.
+                        No athletes are registered in this sub-division ({selectedVideoSubcategory}).
                       </td>
                     </tr>
                   );

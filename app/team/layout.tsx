@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { OG_IMAGE } from '@/lib/siteConfig';
 
 export const metadata: Metadata = {
   title: 'Athletes & Coaching Staff',
@@ -12,6 +13,8 @@ export const metadata: Metadata = {
     description:
       'Explore portraits and profiles of champions and instructors from the Team Kabirians Taekwondo archive.',
     url: 'https://www.tkdloverspak.com/team',
+    images: [OG_IMAGE],
+    type: 'website',
   },
 };
 

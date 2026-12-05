@@ -149,15 +149,16 @@ export default function TeamPage() {
       {/* Category Filter Tabs */}
       <section className="border-b border-black/5 bg-[#f1efeb] sticky top-20 z-20 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center gap-2 overflow-x-auto px-5 py-3 sm:px-8">
-          <span className="text-xs font-bold uppercase tracking-wider text-black/50 mr-2 shrink-0">Filter:</span>
+          <span className="text-xs font-bold uppercase tracking-wider text-black/70 mr-2 shrink-0">Filter:</span>
           {categories.map((cat) => (
             <button
               key={cat}
               type="button"
               onClick={() => setActiveTab(cat)}
-              className={`shrink-0 rounded-full px-4 py-2 text-xs font-bold transition cursor-pointer ${
+              aria-pressed={activeTab === cat}
+              className={`shrink-0 min-h-11 rounded-full px-4 py-2 text-xs font-bold transition cursor-pointer ${
                 activeTab === cat
-                  ? 'bg-[#d51e2b] text-white shadow-xs'
+                  ? 'bg-[#C81E2C] text-white shadow-xs'
                   : 'border border-black/15 bg-white text-slate-700 hover:border-black/40'
               }`}
             >

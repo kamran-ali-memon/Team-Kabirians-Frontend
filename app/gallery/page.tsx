@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import PublicFrame from '@/components/PublicFrame';
 import PublicPageHero from '@/components/PublicPageHero';
@@ -69,6 +69,21 @@ export default function PortfolioPage() {
   const categories = ['All', ...Array.from(new Set(collection.map((item) => item.category)))];
   const visible = category === 'All' ? collection : collection.filter((item) => item.category === category);
 
+  // Escape closes the lightbox; lock page scroll while it is open
+  useEffect(() => {
+    if (!selected) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSelected(null);
+    };
+    document.addEventListener('keydown', onKey);
+    const { overflow } = document.body.style;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = overflow;
+    };
+  }, [selected]);
+
   return (
     <PublicFrame>
       <PublicPageHero
@@ -88,9 +103,9 @@ export default function PortfolioPage() {
               key={item}
               onClick={() => setCategory(item)}
               aria-pressed={category === item}
-              className={`shrink-0 rounded-full px-4 py-2 text-xs font-bold transition cursor-pointer ${
+              className={`shrink-0 min-h-11 rounded-full px-4 py-2 text-xs font-bold transition cursor-pointer ${
                 category === item
-                  ? 'bg-[#d51e2b] text-white shadow-xs'
+                  ? 'bg-[#C81E2C] text-white shadow-xs'
                   : 'border border-black/15 bg-white text-slate-700 hover:border-black/40'
               }`}
             >
@@ -118,12 +133,12 @@ export default function PortfolioPage() {
                 />
               </div>
               <div className="pt-3 pb-1 px-1">
-                <p className="text-[10px] font-extrabold uppercase tracking-[.18em] text-[#d51e2b]">
+                <span className="block text-xs font-extrabold uppercase tracking-[.18em] text-[#C81E2C]">
                   {item.category}
-                </p>
-                <h2 className="mt-1 font-bold text-slate-900 group-hover:text-[#d51e2b] transition-colors leading-snug line-clamp-2">
+                </span>
+                <span className="mt-1 block font-bold text-slate-900 group-hover:text-[#C81E2C] transition-colors leading-snug line-clamp-2">
                   {item.title}
-                </h2>
+                </span>
               </div>
             </button>
           ))}
@@ -143,6 +158,7 @@ export default function PortfolioPage() {
             type="button"
             onClick={() => setSelected(null)}
             aria-label="Close image"
+            autoFocus
             className="absolute right-5 top-5 z-10 rounded-full bg-white/10 p-3 text-white hover:bg-white/20 transition cursor-pointer"
           >
             <X className="h-6 w-6" />
@@ -162,7 +178,7 @@ export default function PortfolioPage() {
               />
             </div>
             <div className="mt-4 text-center px-4">
-              <span className="text-[11px] font-extrabold uppercase tracking-[.2em] text-[#d51e2b]">
+              <span className="text-xs font-extrabold uppercase tracking-[.2em] text-red-400">
                 {selected.category}
               </span>
               <p className="mt-1 text-base font-bold text-white sm:text-lg">

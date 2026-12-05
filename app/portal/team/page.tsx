@@ -473,7 +473,7 @@ export default function MyTeamPortalPage() {
       <div key={`section_${tourn.event._id}`} className="space-y-6">
         <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-2xs flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
           <div>
-            <span className="text-[10px] font-black uppercase text-[#1E3A8A] tracking-wider block">
+            <span className="text-[11px] font-black uppercase text-[#1E3A8A] tracking-wider block">
               Tournament Roster
             </span>
             <h2 className="text-lg font-black text-slate-900">{tourn.event.title}</h2>
@@ -538,7 +538,7 @@ export default function MyTeamPortalPage() {
                   </div>
 
                   <div className="flex items-center gap-2">
-                    <span className="px-2.5 py-0.5 rounded-lg text-[10px] font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    <span className="px-2.5 py-0.5 rounded-lg text-[11px] font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-200">
                       {reg.registrationStatus === 'approved' ? '✓ Verified' : 'Under Review'}
                     </span>
                     <button type="button" className="p-1 text-slate-400 hover:text-slate-600">
@@ -556,7 +556,7 @@ export default function MyTeamPortalPage() {
                     ) : (
                       <table className="w-full text-left border-collapse text-xs">
                         <thead>
-                          <tr className="border-b border-slate-100 bg-slate-50/70 text-[10px] font-black uppercase text-slate-400">
+                          <tr className="border-b border-slate-100 bg-slate-50/70 text-[11px] font-black uppercase text-slate-400">
                             <th className="py-3 pl-6 pr-3 w-10">#</th>
                             <th className="py-3 px-4">Athlete Name</th>
                             <th className="py-3 px-4">Age / Gender</th>
@@ -591,7 +591,7 @@ export default function MyTeamPortalPage() {
                                           e.stopPropagation();
                                           toggleAthleteCategories(athKey);
                                         }}
-                                        className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-blue-50 text-[#1E3A8A] border border-blue-200 hover:bg-blue-100 transition cursor-pointer w-fit"
+                                        className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-black uppercase bg-blue-50 text-[#1E3A8A] border border-blue-200 hover:bg-blue-100 transition cursor-pointer w-fit"
                                       >
                                         <Layers className="w-3 h-3 text-[#1E3A8A]" />
                                         <span>{pairs.length} Categories</span>
@@ -606,7 +606,7 @@ export default function MyTeamPortalPage() {
                                         <div className="space-y-1 pt-0.5 animate-in fade-in duration-150">
                                           {pairs.map((p, pIdx) => (
                                             <div key={pIdx} className="flex items-center gap-1.5">
-                                              <span className="w-4 h-4 rounded-md bg-blue-100 text-[#1E3A8A] text-[9px] font-black flex items-center justify-center shrink-0">
+                                              <span className="w-4 h-4 rounded-md bg-blue-100 text-[#1E3A8A] text-[11px] font-black flex items-center justify-center shrink-0">
                                                 #{pIdx + 1}
                                               </span>
                                               <span className="font-bold text-[#1E3A8A] uppercase text-xs leading-tight">
@@ -625,12 +625,12 @@ export default function MyTeamPortalPage() {
                                 </td>
                                 <td className="py-3 px-4 text-xs">
                                   {pairs.length <= 1 ? (
-                                    <span className="px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700 font-semibold text-[10px] uppercase border border-slate-200 inline-block">
+                                    <span className="px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700 font-semibold text-[11px] uppercase border border-slate-200 inline-block">
                                       {pairs[0]?.subCategory || 'Open Division'}
                                     </span>
                                   ) : (
                                     <div className="flex flex-col gap-1.5">
-                                      <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-slate-100 text-slate-600 border border-slate-200 w-fit">
+                                      <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-black uppercase bg-slate-100 text-slate-600 border border-slate-200 w-fit">
                                         <span>{pairs.length} Divisions</span>
                                       </div>
 
@@ -638,10 +638,10 @@ export default function MyTeamPortalPage() {
                                         <div className="space-y-1 pt-0.5 animate-in fade-in duration-150">
                                           {pairs.map((p, pIdx) => (
                                             <div key={pIdx} className="flex items-center gap-1.5">
-                                              <span className="w-4 h-4 rounded-md bg-slate-200 text-slate-700 text-[9px] font-bold flex items-center justify-center shrink-0">
+                                              <span className="w-4 h-4 rounded-md bg-slate-200 text-slate-700 text-[11px] font-bold flex items-center justify-center shrink-0">
                                                 #{pIdx + 1}
                                               </span>
-                                              <span className="px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700 font-semibold text-[10px] uppercase border border-slate-200 inline-block leading-tight">
+                                              <span className="px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700 font-semibold text-[11px] uppercase border border-slate-200 inline-block leading-tight">
                                                 {p.subCategory}
                                               </span>
                                             </div>
@@ -656,7 +656,7 @@ export default function MyTeamPortalPage() {
                                   )}
                                 </td>
                                 <td className="py-3 px-4 text-right pr-6 whitespace-nowrap">
-                                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-200">
                                     Active
                                   </span>
                                 </td>
@@ -721,7 +721,7 @@ export default function MyTeamPortalPage() {
               </div>
               <div className="text-left hidden sm:block">
                 <div className="text-xs font-black text-slate-900 leading-tight">{userProfile.name}</div>
-                <div className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">{userProfile.role}</div>
+                <div className="text-[11px] text-slate-400 font-bold uppercase tracking-wider">{userProfile.role}</div>
               </div>
             </div>
 
@@ -774,11 +774,11 @@ export default function MyTeamPortalPage() {
                 </div>
                 <div className="flex items-center gap-2">
                   <div className="px-4 py-2 rounded-2xl bg-blue-50 border border-blue-200 text-right">
-                    <span className="text-[10px] font-bold uppercase text-blue-600 block">Total Athletes</span>
+                    <span className="text-[11px] font-bold uppercase text-blue-600 block">Total Athletes</span>
                     <span className="text-sm font-black text-[#1E3A8A]">{allClubAthletes.length} Players</span>
                   </div>
                   <div className="px-4 py-2 rounded-2xl bg-slate-50 border border-slate-200 text-right">
-                    <span className="text-[10px] font-bold uppercase text-slate-400 block">Tournaments</span>
+                    <span className="text-[11px] font-bold uppercase text-slate-400 block">Tournaments</span>
                     <span className="text-sm font-black text-slate-800">{registeredTournaments.length} Enrolled</span>
                   </div>
                 </div>
@@ -824,7 +824,7 @@ export default function MyTeamPortalPage() {
                       </div>
                       <h3 className="text-sm font-black text-slate-900">No Athletes Found</h3>
                       <p className="text-xs text-slate-500 max-w-sm mx-auto">
-                        Aapke team roster mein abhi koi athlete shamil nahi hai ya search query se match nahi hua.
+                        No athletes in your roster match your search, or your roster is empty.
                       </p>
                     </div>
                   ) : (

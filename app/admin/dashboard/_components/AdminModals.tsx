@@ -349,7 +349,7 @@ export default function AdminModals({
                     >
                       <div>
                         <span className="font-bold text-slate-900">{cat.name}</span>
-                        <div className="text-[10px] text-slate-400">{cat.subcategories}</div>
+                        <div className="text-[11px] text-slate-400">{cat.subcategories}</div>
                       </div>
                       <div className="flex items-center gap-3">
                         <span className="font-mono font-bold text-emerald-600">
@@ -656,7 +656,7 @@ export default function AdminModals({
                 </div>
 
                 <div className="bg-white p-3 rounded-xl border space-y-2">
-                  <span className="text-[10px] font-black uppercase text-slate-400 block">
+                  <span className="text-[11px] font-black uppercase text-slate-400 block">
                     + Add New Category
                   </span>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -725,7 +725,7 @@ export default function AdminModals({
                           />
                           <div className="flex items-center gap-2">
                             <div className="flex items-center gap-1 font-mono text-xs">
-                              <span className="text-[10px] text-slate-400">Rs</span>
+                              <span className="text-[11px] text-slate-400">Rs</span>
                               <input
                                 type="number"
                                 value={cat.baseFee}
@@ -749,7 +749,7 @@ export default function AdminModals({
                         </div>
 
                         <div>
-                          <label className="text-[9px] font-bold uppercase text-slate-400 block mb-0.5">
+                          <label className="text-[11px] font-bold uppercase text-slate-400 block mb-0.5">
                             Sub-Divisions / Weight Classes:
                           </label>
                           <input
@@ -800,7 +800,7 @@ export default function AdminModals({
                 <h3 className="text-base font-black text-slate-900">
                   Add Category to Tournament
                 </h3>
-                <p className="text-[10px] text-slate-400">{selectedCatEvent.title}</p>
+                <p className="text-[11px] text-slate-400">{selectedCatEvent.title}</p>
               </div>
               <button
                 onClick={() => setShowAddSingleCategoryModal(false)}
@@ -948,7 +948,7 @@ export default function AdminModals({
                         <span className="font-black text-slate-900 text-sm">
                           {selectedPaymentProof.teamName || 'Team'}
                         </span>
-                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-purple-100 text-purple-800 border border-purple-300">
+                        <span className="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-purple-100 text-purple-800 border border-purple-300">
                           {selectedPaymentProof.batches.length} Batches Consolidated
                         </span>
                       </div>
@@ -960,26 +960,26 @@ export default function AdminModals({
                     {/* Financial Summary */}
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200 text-xs">
                       <div>
-                        <span className="text-slate-400 block text-[10px] font-bold uppercase">Total Due</span>
+                        <span className="text-slate-400 block text-[11px] font-bold uppercase">Total Due</span>
                         <span className="font-mono font-bold text-slate-800 text-sm">
                           PKR {Number(selectedPaymentProof.totalAmountDue || 0).toLocaleString()}
                         </span>
                       </div>
                       <div>
-                        <span className="text-slate-400 block text-[10px] font-bold uppercase">Total Paid</span>
+                        <span className="text-slate-400 block text-[11px] font-bold uppercase">Total Paid</span>
                         <span className="font-mono font-black text-emerald-700 text-sm">
                           PKR {Number(selectedPaymentProof.totalAmountPaid || 0).toLocaleString()}
                         </span>
                       </div>
                       <div>
-                        <span className="text-slate-400 block text-[10px] font-bold uppercase">Remaining Balance</span>
+                        <span className="text-slate-400 block text-[11px] font-bold uppercase">Remaining Balance</span>
                         <span className={`font-mono font-black text-sm ${Number(selectedPaymentProof.remainingBalance || 0) > 0 ? 'text-red-600' : 'text-slate-700'}`}>
                           PKR {Number(selectedPaymentProof.remainingBalance || 0).toLocaleString()}
                         </span>
                       </div>
                       <div>
-                        <span className="text-slate-400 block text-[10px] font-bold uppercase">Overall Status</span>
-                        <span className={`inline-block mt-0.5 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase ${
+                        <span className="text-slate-400 block text-[11px] font-bold uppercase">Overall Status</span>
+                        <span className={`inline-block mt-0.5 px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase ${
                           selectedPaymentProof.registrationStatus === 'approved'
                             ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                             : selectedPaymentProof.registrationStatus === 'rejected'
@@ -1007,7 +1007,7 @@ export default function AdminModals({
                               <span className="font-black text-xs text-slate-900">
                                 Batch #{slip.batchNumber} Receipt
                               </span>
-                              <span className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase ${
+                              <span className={`px-2 py-0.5 rounded-md text-[11px] font-black uppercase ${
                                 slip.status === 'approved'
                                   ? 'bg-emerald-50 text-emerald-700'
                                   : slip.status === 'rejected'
@@ -1020,19 +1020,19 @@ export default function AdminModals({
 
                             <div className="grid grid-cols-2 gap-2 text-xs">
                               <div>
-                                <span className="text-[10px] text-slate-400 block font-bold uppercase">Method</span>
+                                <span className="text-[11px] text-slate-400 block font-bold uppercase">Method</span>
                                 <span className="font-bold text-slate-800">{slip.paymentMethod || 'Bank Transfer'}</span>
                               </div>
                               <div>
-                                <span className="text-[10px] text-slate-400 block font-bold uppercase">Tx ID</span>
+                                <span className="text-[11px] text-slate-400 block font-bold uppercase">Tx ID</span>
                                 <span className="font-mono font-bold text-slate-900 text-[11px] truncate block">{slip.transactionId}</span>
                               </div>
                               <div>
-                                <span className="text-[10px] text-slate-400 block font-bold uppercase">Amount Paid</span>
+                                <span className="text-[11px] text-slate-400 block font-bold uppercase">Amount Paid</span>
                                 <span className="font-bold text-emerald-700">PKR {Number(slip.amountPaid).toLocaleString()}</span>
                               </div>
                               <div>
-                                <span className="text-[10px] text-slate-400 block font-bold uppercase">Date</span>
+                                <span className="text-[11px] text-slate-400 block font-bold uppercase">Date</span>
                                 <span className="font-semibold text-slate-700">{new Date(slip.paymentDate).toLocaleDateString()}</span>
                               </div>
                             </div>
@@ -1222,7 +1222,7 @@ export default function AdminModals({
                               Remaining balance slip not yet submitted
                             </p>
                             {remainingBalance > 0 && (
-                              <p className="text-[10px] text-amber-600 mt-1">
+                              <p className="text-[11px] text-amber-600 mt-1">
                                 PKR {remainingBalance.toLocaleString()} pending at venue counter.
                               </p>
                             )}
@@ -1234,7 +1234,7 @@ export default function AdminModals({
 
                   <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200 text-xs">
                     <div>
-                      <span className="text-slate-400 block text-[10px] font-bold uppercase">
+                      <span className="text-slate-400 block text-[11px] font-bold uppercase">
                         Team
                       </span>
                       <span className="font-black text-slate-900 text-sm">
@@ -1242,11 +1242,11 @@ export default function AdminModals({
                       </span>
                     </div>
                     <div>
-                      <span className="text-slate-400 block text-[10px] font-bold uppercase">
+                      <span className="text-slate-400 block text-[11px] font-bold uppercase">
                         Current Type
                       </span>
                       <span
-                        className={`inline-block mt-0.5 px-2 py-0.5 rounded text-[10px] font-black uppercase ${
+                        className={`inline-block mt-0.5 px-2 py-0.5 rounded text-[11px] font-black uppercase ${
                           isHalf
                             ? 'bg-blue-100 text-blue-800'
                             : 'bg-emerald-100 text-emerald-800'
@@ -1256,7 +1256,7 @@ export default function AdminModals({
                       </span>
                     </div>
                     <div>
-                      <span className="text-slate-400 block text-[10px] font-bold uppercase">
+                      <span className="text-slate-400 block text-[11px] font-bold uppercase">
                         Total Due
                       </span>
                       <span className="font-mono font-bold text-slate-800">
@@ -1264,7 +1264,7 @@ export default function AdminModals({
                       </span>
                     </div>
                     <div>
-                      <span className="text-slate-400 block text-[10px] font-bold uppercase">
+                      <span className="text-slate-400 block text-[11px] font-bold uppercase">
                         Paid So Far
                       </span>
                       <span className="font-mono font-black text-emerald-700">
@@ -1272,7 +1272,7 @@ export default function AdminModals({
                       </span>
                     </div>
                     <div>
-                      <span className="text-slate-400 block text-[10px] font-bold uppercase">
+                      <span className="text-slate-400 block text-[11px] font-bold uppercase">
                         Balance Due
                       </span>
                       <span
@@ -1570,7 +1570,7 @@ export default function AdminModals({
                 },
               ].map((m, i) => (
                 <div key={i} className="bg-slate-50 p-3.5 rounded-2xl border">
-                  <div className="text-[10px] font-bold text-slate-500 uppercase">
+                  <div className="text-[11px] font-bold text-slate-500 uppercase">
                     {m.label}
                   </div>
                   <div className="text-base font-black text-slate-900 mt-0.5">{m.val}</div>
@@ -1687,7 +1687,7 @@ export default function AdminModals({
             </div>
 
             <div className="text-center space-y-0.5 border-b-2 border-slate-900 pb-3 relative">
-              <div className="inline-block px-3 py-0.5 rounded-full bg-red-50 border border-red-200 text-red-600 text-[9px] font-black uppercase tracking-widest">
+              <div className="inline-block px-3 py-0.5 rounded-full bg-red-50 border border-red-200 text-red-600 text-[11px] font-black uppercase tracking-widest">
                 Official Competitor Accreditation &amp; Payment Receipt
               </div>
               <h1 className="text-2xl sm:text-3xl font-black text-slate-950 tracking-tight uppercase">
@@ -1697,7 +1697,7 @@ export default function AdminModals({
                 powered by TEAM KABIRIANS
               </div>
 
-              <div className="flex flex-wrap items-center justify-between text-[10px] font-bold text-slate-500 pt-2 mt-1.5 border-t border-dashed border-slate-200">
+              <div className="flex flex-wrap items-center justify-between text-[11px] font-bold text-slate-500 pt-2 mt-1.5 border-t border-dashed border-slate-200">
                 <span>
                   REG ID:{' '}
                   <strong className="font-mono text-slate-900">
@@ -1724,7 +1724,7 @@ export default function AdminModals({
             <div className="grid grid-cols-2 gap-3 bg-slate-50 p-3 rounded-2xl border border-slate-200 text-xs">
               <div className="space-y-1">
                 <div>
-                  <span className="text-[9px] font-bold uppercase text-slate-400 block">
+                  <span className="text-[11px] font-bold uppercase text-slate-400 block">
                     Tournament / Championship:
                   </span>
                   <span className="font-black text-slate-900 text-xs sm:text-sm">
@@ -1734,7 +1734,7 @@ export default function AdminModals({
                   </span>
                 </div>
                 <div>
-                  <span className="text-[9px] font-bold uppercase text-slate-400 block">
+                  <span className="text-[11px] font-bold uppercase text-slate-400 block">
                     Tournament Date:
                   </span>
                   <span className="font-bold text-slate-800">
@@ -1747,7 +1747,7 @@ export default function AdminModals({
 
               <div className="space-y-1">
                 <div>
-                  <span className="text-[9px] font-bold uppercase text-slate-400 block">
+                  <span className="text-[11px] font-bold uppercase text-slate-400 block">
                     Team / Club Name:
                   </span>
                   <span className="font-black text-slate-900 text-xs sm:text-sm">
@@ -1758,7 +1758,7 @@ export default function AdminModals({
                 </div>
                 <div className="grid grid-cols-2 gap-1 pt-0.5">
                   <div>
-                    <span className="text-[9px] font-bold uppercase text-slate-400 block">
+                    <span className="text-[11px] font-bold uppercase text-slate-400 block">
                       Head / Coach:
                     </span>
                     <span className="font-bold text-slate-800 truncate block">
@@ -1769,7 +1769,7 @@ export default function AdminModals({
                     </span>
                   </div>
                   <div>
-                    <span className="text-[9px] font-bold uppercase text-slate-400 block">
+                    <span className="text-[11px] font-bold uppercase text-slate-400 block">
                       Contact Phone:
                     </span>
                     <span className="font-mono font-bold text-slate-800">
@@ -1788,7 +1788,7 @@ export default function AdminModals({
                 <span className="font-black uppercase tracking-wider text-slate-700 text-[11px]">
                   Registered Competitors ({getAthletes(printablePassReg).length})
                 </span>
-                <span className="text-[10px] font-bold text-slate-400">
+                <span className="text-[11px] font-bold text-slate-400">
                   Official Verification List
                 </span>
               </div>
@@ -1796,7 +1796,7 @@ export default function AdminModals({
               <div className="border border-slate-200 rounded-xl overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs min-w-[500px]">
                   <thead>
-                    <tr className="bg-slate-100 text-[9px] font-black uppercase text-slate-600 border-b border-slate-200">
+                    <tr className="bg-slate-100 text-[11px] font-black uppercase text-slate-600 border-b border-slate-200">
                       <th className="py-1.5 px-2.5">#</th>
                       <th className="py-1.5 px-2.5">Athlete Name</th>
                       <th className="py-1.5 px-2.5">Age / Gender</th>
@@ -1840,7 +1840,7 @@ export default function AdminModals({
                             {athlete.age ? `${athlete.age} Yrs` : '—'} /{' '}
                             {athlete.gender || '—'}
                           </td>
-                          <td className="py-1.5 px-2.5 font-mono text-[10px]">
+                          <td className="py-1.5 px-2.5 font-mono text-[11px]">
                             {athlete.cnic || athlete.cnicOrBForm || 'N/A'}
                           </td>
                           <td className="py-1.5 px-2.5 font-bold uppercase text-[#1E3A8A]">
@@ -1872,11 +1872,11 @@ export default function AdminModals({
                 <div className="space-y-2">
                   <div className="grid grid-cols-4 gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200 text-xs">
                     <div>
-                      <span className="text-[9px] font-bold uppercase text-slate-400 block">
+                      <span className="text-[11px] font-bold uppercase text-slate-400 block">
                         Scheme
                       </span>
                       <span
-                        className={`inline-block px-1.5 py-0.5 rounded text-[9px] font-black uppercase ${
+                        className={`inline-block px-1.5 py-0.5 rounded text-[11px] font-black uppercase ${
                           isHalf
                             ? 'bg-amber-100 text-amber-800'
                             : 'bg-emerald-100 text-emerald-800'
@@ -1887,7 +1887,7 @@ export default function AdminModals({
                     </div>
 
                     <div>
-                      <span className="text-[9px] font-bold uppercase text-slate-400 block">
+                      <span className="text-[11px] font-bold uppercase text-slate-400 block">
                         Total Package
                       </span>
                       <span className="font-mono font-bold text-slate-800 text-xs">
@@ -1896,7 +1896,7 @@ export default function AdminModals({
                     </div>
 
                     <div>
-                      <span className="text-[9px] font-bold uppercase text-slate-400 block">
+                      <span className="text-[11px] font-bold uppercase text-slate-400 block">
                         Cleared / Paid
                       </span>
                       <span className="font-mono font-black text-emerald-700 text-xs">
@@ -1905,7 +1905,7 @@ export default function AdminModals({
                     </div>
 
                     <div>
-                      <span className="text-[9px] font-bold uppercase text-slate-400 block">
+                      <span className="text-[11px] font-bold uppercase text-slate-400 block">
                         Balance Due
                       </span>
                       <span
@@ -1919,7 +1919,7 @@ export default function AdminModals({
                   </div>
 
                   {remainingDue > 0 ? (
-                    <div className="p-2 rounded-xl bg-red-50 border border-red-200 text-red-800 text-[10px] leading-tight flex items-start gap-1.5">
+                    <div className="p-2 rounded-xl bg-red-50 border border-red-200 text-red-800 text-[11px] leading-tight flex items-start gap-1.5">
                       <AlertTriangle className="w-3.5 h-3.5 text-red-600 flex-shrink-0 mt-0.5" />
                       <div>
                         <strong className="font-black uppercase tracking-wide">
@@ -1933,7 +1933,7 @@ export default function AdminModals({
                       </div>
                     </div>
                   ) : (
-                    <div className="p-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] leading-tight flex items-start gap-1.5">
+                    <div className="p-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] leading-tight flex items-start gap-1.5">
                       <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0 mt-0.5" />
                       <div>
                         <strong className="font-black uppercase tracking-wide">
@@ -1955,7 +1955,7 @@ export default function AdminModals({
                   <span className="text-[7px] font-black tracking-widest uppercase">
                     ★ TLP OFFICIAL ★
                   </span>
-                  <div className="text-[9px] font-black uppercase leading-tight my-0.5 border-y border-red-600 py-0.5 w-full">
+                  <div className="text-[11px] font-black uppercase leading-tight my-0.5 border-y border-red-600 py-0.5 w-full">
                     APPROVED
                   </div>
                   <span className="text-[6px] font-bold tracking-tight uppercase">
@@ -1965,7 +1965,7 @@ export default function AdminModals({
                     SEC-#{getRegId(printablePassReg).slice(-6).toUpperCase()}
                   </span>
                 </div>
-                <span className="text-[8px] font-mono text-slate-400 mt-1 uppercase tracking-widest">
+                <span className="text-[11px] font-mono text-slate-400 mt-1 uppercase tracking-widest">
                   Official Seal
                 </span>
               </div>
@@ -1978,7 +1978,7 @@ export default function AdminModals({
                       printablePassReg.teamHead?.name ||
                       'Head Coach'}
                   </div>
-                  <span className="text-[9px] text-slate-400 font-bold uppercase block">
+                  <span className="text-[11px] text-slate-400 font-bold uppercase block">
                     Coach / Representative
                   </span>
                 </div>
@@ -1988,7 +1988,7 @@ export default function AdminModals({
                 <div className="h-8 border-b border-dashed border-slate-400" />
                 <div>
                   <div className="text-[11px] font-black text-slate-900">Desk Officer</div>
-                  <span className="text-[9px] text-slate-400 font-bold uppercase block">
+                  <span className="text-[11px] text-slate-400 font-bold uppercase block">
                     Scrutiny In-Charge
                   </span>
                 </div>
@@ -2000,14 +2000,14 @@ export default function AdminModals({
                   <div className="text-[11px] font-black text-slate-900">
                     Organizing Secretary
                   </div>
-                  <span className="text-[9px] text-slate-400 font-bold uppercase block">
+                  <span className="text-[11px] text-slate-400 font-bold uppercase block">
                     Team Kabirians Executive
                   </span>
                 </div>
               </div>
             </div>
 
-            <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between text-[8px] font-mono text-slate-400">
+            <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between text-[11px] font-mono text-slate-400">
               <span>
                 SYSTEM-VERIFIED-HASH: {getRegId(printablePassReg).toUpperCase()}-KABIRIANS-
                 {new Date().getFullYear()}
@@ -2104,7 +2104,7 @@ export default function AdminModals({
                     }`}
                   >
                     <div className="text-xs font-black">🔒 Private (Draft)</div>
-                    <div className="text-[10px] text-slate-500 mt-0.5 font-medium">
+                    <div className="text-[11px] text-slate-500 mt-0.5 font-medium">
                       Save privately, publish later
                     </div>
                   </button>
@@ -2121,7 +2121,7 @@ export default function AdminModals({
                     }`}
                   >
                     <div className="text-xs font-black">🌐 Publish Live</div>
-                    <div className="text-[10px] text-slate-500 mt-0.5 font-medium">
+                    <div className="text-[11px] text-slate-500 mt-0.5 font-medium">
                       Visible to all teams now
                     </div>
                   </button>

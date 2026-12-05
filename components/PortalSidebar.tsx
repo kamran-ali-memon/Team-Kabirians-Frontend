@@ -74,14 +74,12 @@ export default function PortalSidebar({ isOpen: controlledIsOpen, setIsOpen: con
           {/* Header Logo */}
           <div className="h-20 flex items-center justify-between px-6 border-b border-slate-800/80 shrink-0">
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 bg-gradient-to-tr from-red-600 to-rose-600 rounded-xl flex items-center justify-center text-white font-black text-sm shadow-md">
-                K
-              </div>
+              <img src="/assets/team-kabirians-shield.png" alt="" width={36} height={36} className="w-9 h-9 rounded-xl bg-white object-contain p-0.5" />
               <div>
                 <div className="text-white font-black text-lg tracking-tight leading-none">
-                  Event<span className="text-[#E63946]">Portal</span>
+                  Team <span className="text-red-400">Kabirians</span>
                 </div>
-                <div className="text-[10px] uppercase font-bold text-slate-400 tracking-wider mt-1">
+                <div className="text-[11px] uppercase font-bold text-slate-300 tracking-wider mt-1">
                   Team Head Portal
                 </div>
               </div>
@@ -124,7 +122,7 @@ export default function PortalSidebar({ isOpen: controlledIsOpen, setIsOpen: con
         {/* Footer info box */}
         <div className="p-4 m-4 rounded-2xl bg-gradient-to-b from-slate-900 to-[#0e1938] border border-slate-800 text-center shrink-0">
           <div className="text-[11px] font-bold text-white">Better Teams</div>
-          <div className="text-[9px] text-slate-400 mt-0.5 font-medium">Brighter Future</div>
+          <div className="text-[11px] text-slate-400 mt-0.5 font-medium">Brighter Future</div>
         </div>
       </aside>
     </>

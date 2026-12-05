@@ -578,7 +578,7 @@ export default function EventRegistrationPage() {
   };
 
   const handleDiscardDraft = async (draftId: string) => {
-    if (!confirm('Kya aap is draft registration ko delete/discard karna chahte hain?')) return;
+    if (!confirm('Do you want to discard this draft registration?')) return;
     try {
       await api.delete(`/portal/registrations/${draftId}`);
       setSavedDrafts((prev) => prev.filter((d) => d._id !== draftId));
@@ -679,7 +679,7 @@ export default function EventRegistrationPage() {
         );
 
         if (alreadyExists) {
-          setStepError(`"${catName} - ${chosenSub}" is athlete ke liye pehle se add hai.`);
+          setStepError(`"${catName} - ${chosenSub}" has already been added for this athlete.`);
           setTimeout(() => setStepError(null), 2800);
           return ath;
         }
@@ -730,7 +730,7 @@ export default function EventRegistrationPage() {
     setStepError(null);
 
     if (athletes.length === 0) {
-      setStepError('Kripya kam se kam ek athlete add karein.');
+      setStepError('Please add at least one athlete.');
       return;
     }
 
@@ -739,28 +739,28 @@ export default function EventRegistrationPage() {
       const athleteNum = i + 1;
 
       if (!a.name.trim()) {
-        setStepError(`Athlete #${athleteNum} ka Full Name likhna lazmi hai.`);
+        setStepError(`Please enter the full name of athlete #${athleteNum}.`);
         return;
       }
 
       if (!a.age.trim()) {
-        setStepError(`Athlete #${athleteNum} (${a.name || 'Athlete'}) ki Age enter karein.`);
+        setStepError(`Please enter the age of athlete #${athleteNum} (${a.name || 'Athlete'}).`);
         return;
       }
 
       if (!a.cnic.trim()) {
-        setStepError(`Athlete #${athleteNum} (${a.name || 'Athlete'}) ka CNIC / B-Form number enter karein.`);
+        setStepError(`Please enter the CNIC / B-Form number for athlete #${athleteNum} (${a.name || 'Athlete'}).`);
         return;
       }
 
       if (!a.selectedCategories || a.selectedCategories.length === 0) {
-        setStepError(`Athlete #${athleteNum} (${a.name || 'Athlete'}) ke liye kam se kam ek Category add karein.`);
+        setStepError(`Please add at least one category for athlete #${athleteNum} (${a.name || 'Athlete'}).`);
         return;
       }
     }
 
     if (baseTotalAmount <= 0) {
-      setStepError('Kripya categories add karein taake registration fee calculate ho sake.');
+      setStepError('Please add categories so the registration fee can be calculated.');
       return;
     }
 
@@ -771,7 +771,7 @@ export default function EventRegistrationPage() {
     setStepError(null);
 
     if (athletes.length === 0) {
-      setStepError('Kripya kam se kam ek athlete add karein.');
+      setStepError('Please add at least one athlete.');
       return;
     }
 
@@ -780,22 +780,22 @@ export default function EventRegistrationPage() {
       const athleteNum = i + 1;
 
       if (!a.name.trim()) {
-        setStepError(`Athlete #${athleteNum} ka Full Name likhna lazmi hai.`);
+        setStepError(`Please enter the full name of athlete #${athleteNum}.`);
         return;
       }
 
       if (!a.age.trim()) {
-        setStepError(`Athlete #${athleteNum} (${a.name || 'Athlete'}) ki Age enter karein.`);
+        setStepError(`Please enter the age of athlete #${athleteNum} (${a.name || 'Athlete'}).`);
         return;
       }
 
       if (!a.cnic.trim()) {
-        setStepError(`Athlete #${athleteNum} (${a.name || 'Athlete'}) ka CNIC / B-Form number enter karein.`);
+        setStepError(`Please enter the CNIC / B-Form number for athlete #${athleteNum} (${a.name || 'Athlete'}).`);
         return;
       }
 
       if (!a.selectedCategories || a.selectedCategories.length === 0) {
-        setStepError(`Athlete #${athleteNum} (${a.name || 'Athlete'}) ke liye kam se kam ek Category add karein.`);
+        setStepError(`Please add at least one category for athlete #${athleteNum} (${a.name || 'Athlete'}).`);
         return;
       }
     }
@@ -902,13 +902,13 @@ export default function EventRegistrationPage() {
     e.preventDefault();
 
     if (!transactionId.trim() || !paymentDate) {
-      setStepError('Kripya Transaction ID aur Payment Date enter karein.');
+      setStepError('Please enter the transaction ID and payment date.');
       setTimeout(() => setStepError(null), 2800);
       return;
     }
 
     if (!slipFile) {
-      setStepError('Kripya payment slip file select karein.');
+      setStepError('Please select a payment slip file.');
       setTimeout(() => setStepError(null), 2800);
       return;
     }
@@ -929,7 +929,7 @@ export default function EventRegistrationPage() {
       const slipUrl = uploadResult?.secure_url || uploadResult?.url;
 
       if (!slipUrl) {
-        throw new Error('Cloudinary response se slip URL hasil nahi ho saka.');
+        throw new Error('The payment slip could not be uploaded. Please try again.');
       }
 
       const isInt = registrationCurrency === 'USD';
@@ -1021,7 +1021,7 @@ export default function EventRegistrationPage() {
         err.response?.data?.message ||
         err.response?.data?.error ||
         err.message ||
-        'Registration submit karne mein masla hua.';
+        'Could not submit the registration. Please try again.';
       alert(backendMessage);
     } finally {
       setSubmitting(false);
@@ -1078,7 +1078,7 @@ export default function EventRegistrationPage() {
               >
                 <Bell className="w-4 h-4" />
                 {unreadCount > 0 && (
-                  <span className="absolute -top-1 -right-1 w-4 h-4 bg-[#E63946] text-white text-[9px] font-black rounded-full flex items-center justify-center animate-pulse shadow-xs">
+                  <span className="absolute -top-1 -right-1 w-4 h-4 bg-[#E63946] text-white text-[11px] font-black rounded-full flex items-center justify-center animate-pulse shadow-xs">
                     {unreadCount}
                   </span>
                 )}
@@ -1097,7 +1097,7 @@ export default function EventRegistrationPage() {
                         <h4 className="text-xs font-black text-slate-900 uppercase tracking-wide">
                           Notifications
                         </h4>
-                        <span className="text-[10px] text-slate-400 font-bold">
+                        <span className="text-[11px] text-slate-400 font-bold">
                           {unreadCount} unread alerts
                         </span>
                       </div>
@@ -1117,7 +1117,7 @@ export default function EventRegistrationPage() {
                         <div className="p-8 text-center text-slate-400 space-y-1">
                           <Bell className="w-6 h-6 mx-auto opacity-30" />
                           <p className="text-xs font-bold text-slate-700">No new notifications</p>
-                          <p className="text-[10px]">Approvals, video unlock, and results will appear here.</p>
+                          <p className="text-[11px]">Approvals, video unlock, and results will appear here.</p>
                         </div>
                       ) : (
                         portalNotifications.slice(0, 10).map((n: any, idx: number) => {
@@ -1141,7 +1141,7 @@ export default function EventRegistrationPage() {
                                   <span className="font-black text-slate-900 truncate">
                                     {n.title}
                                   </span>
-                                  <span className="text-[9px] font-mono text-slate-400 whitespace-nowrap">
+                                  <span className="text-[11px] font-mono text-slate-400 whitespace-nowrap">
                                     {n.createdAt ? new Date(n.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Now'}
                                   </span>
                                 </div>
@@ -1165,7 +1165,7 @@ export default function EventRegistrationPage() {
               </div>
               <div className="text-left hidden sm:block">
                 <div className="text-xs font-black text-slate-900 leading-tight">{userProfile.name}</div>
-                <div className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">{userProfile.role}</div>
+                <div className="text-[11px] text-slate-400 font-bold uppercase tracking-wider">{userProfile.role}</div>
               </div>
             </div>
             <button onClick={handleSignOut} title="Sign Out" className="p-2 text-slate-400 hover:text-red-600 rounded-xl transition cursor-pointer">
@@ -1197,7 +1197,7 @@ export default function EventRegistrationPage() {
                 <Folder className="w-4 h-4 text-amber-600" />
                 <span>Saved Drafts</span>
                 {savedDrafts.length > 0 && (
-                  <span className="px-2 py-0.5 rounded-full bg-amber-200 text-amber-900 font-black text-[10px]">
+                  <span className="px-2 py-0.5 rounded-full bg-amber-200 text-amber-900 font-black text-[11px]">
                     {savedDrafts.length}
                   </span>
                 )}
@@ -1231,12 +1231,12 @@ export default function EventRegistrationPage() {
                 <div>
                   <div className="flex items-center gap-2">
                     <h4 className="font-black text-amber-950 text-sm">Editing Saved Draft Registration</h4>
-                    <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase bg-amber-200 text-amber-900 font-mono">
+                    <span className="px-2 py-0.5 rounded text-[11px] font-black uppercase bg-amber-200 text-amber-900 font-mono">
                       DRAFT #{activeDraftId.slice(-6).toUpperCase()}
                     </span>
                   </div>
                   <p className="text-xs text-amber-800 mt-0.5">
-                    Aap is draft mein naye players add kar saktay hain, info tabdeel kar saktay hain, ya payment karke submit kar saktay hain.
+                    You can add athletes to this draft, edit their details, or pay and submit it.
                   </p>
                 </div>
               </div>
@@ -1280,7 +1280,7 @@ export default function EventRegistrationPage() {
                 <img src={event.coverImageUrl} alt={event.title} className="absolute inset-0 w-full h-full object-cover opacity-40" />
               )}
               <div className="relative z-10 flex justify-between items-center">
-                <span className="px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-red-500 text-white animate-pulse">
+                <span className="px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-red-500 text-white animate-pulse">
                   Registration Open
                 </span>
                 <span className="text-xs font-mono font-bold text-slate-300 bg-black/40 backdrop-blur-md px-3 py-1 rounded-full border border-white/10">
@@ -1299,25 +1299,25 @@ export default function EventRegistrationPage() {
               <div className="space-y-1 w-full">
                 <div className="text-xs font-black text-amber-950 uppercase tracking-wide flex flex-wrap items-center gap-2">
                   <span>Late Registration Window Active</span>
-                  <span className="bg-amber-200 text-amber-900 text-[10px] px-2.5 py-0.5 rounded-full font-mono font-bold shadow-2xs">
+                  <span className="bg-amber-200 text-amber-900 text-[11px] px-2.5 py-0.5 rounded-full font-mono font-bold shadow-2xs">
                     +{formatMoney(perCategoryLateFeeRate)} Per Category Late Fee
                   </span>
                   {totalCategoriesCount > 0 && (
-                    <span className="bg-amber-300/80 text-amber-950 text-[10px] px-2.5 py-0.5 rounded-full font-mono font-black">
+                    <span className="bg-amber-300/80 text-amber-950 text-[11px] px-2.5 py-0.5 rounded-full font-mono font-black">
                       Total Surcharge: {formatMoney(lateFeeAmount)}
                     </span>
                   )}
                 </div>
                 <p className="text-xs text-amber-900 leading-relaxed">
                   Standard registration deadline (<strong>{formatDeadlineDate(getStandardDeadlineDate())}</strong>) guzar chuki hai. 
-                  Har category registration par <strong>{formatMoney(perCategoryLateFeeRate)}</strong> late fee charge hogi.
+                  A late fee of <strong>{formatMoney(perCategoryLateFeeRate)}</strong> applies to each category entry.
                   {totalCategoriesCount > 0 ? (
                     <span className="font-semibold text-amber-950">
-                      {' '}(Abhi aapne <strong>{totalCategoriesCount}</strong> {totalCategoriesCount === 1 ? 'category' : 'categories'} enroll ki hain = <strong>{formatMoney(lateFeeAmount)}</strong> late surcharge shamil hai).
+                      {' '}(You have entered <strong>{totalCategoriesCount}</strong> {totalCategoriesCount === 1 ? 'category' : 'categories'}, so a late surcharge of <strong>{formatMoney(lateFeeAmount)}</strong> is included.)
                     </span>
                   ) : (
                     <span className="text-amber-800">
-                      {' '}(Category add karne par automatically late fee jud jayegi).
+                      {' '}(The late fee is added automatically when you add a category.)
                     </span>
                   )}
                 </p>
@@ -1332,7 +1332,7 @@ export default function EventRegistrationPage() {
                   <div>
                     <h3 className="text-base font-black text-slate-900">Enrolled Athletes &amp; Categories</h3>
                     <p className="text-xs text-slate-500">
-                      Dropdown se category aur sub-category select karein aur <strong>+ Add Category</strong> click karein (multiple categories ke liye <strong>+ Add More</strong> dabayein).
+                      Choose a category and sub-category from the dropdown, then click <strong>+ Add Category</strong> (use <strong>+ Add More</strong> for multiple categories).
                     </p>
                   </div>
                   <button
@@ -1348,7 +1348,7 @@ export default function EventRegistrationPage() {
                 <div className="p-4 sm:p-5 bg-gradient-to-r from-[#0B132B] via-[#101b3b] to-[#1E3A8A] rounded-2xl text-white shadow-md border border-slate-700/80 flex flex-col md:flex-row md:items-center justify-between gap-4">
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
-                      <span className="text-[10px] font-black uppercase tracking-wider text-rose-400 bg-rose-950/70 px-2.5 py-0.5 rounded-full border border-rose-800/80">
+                      <span className="text-[11px] font-black uppercase tracking-wider text-rose-400 bg-rose-950/70 px-2.5 py-0.5 rounded-full border border-rose-800/80">
                         Registration Origin &amp; Pricing Currency
                       </span>
                     </div>
@@ -1472,7 +1472,7 @@ export default function EventRegistrationPage() {
 
                           {categories.length === 0 ? (
                             <div className="text-xs text-slate-400 py-2">
-                              Is tournament ke liye categories mojud nahi hain.
+                              No categories are available for this tournament.
                             </div>
                           ) : (
                             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
@@ -1529,13 +1529,13 @@ export default function EventRegistrationPage() {
                           )}
 
                           <div className="pt-2">
-                            <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">
+                            <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2">
                               Enrolled Categories ({selectedList.length}):
                             </div>
 
                             {selectedList.length === 0 ? (
                               <div className="p-3 rounded-lg border border-dashed border-slate-200 text-center text-xs text-slate-400">
-                                Abhi tak koi category add nahi hui. Upar dropdown se select karke <strong className="text-blue-600 font-bold">+ Add Category</strong> dabayein.
+                                No categories added yet. Choose one from the dropdown above and click <strong className="text-blue-600 font-bold">+ Add Category</strong>.
                               </div>
                             ) : (
                               <div className="space-y-2.5">
@@ -1547,14 +1547,14 @@ export default function EventRegistrationPage() {
                                     >
                                       <CheckCircle2 className="w-3.5 h-3.5 text-blue-600 flex-shrink-0" />
                                       <span className="font-bold">{item.categoryName}</span>
-                                      <span className="text-[10px] font-semibold bg-white text-slate-600 px-2 py-0.5 rounded-md border border-blue-100">
+                                      <span className="text-[11px] font-semibold bg-white text-slate-600 px-2 py-0.5 rounded-md border border-blue-100">
                                         {item.subCategory}
                                       </span>
                                       <span className="font-mono font-black text-emerald-600 text-[11px]">
                                         {registrationCurrency === 'USD' ? `$${item.fee} USD` : `PKR ${item.fee}`}
                                       </span>
                                       {isLate && (
-                                        <span className="font-mono font-bold text-amber-700 bg-amber-100 px-1.5 py-0.5 rounded text-[10px]">
+                                        <span className="font-mono font-bold text-amber-700 bg-amber-100 px-1.5 py-0.5 rounded text-[11px]">
                                           +{registrationCurrency === 'USD' ? `$${item.lateFee || perCategoryLateFeeRate} USD` : `PKR ${item.lateFee || perCategoryLateFeeRate}`} Late
                                         </span>
                                       )}
@@ -1570,7 +1570,7 @@ export default function EventRegistrationPage() {
                                   ))}
                                 </div>
                                 <p className="text-[11px] text-slate-500 font-medium">
-                                  💡 Is athlete ko ek se zyada categories me register karne ke liye upar se doosri category select karein aur <strong className="text-emerald-700 font-bold">+ Add More</strong> click karein.
+                                  💡 To enter this athlete in more categories, choose another category above and click <strong className="text-emerald-700 font-bold">+ Add More</strong>.
                                 </p>
                               </div>
                             )}
@@ -1607,7 +1607,7 @@ export default function EventRegistrationPage() {
                         {isLate && (
                           <span className="text-amber-700 font-bold flex items-center gap-1">
                             + Late Surcharge: <strong className="font-mono bg-amber-100 px-1.5 py-0.5 rounded text-amber-900">{formatMoney(lateFeeAmount)}</strong>
-                            <span className="text-[10px] text-amber-600">(@ {formatMoney(perCategoryLateFeeRate)}/category)</span>
+                            <span className="text-[11px] text-amber-600">(@ {formatMoney(perCategoryLateFeeRate)}/category)</span>
                           </span>
                         )}
                       </div>
@@ -1653,35 +1653,35 @@ export default function EventRegistrationPage() {
                   <div className="text-[11px] font-black uppercase tracking-wider text-blue-900">
                     Official Event Bank Credentials
                   </div>
-                  <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800 border border-blue-200">
+                  <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800 border border-blue-200">
                     {registrationCurrency === 'USD' ? '🌐 International USD Wire' : '🇵🇰 Local PKR Account'}
                   </span>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="flex justify-between sm:flex-col sm:justify-start gap-0.5 bg-white/70 p-2.5 rounded-xl border border-blue-100">
-                    <span className="text-[10px] font-bold uppercase text-slate-400">Bank Name</span>
+                    <span className="text-[11px] font-bold uppercase text-slate-400">Bank Name</span>
                     <strong className="text-slate-900 text-xs">
                       {event?.bankDetails?.bankName || event?.bankName || 'Organizer Bank'}
                     </strong>
                   </div>
 
                   <div className="flex justify-between sm:flex-col sm:justify-start gap-0.5 bg-white/70 p-2.5 rounded-xl border border-blue-100">
-                    <span className="text-[10px] font-bold uppercase text-slate-400">Account Title</span>
+                    <span className="text-[11px] font-bold uppercase text-slate-400">Account Title</span>
                     <strong className="text-slate-900 text-xs">
                       {event?.bankDetails?.accountTitle || event?.accountTitle || 'Event Organizer'}
                     </strong>
                   </div>
 
                   <div className="flex justify-between sm:flex-col sm:justify-start gap-0.5 bg-white/70 p-2.5 rounded-xl border border-blue-100">
-                    <span className="text-[10px] font-bold uppercase text-slate-400">Account Number</span>
+                    <span className="text-[11px] font-bold uppercase text-slate-400">Account Number</span>
                     <strong className="text-slate-900 font-mono text-xs">
                       {event?.bankDetails?.accountNumber || event?.accountNumber || '—'}
                     </strong>
                   </div>
 
                   <div className="flex justify-between sm:flex-col sm:justify-start gap-0.5 bg-white/70 p-2.5 rounded-xl border border-blue-100">
-                    <span className="text-[10px] font-bold uppercase text-slate-400">IBAN / Swift</span>
+                    <span className="text-[11px] font-bold uppercase text-slate-400">IBAN / Swift</span>
                     <strong className="text-slate-900 font-mono text-xs">
                       {event?.bankDetails?.iban || event?.iban || '—'}
                     </strong>
@@ -1840,7 +1840,7 @@ export default function EventRegistrationPage() {
                 Please wait for the verification.
               </p>
               <p className="text-xs text-slate-400">
-                Aapki team aur athletes ki details review mein hain. Admin team slip verify karne ke baad status approve kar degi.
+                Your team and athlete details are under review. The admin team will approve the registration after verifying your payment slip.
               </p>
               <div className="pt-4">
                 <Link
@@ -1879,27 +1879,27 @@ export default function EventRegistrationPage() {
 
             {/* Content */}
             <div className="space-y-2">
-              <div className="inline-block px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-black uppercase tracking-wider">
+              <div className="inline-block px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-black uppercase tracking-wider">
                 Draft Saved • Payment Pending
               </div>
               <h3 className="text-xl sm:text-2xl font-black text-slate-900 leading-tight">
                 Registration Draft Mahfooz Ho Gaya!
               </h3>
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-sm mx-auto">
-                Yeh registration aap ke portal mein draft ke taur per save ho chuki hai.
-                <strong className="text-slate-900 block mt-1">Yeh abhi Admin ke paas nahi gayi hai.</strong>
-                Final submit karne ke liye aap Payments section se kisi bhi waqt bank receipt / slip attach karke payment complete kar saktay hain.
+                This registration has been saved as a draft in your portal.
+                <strong className="text-slate-900 block mt-1">It has not been sent to the admin yet.</strong>
+                To submit it, attach your bank receipt / payment slip in the Payments section at any time.
               </p>
             </div>
 
             {/* Quick summary box */}
             <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200 text-xs flex justify-between items-center text-left">
               <div>
-                <span className="text-[10px] font-bold uppercase text-slate-400 block">Total Athletes</span>
+                <span className="text-[11px] font-bold uppercase text-slate-400 block">Total Athletes</span>
                 <strong className="text-slate-900 font-black text-sm">{athletes.length} Players</strong>
               </div>
               <div className="text-right">
-                <span className="text-[10px] font-bold uppercase text-slate-400 block">Total Amount Due</span>
+                <span className="text-[11px] font-bold uppercase text-slate-400 block">Total Amount Due</span>
                 <strong className="text-[#1E3A8A] font-black text-sm font-mono">
                   {registrationCurrency === 'USD' ? `$${totalAmountDue} USD` : `PKR ${totalAmountDue.toLocaleString()}`}
                 </strong>
@@ -1952,7 +1952,7 @@ export default function EventRegistrationPage() {
                   </span>
                 </div>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Aap ke portal mein mehfooz draft registrations. Kisi bhi draft ko edit ya resume karein.
+                  Draft registrations saved in your portal. Open any draft to edit or continue it.
                 </p>
               </div>
               <button
@@ -1971,9 +1971,9 @@ export default function EventRegistrationPage() {
             ) : savedDrafts.length === 0 ? (
               <div className="py-12 text-center space-y-2 bg-slate-50 rounded-2xl border border-dashed border-slate-200">
                 <Folder className="w-8 h-8 text-slate-300 mx-auto" />
-                <p className="text-xs font-bold text-slate-600">Koi saved draft registration nahi mili.</p>
+                <p className="text-xs font-bold text-slate-600">No saved draft registration was found.</p>
                 <p className="text-[11px] text-slate-400">
-                  Aap registration bharte waqt "Save Draft (Pay Later)" par click karke draft bana saktay hain.
+                  You can create a draft by clicking "Save Draft (Pay Later)" while filling in a registration.
                 </p>
               </div>
             ) : (
@@ -2005,11 +2005,11 @@ export default function EventRegistrationPage() {
                             <span className="font-black text-slate-900 text-sm">
                               {evTitle}
                             </span>
-                            <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase bg-amber-100 text-amber-800 border border-amber-200">
+                            <span className="px-2 py-0.5 rounded text-[11px] font-black uppercase bg-amber-100 text-amber-800 border border-amber-200">
                               Draft (Unpaid)
                             </span>
                             {isCurrentDraft && (
-                              <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase bg-blue-100 text-blue-800 border border-blue-200">
+                              <span className="px-2 py-0.5 rounded text-[11px] font-black uppercase bg-blue-100 text-blue-800 border border-blue-200">
                                 Active Form
                               </span>
                             )}
@@ -2024,7 +2024,7 @@ export default function EventRegistrationPage() {
                         </div>
 
                         <div className="text-right">
-                          <span className="text-[10px] font-bold text-slate-400 block uppercase">Estimated Amount</span>
+                          <span className="text-[11px] font-bold text-slate-400 block uppercase">Estimated Amount</span>
                           <span className="font-mono font-black text-sm text-slate-900">
                             {isCurrUSD ? `$${amt}` : `PKR ${amt.toLocaleString()}`}
                           </span>

@@ -1,197 +1,177 @@
 'use client';
 
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { X, ArrowRight, Trophy } from 'lucide-react';
+import publicApi from '@/lib/publicApi';
 
-const DURATION_MS = 5000; // 5 seconds display
+type OpenEvent = { _id: string; title: string; coverImageUrl?: string; registrationOpen?: boolean };
 
+const STORAGE_KEY = 'championshipBannerDismissed';
+
+/**
+ * Announcement shown once per session on the home page, and ONLY while an event
+ * really has registration open (taken from the API, never hard-coded).
+ * It does not close by itself (WCAG 2.2.1); it closes on Escape, backdrop click,
+ * "Not now" or the close button, and returns focus to where the user was.
+ */
 export default function ChampionshipFlashModal() {
   const router = useRouter();
+  const pathname = usePathname();
+  const [event, setEvent] = useState<OpenEvent | null>(null);
   const [isOpen, setIsOpen] = useState(false);
-  const [remainingMs, setRemainingMs] = useState(DURATION_MS);
-  const [isPaused, setIsPaused] = useState(false);
-
-  const isPausedRef = useRef(false);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const previousFocus = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
-    isPausedRef.current = isPaused;
-  }, [isPaused]);
+    if (pathname !== '/') return;
+    if (window.sessionStorage.getItem(STORAGE_KEY)) return;
 
-  const handleClose = useCallback((_triggerNextModal?: boolean) => {
+    let cancelled = false;
+    let timer: number | undefined;
+    publicApi
+      .get('/events/public')
+      .then((res) => {
+        const list: OpenEvent[] = Array.isArray(res.data?.data) ? res.data.data : [];
+        const open = list.find((e) => e.registrationOpen === true);
+        if (!open || cancelled) return;
+        setEvent(open);
+        timer = window.setTimeout(() => {
+          previousFocus.current = document.activeElement as HTMLElement | null;
+          setIsOpen(true);
+        }, 800);
+      })
+      .catch(() => {
+        /* no announcement if the API is unavailable */
+      });
+    return () => {
+      cancelled = true;
+      if (timer) window.clearTimeout(timer);
+    };
+  }, [pathname]);
+
+  const handleClose = useCallback(() => {
     setIsOpen(false);
-    if (typeof window !== 'undefined') {
-      window.sessionStorage.setItem('championshipBannerDismissed', 'true');
-    }
+    window.sessionStorage.setItem(STORAGE_KEY, 'true');
+    previousFocus.current?.focus?.();
   }, []);
 
-  const handleRedirectToEvents = useCallback(() => {
+  const goToEvents = useCallback(() => {
     handleClose();
     router.push('/events');
   }, [handleClose, router]);
 
   useEffect(() => {
-    // Show banner flash modal first on initial page load of session
-    const championshipDismissed = window.sessionStorage.getItem('championshipBannerDismissed');
-    let timer: number | undefined;
-
-    if (!championshipDismissed) {
-      timer = window.setTimeout(() => {
-        setRemainingMs(DURATION_MS);
-        setIsOpen(true);
-      }, 500);
-    }
-
-    return () => {
-      if (timer) window.clearTimeout(timer);
-    };
-  }, []);
-
-  // Countdown timer with pause-on-hover functionality
-  useEffect(() => {
     if (!isOpen) return;
-
-    const intervalStep = 50;
-    const timer = window.setInterval(() => {
-      if (isPausedRef.current) return;
-
-      setRemainingMs((prev) => {
-        if (prev <= intervalStep) {
-          window.clearInterval(timer);
-          handleClose();
-          return 0;
-        }
-        return prev - intervalStep;
-      });
-    }, intervalStep);
-
-    // Handle ESC key press
-    const handleKeyDown = (e: KeyboardEvent) => {
+    closeButtonRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         handleClose();
+        return;
+      }
+      // Keep keyboard focus inside the dialog
+      if (e.key === 'Tab' && dialogRef.current) {
+        const focusables = dialogRef.current.querySelectorAll<HTMLElement>('button, a[href]');
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     };
-    window.addEventListener('keydown', handleKeyDown);
-
+    document.addEventListener('keydown', onKey);
+    const { overflow } = document.body.style;
+    document.body.style.overflow = 'hidden';
     return () => {
-      window.clearInterval(timer);
-      window.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = overflow;
     };
   }, [isOpen, handleClose]);
 
-  if (!isOpen) {
-    return null;
-  }
+  if (!isOpen || !event) return null;
 
-  const progressPercent = Math.max(0, Math.min(100, (remainingMs / DURATION_MS) * 100));
-  const remainingSeconds = Math.max(1, Math.ceil(remainingMs / 1000));
+  const banner = event.coverImageUrl || '/assets/championship-flash-banner.jpg';
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/80 backdrop-blur-xs transition-opacity duration-300 select-none animate-in fade-in"
-      onClick={() => handleClose()}
-      role="dialog"
-      aria-modal="true"
-      aria-label="Official Championship Announcement"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/80 animate-in fade-in"
+      onClick={handleClose}
     >
       <div
-        className="relative bg-[#0B132B] rounded-2xl sm:rounded-3xl max-w-xl sm:max-w-2xl lg:max-w-3xl w-full border border-slate-800 shadow-2xl overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-200"
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="championship-title"
+        className="relative bg-[#0B132B] rounded-2xl sm:rounded-3xl max-w-xl sm:max-w-2xl lg:max-w-3xl w-full max-h-[calc(100dvh-1.5rem)] overflow-y-auto border border-slate-800 shadow-2xl flex flex-col animate-in fade-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
-        onMouseEnter={() => setIsPaused(true)}
-        onMouseLeave={() => setIsPaused(false)}
       >
-        {/* Clean Header Bar */}
-        <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 bg-[#0F172A] border-b border-slate-800/80">
+        <div className="flex items-center justify-between px-4 sm:px-6 py-2.5 bg-[#0F172A] border-b border-slate-800/80">
           <div className="flex items-center gap-2.5">
-            <div className="w-7 h-7 rounded-lg bg-red-600/15 border border-red-500/30 flex items-center justify-center shrink-0">
-              <Trophy className="w-4 h-4 text-[#E63946]" />
-            </div>
-            <div>
-              <p className="text-xs font-black uppercase tracking-wider text-white leading-tight">
-                Official Tournament Notice
-              </p>
-              <p className="text-[10px] font-semibold text-slate-400 leading-none mt-0.5">
-                Pakistan Taekwondo Lovers
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <span className="text-[11px] font-semibold text-slate-400 tabular-nums hidden sm:inline-block">
-              {isPaused ? 'Paused' : `Auto-close in ${remainingSeconds}s`}
+            <span aria-hidden="true" className="w-8 h-8 rounded-lg bg-red-600/15 border border-red-500/30 flex items-center justify-center shrink-0">
+              <Trophy className="w-4 h-4 text-red-400" />
             </span>
-            <button
-              type="button"
-              onClick={() => handleClose()}
-              aria-label="Close notification"
-              className="p-1.5 text-slate-400 hover:text-white hover:bg-white/10 rounded-lg transition cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
+            <div>
+              <p className="text-xs font-black uppercase tracking-wider text-white leading-tight">Tournament announcement</p>
+              <p className="text-xs font-semibold text-slate-300 leading-tight mt-0.5">Pakistan Taekwondo Lovers</p>
+            </div>
           </div>
+          <button
+            ref={closeButtonRef}
+            type="button"
+            onClick={handleClose}
+            aria-label="Close announcement"
+            className="inline-flex h-11 w-11 items-center justify-center text-slate-300 hover:text-white hover:bg-white/10 rounded-xl transition cursor-pointer"
+          >
+            <X aria-hidden="true" className="w-5 h-5" />
+          </button>
         </div>
 
-        {/* Clickable Championship Poster */}
-        <div
-          onClick={handleRedirectToEvents}
-          className="relative aspect-[2/1] w-full bg-slate-950 cursor-pointer group overflow-hidden"
-          title="Click to view championship details & register"
+        <button
+          type="button"
+          onClick={goToEvents}
+          className="relative block aspect-[2/1] w-full bg-slate-950 cursor-pointer group overflow-hidden"
+          aria-label={`View ${event.title} on the events page`}
         >
           <Image
-            src="/assets/championship-flash-banner.jpg"
-            alt="4th Online International Taekwondo Lovers Championship 2026-2027"
+            src={banner}
+            alt=""
             fill
             sizes="(max-width: 768px) 100vw, (max-width: 1200px) 80vw, 900px"
-            priority
-            className="object-cover group-hover:scale-[1.02] transition-transform duration-300"
+            className="object-cover motion-safe:group-hover:scale-[1.02] transition-transform duration-300"
           />
+        </button>
 
-          {/* Clean Hover Overlay */}
-          <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors flex items-center justify-center">
-            <span className="opacity-0 group-hover:opacity-100 transition-opacity duration-200 bg-[#E63946] text-white font-bold text-xs sm:text-sm tracking-wide px-5 py-2.5 rounded-full shadow-xl flex items-center gap-2">
-              <span>View Tournament Details</span>
-              <ArrowRight className="w-4 h-4" />
-            </span>
-          </div>
-        </div>
-
-        {/* Action Bar */}
         <div className="p-4 sm:p-5 bg-[#0F172A] border-t border-slate-800/80 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
           <div>
-            <h3 className="text-sm sm:text-base font-black text-white leading-snug">
-              4th Online International Championship 2026–2027
-            </h3>
-            <p className="text-xs text-slate-400 font-medium mt-0.5">
-              Official Registrations Open • Kukkiwon & International Rules
-            </p>
+            <h2 id="championship-title" className="text-base font-black text-white leading-snug">
+              {event.title}
+            </h2>
+            <p className="text-sm text-slate-300 font-medium mt-0.5">Registration is open</p>
           </div>
-
-          <div className="flex items-center gap-2.5 w-full sm:w-auto shrink-0 pt-1 sm:pt-0">
+          <div className="flex items-center gap-2.5 w-full sm:w-auto shrink-0">
             <button
               type="button"
-              onClick={() => handleClose()}
-              className="flex-1 sm:flex-none px-4 py-2.5 text-xs font-bold text-slate-300 hover:text-white hover:bg-slate-800 rounded-xl transition cursor-pointer"
+              onClick={handleClose}
+              className="flex-1 sm:flex-none min-h-11 px-4 text-sm font-bold text-slate-200 hover:text-white hover:bg-slate-800 rounded-xl transition cursor-pointer"
             >
-              Dismiss
+              Not now
             </button>
             <button
               type="button"
-              onClick={handleRedirectToEvents}
-              className="flex-1 sm:flex-none px-5 py-2.5 bg-[#E63946] hover:bg-red-700 active:bg-red-800 text-white text-xs font-black tracking-wide rounded-xl transition flex items-center justify-center gap-2 shadow-md cursor-pointer"
+              onClick={goToEvents}
+              className="flex-1 sm:flex-none min-h-11 px-5 bg-[#C81E2C] hover:bg-red-800 text-white text-sm font-black rounded-xl transition flex items-center justify-center gap-2 shadow-md cursor-pointer"
             >
-              <span>View in Events</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              <span>View event</span>
+              <ArrowRight aria-hidden="true" className="w-4 h-4" />
             </button>
           </div>
-        </div>
-
-        {/* Smooth Countdown Progress Bar */}
-        <div className="h-1 w-full bg-slate-900">
-          <div
-            className="h-full bg-[#E63946] transition-all duration-75"
-            style={{ width: `${progressPercent}%` }}
-          />
         </div>
       </div>
     </div>
