@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
 import api from '@/lib/api';
+import { matchesSearch } from '@/lib/search';
 import {
   LayoutDashboard, Calendar, Users, FileText, CreditCard,
   Video, Trophy, User as UserIcon, LogOut, Bell, Search,
@@ -56,6 +57,7 @@ export default function TeamHeadDashboard() {
     upcomingEventsCount: 0,
   });
   const [recentRegistrations, setRecentRegistrations] = useState<any[]>([]);
+  const [searchQuery, setSearchQuery] = useState('');
 
   // Notifications Popover Dropdown States
   const [showNotifDropdown, setShowNotifDropdown] = useState(false);
@@ -138,7 +140,7 @@ export default function TeamHeadDashboard() {
               ? 'Registration Approved & Verified'
               : 'Payment Verification Under Review',
             message: isApproved
-              ? `Registration #TLP-${String(reg._id || '').slice(-8).toUpperCase()} officially approve ho chuki hai. Accreditation pass available hai.`
+              ? `Registration #TLP-${String(reg._id || '').slice(-8).toUpperCase()} has been approved. Your accreditation pass is available.`
               : `Registration #TLP-${String(reg._id || '').slice(-8).toUpperCase()} is being reviewed.`,
             type: isApproved ? 'approval' : 'payment',
             isRead: isApproved,
@@ -161,6 +163,8 @@ export default function TeamHeadDashboard() {
     }
     setPortalNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
   };
+
+  const visibleRegistrations = recentRegistrations.filter((reg) => matchesSearch(reg, searchQuery));
 
   const unreadCount = portalNotifications.filter((n) => !n.isRead && !n.read).length;
 
@@ -221,8 +225,15 @@ export default function TeamHeadDashboard() {
             <div className="relative w-36 sm:w-64 md:w-72 max-w-sm">
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
-                type="text"
-                placeholder="Search tournament..."
+                type="search"
+                aria-label="Search your registrations"
+                placeholder="Search registrations..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') setSearchQuery('');
+                  if (e.key === 'Enter') document.getElementById('recent-registrations')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }}
                 className="w-full pl-9 pr-3 sm:pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none focus:ring-2 focus:ring-red-600"
               />
             </div>
@@ -423,7 +434,7 @@ export default function TeamHeadDashboard() {
               </div>
 
               {/* Recent Registrations Table Section */}
-              <div className="bg-white rounded-3xl border border-slate-200 shadow-2xs p-6 space-y-4">
+              <div id="recent-registrations" className="scroll-mt-24 bg-white rounded-3xl border border-slate-200 shadow-2xs p-6 space-y-4">
                 <div className="flex justify-between items-center pb-3 border-b border-slate-100">
                   <h3 className="text-base font-black text-slate-900">Recent Team Registrations</h3>
                   <Link href="/portal/slip" prefetch={true} className="text-xs font-bold text-blue-600 hover:underline">
@@ -431,9 +442,19 @@ export default function TeamHeadDashboard() {
                   </Link>
                 </div>
 
-                {recentRegistrations.length === 0 ? (
-                  <div className="py-8 text-center text-slate-400 text-xs font-semibold">
-                    No recent registrations found.
+                {searchQuery.trim() && (
+                  <div className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-600">
+                    <span role="status">
+                      {visibleRegistrations.length} of {recentRegistrations.length} registrations match &ldquo;{searchQuery.trim()}&rdquo;
+                    </span>
+                    <button type="button" onClick={() => setSearchQuery('')} className="font-bold text-blue-700 hover:underline cursor-pointer">
+                      Clear search
+                    </button>
+                  </div>
+                )}
+                {visibleRegistrations.length === 0 ? (
+                  <div className="py-8 text-center text-slate-500 text-xs font-semibold">
+                    {searchQuery.trim() ? 'No registrations match your search.' : 'No recent registrations found.'}
                   </div>
                 ) : (
                   <div className="overflow-x-auto">
@@ -449,7 +470,7 @@ export default function TeamHeadDashboard() {
                         </tr>
                       </thead>
                       <tbody className="divide-y text-slate-700">
-                        {recentRegistrations.map((reg, idx) => {
+                        {visibleRegistrations.map((reg, idx) => {
                           const athletesList = getAthletes(reg);
                           const athletesCount = athletesList.length > 0
                             ? athletesList.length

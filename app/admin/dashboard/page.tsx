@@ -3,6 +3,7 @@
 import { useEffect, useState, useMemo, Fragment } from 'react';
 import { useRouter } from 'next/navigation';
 import api from '@/lib/api';
+import { matchesSearch, normalizeQuery } from '@/lib/search';
 import { uploadDirectToCloudinary } from '@/lib/upload';
 import {
   LayoutDashboard, Calendar, Users, CreditCard, Video,
@@ -411,8 +412,54 @@ export default function AdminDashboardPage() {
       .filter(Boolean)
   ).size || 0;
 
+  // ---- Global search (header search bar) ----
+  // An event matches on its own details or its categories; a registration matches on
+  // its own details (team, athletes, IDs, status) or when its event matches.
+  const searchTerms = useMemo(() => normalizeQuery(searchQuery), [searchQuery]);
+  const isSearching = searchTerms.length > 0;
+
+  const matchedEventIds = useMemo(() => {
+    const ids = new Set<string>();
+    if (!isSearching) return ids;
+    for (const ev of events) {
+      const evId = String(ev._id || ev.id || '');
+      const evCategories = categories.filter((c) => getEntityEventId(c) === evId);
+      const searchable = {
+        title: ev.title, name: ev.name, venue: ev.venue, city: ev.city, location: ev.location,
+        status: ev.status, eventType: ev.eventType, categories: evCategories,
+      };
+      if (matchesSearch(searchable, searchTerms)) ids.add(evId);
+    }
+    return ids;
+  }, [events, categories, searchTerms, isSearching]);
+
+  const searchedRegistrations = useMemo(() => {
+    if (!isSearching) return registrations;
+    return registrations.filter(
+      (r) => matchedEventIds.has(getEntityEventId(r)) || matchesSearch(r, searchTerms)
+    );
+  }, [registrations, matchedEventIds, searchTerms, isSearching]);
+
+  const searchedEvents = useMemo(() => {
+    if (!isSearching) return events;
+    const regEventIds = new Set(searchedRegistrations.map((r) => getEntityEventId(r)));
+    return events.filter((ev) => {
+      const evId = String(ev._id || ev.id || '');
+      return matchedEventIds.has(evId) || regEventIds.has(evId);
+    });
+  }, [events, searchedRegistrations, matchedEventIds, isSearching]);
+
+  const searchedUsers = useMemo(
+    () => (isSearching ? usersList.filter((u) => matchesSearch(u, searchTerms, 2)) : usersList),
+    [usersList, searchTerms, isSearching]
+  );
+  const searchedLogs = useMemo(
+    () => (isSearching ? logs.filter((l) => matchesSearch(l, searchTerms, 3)) : logs),
+    [logs, searchTerms, isSearching]
+  );
+
   // Filtered Events
-  const filteredEventsByTab = events.filter((ev) => {
+  const filteredEventsByTab = searchedEvents.filter((ev) => {
     const st = ev.status || 'upcoming';
     if (eventTabFilter === 'active') return st === 'live';
     if (eventTabFilter === 'upcoming') return st === 'upcoming';
@@ -420,8 +467,8 @@ export default function AdminDashboardPage() {
     return true;
   });
 
-  const onlineEvents = events.filter((e) => e.eventType === 'online');
-  const offlineEvents = events.filter((e) => e.eventType === 'physical');
+  const onlineEvents = searchedEvents.filter((e) => e.eventType === 'online');
+  const offlineEvents = searchedEvents.filter((e) => e.eventType === 'physical');
 
   // Payments filtering for Selected Event
   const currentEventRegistrations = selectedPaymentEvent
@@ -1651,8 +1698,12 @@ export default function AdminDashboardPage() {
             <div className="relative w-32 sm:w-64 md:w-80 max-w-sm">
               <Search className="w-4 h-4 absolute left-3.5 top-3 text-slate-400" />
               <input
-                type="text" placeholder="Search events, teams, athletes..." value={searchQuery}
+                type="search" aria-label="Search events, teams and athletes" placeholder="Search events, teams, athletes..." value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') setSearchQuery('');
+                  if (e.key === 'Enter' && searchQuery.trim() && activeNav === 'Dashboard') setActiveNav('Team Registrations');
+                }}
                 className="w-full pl-10 pr-9 py-2 text-xs border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-[#1E3A8A] bg-slate-50/50"
               />
             </div>
@@ -1726,6 +1777,18 @@ export default function AdminDashboardPage() {
             </div>
           )}
 
+
+          {isSearching && (
+            <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-200 bg-blue-50 px-4 py-3 text-xs text-blue-900 print:hidden">
+              <span role="status">
+                Showing results for &ldquo;<strong>{searchQuery.trim()}</strong>&rdquo;: {searchedEvents.length} event{searchedEvents.length === 1 ? '' : 's'}, {searchedRegistrations.length} registration{searchedRegistrations.length === 1 ? '' : 's'}, {searchedUsers.length} user{searchedUsers.length === 1 ? '' : 's'}.
+                {activeNav === 'Dashboard' && ' Open Events, Team Registrations, Payments, Results or Users to see the matches.'}
+              </span>
+              <button type="button" onClick={() => setSearchQuery('')} className="min-h-9 rounded-lg px-3 font-bold text-blue-800 hover:bg-blue-100 cursor-pointer">
+                Clear search
+              </button>
+            </div>
+          )}
 
           {/* TAB 1: DASHBOARD */}
           {activeNav === 'Dashboard' && (
@@ -1928,7 +1991,7 @@ export default function AdminDashboardPage() {
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-                    {events.map((ev) => {
+                    {searchedEvents.map((ev) => {
                       const evId = String(ev._id || ev.id);
                       const matchedCats = categories.filter((c) => getEntityEventId(c) === evId);
                       const eventRegs = registrations.filter((r) => getEntityEventId(r) === evId);
@@ -2121,8 +2184,8 @@ export default function AdminDashboardPage() {
           {/* TAB 4: TEAM REGISTRATIONS */}
           {activeNav === 'Team Registrations' && (
             <RegistrationsTab
-              events={events}
-              registrations={registrations}
+              events={searchedEvents}
+              registrations={searchedRegistrations}
               categories={categories}
               selectedRegEvent={selectedRegEvent}
               setSelectedRegEvent={setSelectedRegEvent}
@@ -2140,8 +2203,8 @@ export default function AdminDashboardPage() {
           {/* TAB 5: PAYMENTS */}
           {activeNav === 'Payments' && (
             <PaymentsTab
-              events={events}
-              registrations={registrations}
+              events={searchedEvents}
+              registrations={searchedRegistrations}
               selectedPaymentEvent={selectedPaymentEvent}
               setSelectedPaymentEvent={setSelectedPaymentEvent}
               paymentFilterTab={paymentFilterTab}
@@ -2165,7 +2228,7 @@ export default function AdminDashboardPage() {
             <VideosTab
               onlineEvents={onlineEvents}
               categories={categories}
-              registrations={registrations}
+              registrations={searchedRegistrations}
               selectedVideoEvent={selectedVideoEvent}
               setSelectedVideoEvent={setSelectedVideoEvent}
               selectedVideoCategory={selectedVideoCategory}
@@ -2218,7 +2281,7 @@ export default function AdminDashboardPage() {
                       </tr>
                     </thead>
                     <tbody className="divide-y text-xs">
-                      {registrations.filter((r) => getEntityEventId(r) === String(selectedOfflineEvent._id || selectedOfflineEvent.id)).map((reg, idx) => (
+                      {searchedRegistrations.filter((r) => getEntityEventId(r) === String(selectedOfflineEvent._id || selectedOfflineEvent.id)).map((reg, idx) => (
                         <tr key={getRegId(reg) || idx} className="hover:bg-slate-50">
                           <td className="py-3.5 px-5 font-bold text-slate-400">{idx + 1}</td>
                           <td className="py-3.5 px-5 font-black text-slate-900">{reg.teamName || reg.teamId?.teamName}</td>
@@ -2327,7 +2390,7 @@ export default function AdminDashboardPage() {
               {/* LEVEL 1: ALL TOURNAMENTS */}
               {!selectedResultEvent && (
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-                  {events.map((ev) => {
+                  {searchedEvents.map((ev) => {
                     const evId = String(ev._id || ev.id);
                     const matchedCats = categories.filter((c) => getEntityEventId(c) === evId);
                     const evResults = results.filter((rs) => getEntityEventId(rs) === evId);
@@ -2720,14 +2783,14 @@ export default function AdminDashboardPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y text-slate-700">
-                    {usersList.length === 0 ? (
+                    {searchedUsers.length === 0 ? (
                       <tr>
-                        <td colSpan={7} className="py-8 text-center text-slate-400 font-medium">
-                          No users found.
+                        <td colSpan={7} className="py-8 text-center text-slate-500 font-medium">
+                          {isSearching ? 'No users match your search.' : 'No users found.'}
                         </td>
                       </tr>
                     ) : (
-                      usersList.map((u, idx) => {
+                      searchedUsers.map((u, idx) => {
                         const userId = u._id || u.id || String(idx);
                         const createdDate = u.createdAt ? new Date(u.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—';
                         return (
@@ -2850,7 +2913,14 @@ export default function AdminDashboardPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y text-slate-700">
-                    {logs.map((l: any, idx: number) => (
+                    {searchedLogs.length === 0 && (
+                      <tr>
+                        <td colSpan={5} className="py-8 text-center text-slate-500 font-medium">
+                          {isSearching ? 'No log entries match your search.' : 'No activity recorded yet.'}
+                        </td>
+                      </tr>
+                    )}
+                    {searchedLogs.map((l: any, idx: number) => (
                       <tr key={idx} className="hover:bg-slate-50">
                         <td className="py-4 px-6 font-bold text-slate-400">{idx + 1}</td>
                         <td className="py-4 px-6 font-bold text-slate-900">{l.action}</td>
@@ -2898,6 +2968,10 @@ export default function AdminDashboardPage() {
                     isRead: (r.registrationStatus || r.status || '').toLowerCase() === 'approved',
                     createdAt: r.createdAt || new Date(),
                   }));
+                }
+
+                if (isSearching) {
+                  displayList = displayList.filter((n: any) => matchesSearch(n, searchTerms, 3));
                 }
 
                 if (displayList.length === 0) {
