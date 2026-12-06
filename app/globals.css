@@ -29,3 +29,135 @@ html {
     scroll-behavior: auto !important;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   Terms of Service: print / PDF layout (also used to generate the PDF).
+   Scoped to .tos-doc so other pages print exactly as before.
+   --------------------------------------------------------------------------- */
+.tos-print-only {
+  display: none;
+}
+
+@page tos {
+  size: A4;
+  margin: 18mm 17mm 20mm;
+  @bottom-left {
+    content: "TKD Lovers · Terms of Service · Last updated 6 December 2026";
+    font: 8pt ui-sans-serif, system-ui, "Segoe UI", Arial, sans-serif;
+    color: #6b7280;
+  }
+  @bottom-right {
+    content: "Page " counter(page) " of " counter(pages);
+    font: 8pt ui-sans-serif, system-ui, "Segoe UI", Arial, sans-serif;
+    color: #6b7280;
+  }
+}
+
+@media print {
+  body:has(.tos-doc) {
+    background: #fff !important;
+  }
+  body:has(.tos-doc) #main-content > .tos-doc {
+    page: tos;
+  }
+  body:has(.tos-doc) div:has(> #main-content) {
+    background: #fff !important;
+    min-height: 0 !important;
+  }
+  .tos-doc .tos-screen-only {
+    display: none !important;
+  }
+  .tos-doc .tos-print-only {
+    display: block !important;
+    border-bottom: 2px solid #c81e2c;
+    padding-bottom: 10pt;
+    margin-bottom: 4pt;
+  }
+  .tos-doc .tos-letterhead {
+    display: flex;
+    align-items: center;
+    gap: 14pt;
+  }
+  .tos-doc .tos-print-eyebrow {
+    margin-top: 10pt;
+    font-size: 8pt;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #c81e2c;
+  }
+  .tos-doc .tos-print-title {
+    margin-top: 2pt;
+    font-size: 24pt;
+    font-weight: 900;
+    line-height: 1.15;
+    color: #0f172a;
+  }
+  .tos-doc .tos-print-meta {
+    margin-top: 3pt;
+    font-size: 8.5pt;
+    color: #475569;
+  }
+  .tos-doc article {
+    max-width: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    font-size: 10pt !important;
+    line-height: 1.5 !important;
+    color: #1f2937 !important;
+  }
+  .tos-doc article > p:first-child {
+    margin-top: 12pt;
+    font-size: 10.5pt;
+  }
+  .tos-doc .tos-contents {
+    margin-top: 12pt !important;
+    padding: 10pt 12pt !important;
+    border-radius: 6pt;
+    break-inside: avoid;
+  }
+  .tos-doc .tos-contents ol {
+    font-size: 9pt;
+    row-gap: 2pt;
+  }
+  .tos-doc .tos-contents a {
+    color: #1e3a8a;
+    text-decoration: none;
+  }
+  .tos-doc .tos-section {
+    margin-top: 13pt !important;
+  }
+  .tos-doc .tos-section > div {
+    margin-top: 5pt !important;
+  }
+  .tos-doc h2 {
+    font-size: 13pt !important;
+    break-after: avoid;
+  }
+  .tos-doc h3 {
+    font-size: 10.5pt !important;
+    break-after: avoid;
+  }
+  .tos-doc p,
+  .tos-doc li {
+    orphans: 3;
+    widows: 3;
+  }
+  .tos-doc li {
+    break-inside: avoid;
+  }
+  /* Show the full address of official external links on paper */
+  .tos-doc a.tos-external::after {
+    content: " (" attr(href) ")";
+    font-weight: 400;
+    font-size: 0.85em;
+    color: #475569;
+    overflow-wrap: anywhere;
+  }
+  .tos-doc .tos-closing {
+    break-inside: avoid;
+    margin-top: 14pt !important;
+    padding-top: 8pt !important;
+    font-size: 8.5pt;
+  }
+}

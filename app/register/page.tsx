@@ -36,7 +36,7 @@ export default function RegisterPage() {
       return;
     }
     if (!agreed) {
-      setErrorMessage('Please accept the Terms of Use and Privacy Policy to continue.');
+      setErrorMessage('Please accept the Terms of Service and Privacy Policy to continue.');
       return;
     }
 
@@ -114,7 +114,7 @@ export default function RegisterPage() {
           <input id="agree" type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} required className="mt-0.5 h-5 w-5 shrink-0 rounded border-slate-400 accent-[#C81E2C] cursor-pointer" />
           <span>
             I agree to the{' '}
-            <Link href="/terms" className="font-semibold text-[#1E3A8A] underline underline-offset-2">Terms of Use</Link> and{' '}
+            <Link href="/terms-of-service" className="font-semibold text-[#1E3A8A] underline underline-offset-2">Terms of Service</Link> and{' '}
             <Link href="/privacy" className="font-semibold text-[#1E3A8A] underline underline-offset-2">Privacy Policy</Link>, and I have permission to register my athletes (and their parents’ consent for minors).
           </span>
         </label>

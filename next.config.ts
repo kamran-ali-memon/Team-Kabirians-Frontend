@@ -70,6 +70,8 @@ const nextConfig: NextConfig = {
     return [
       // /gallery and /portfolio rendered identical content (duplicate content for SEO).
       { source: "/gallery", destination: "/portfolio", permanent: true },
+      // The old Terms of Use page was replaced by the full Terms of Service.
+      { source: "/terms", destination: "/terms-of-service", permanent: true },
     ];
   },
 };

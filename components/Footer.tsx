@@ -14,7 +14,7 @@ const links = [
 
 export default function Footer() {
   return (
-    <footer className="bg-[#0b0d10] text-white border-t border-white/10">
+    <footer className="bg-[#0b0d10] text-white border-t border-white/10 print:hidden">
       <div className="mx-auto grid max-w-7xl gap-10 px-5 py-12 sm:px-8 md:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr]">
         <div>
           {/* Official Brand Logo Badge */}
@@ -83,7 +83,7 @@ export default function Footer() {
           <p>© {new Date().getFullYear()} Team Kabirians Taekwondo. All rights reserved.</p>
           <nav aria-label="Legal" className="flex gap-5">
             <Link href="/privacy" className="inline-flex min-h-10 items-center hover:text-white hover:underline underline-offset-4">Privacy Policy</Link>
-            <Link href="/terms" className="inline-flex min-h-10 items-center hover:text-white hover:underline underline-offset-4">Terms of Use</Link>
+            <Link href="/terms-of-service" className="inline-flex min-h-10 items-center hover:text-white hover:underline underline-offset-4">Terms of Service</Link>
           </nav>
         </div>
       </div>
