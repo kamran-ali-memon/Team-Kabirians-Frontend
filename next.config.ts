@@ -10,19 +10,40 @@ const API_ORIGIN = (() => {
   }
 })();
 
+const R2_PUBLIC_ORIGIN = (() => {
+  try {
+    const raw = process.env.NEXT_PUBLIC_R2_PUBLIC_URL || "";
+    return raw ? new URL(raw).origin : "";
+  } catch {
+    return "";
+  }
+})();
+
 const isDev = process.env.NODE_ENV !== "production";
 
 // Content Security Policy. Next.js injects inline bootstrap scripts, so
 // 'unsafe-inline' is still required for scripts without a nonce setup; the
 // policy still blocks all third-party script origins, plugins and framing.
+const mediaSources = [
+  "'self'",
+  "blob:",
+  "data:",
+  "https://res.cloudinary.com",
+  "https://*.r2.dev",
+  "https://pub-173ddaafc001450caad5eb5ed1d76e86.r2.dev",
+  R2_PUBLIC_ORIGIN,
+]
+  .filter(Boolean)
+  .join(" ");
+
 const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://res.cloudinary.com https://firebasestorage.googleapis.com https://i.ytimg.com",
   "font-src 'self' data:",
-  `connect-src 'self' ${API_ORIGIN} https://api.cloudinary.com${isDev ? " http://localhost:5000 ws:" : ""}`,
-  "media-src 'self' blob: https://res.cloudinary.com",
+  `connect-src 'self' ${API_ORIGIN} https://api.cloudinary.com https://*.r2.dev https://pub-173ddaafc001450caad5eb5ed1d76e86.r2.dev${R2_PUBLIC_ORIGIN ? ` ${R2_PUBLIC_ORIGIN}` : ""}${isDev ? " http://localhost:5000 ws:" : ""}`,
+  `media-src ${mediaSources}`,
   "frame-src https://www.youtube.com https://www.youtube-nocookie.com https://drive.google.com",
   "object-src 'none'",
   "base-uri 'self'",
