@@ -97,7 +97,7 @@ export default function EventRegistrationPage() {
     return String(cat || `cat-${index}`);
   };
 
-  // Safe base fee based on currency
+  // Safe base fee based on currency (strictly dynamic, no hardcoded fallback)
   const getCategoryFee = (cat: any, currency: 'PKR' | 'USD' = registrationCurrency): number => {
     if (typeof cat === 'object' && cat !== null) {
       if (currency === 'USD') {
@@ -112,11 +112,11 @@ export default function EventRegistrationPage() {
         if (valUSD !== undefined && valUSD !== null && !isNaN(Number(valUSD)) && Number(valUSD) > 0) {
           return Number(valUSD);
         }
-        return 20;
+        return 0;
       } else {
         const val =
-          cat.baseFee ??
           cat.fee ??
+          cat.baseFee ??
           cat.entryFee ??
           cat.price ??
           cat.amount ??
@@ -129,11 +129,13 @@ export default function EventRegistrationPage() {
         }
       }
     }
-    const evVal = event?.baseFee ?? event?.fee ?? event?.entryFee;
+    const evVal = currency === 'USD'
+      ? (event?.baseFeeUSD ?? event?.feeUSD)
+      : (event?.baseFee ?? event?.fee ?? event?.entryFee);
     if (evVal !== undefined && !isNaN(Number(evVal))) {
       return Number(evVal);
     }
-    return currency === 'USD' ? 20 : 2000;
+    return 0;
   };
 
   // Safe late fee extraction based on currency
@@ -759,7 +761,7 @@ export default function EventRegistrationPage() {
       }
     }
 
-    if (baseTotalAmount <= 0) {
+    if (totalCategoriesCount === 0) {
       setStepError('Please add categories so the registration fee can be calculated.');
       return;
     }
@@ -1551,7 +1553,7 @@ export default function EventRegistrationPage() {
                                         {item.subCategory}
                                       </span>
                                       <span className="font-mono font-black text-emerald-600 text-[11px]">
-                                        {registrationCurrency === 'USD' ? `$${item.fee} USD` : `PKR ${item.fee}`}
+                                        {registrationCurrency === 'USD' ? `$${Number(item.fee).toLocaleString()} USD` : `PKR ${Number(item.fee).toLocaleString()}`}
                                       </span>
                                       {isLate && (
                                         <span className="font-mono font-bold text-amber-700 bg-amber-100 px-1.5 py-0.5 rounded text-[11px]">

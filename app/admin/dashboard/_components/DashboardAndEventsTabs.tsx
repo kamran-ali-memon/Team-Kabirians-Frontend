@@ -1,9 +1,10 @@
 'use client';
 
+import { useState } from 'react';
 import {
   Users, CreditCard, Clock, CheckCircle2, FileText, Calendar,
   Layers, Award, Plus, Image as ImageIcon, Edit, ExternalLink,
-  BookOpen, ArrowRight
+  BookOpen, ArrowRight, ChevronDown
 } from 'lucide-react';
 
 export function DashboardTab({
@@ -69,6 +70,7 @@ export function EventsTab({
   handleOpenEditEvent,
   setActiveRuleTextModal,
 }: any) {
+  const [expandedEventCats, setExpandedEventCats] = useState<Record<string, boolean>>({});
   return (
     <div className="space-y-6 animate-in fade-in">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-6 rounded-2xl border shadow-2xs">
@@ -224,11 +226,43 @@ export function EventsTab({
                       </div>
                     )}
 
-                    <div className="flex items-center justify-between text-xs font-bold pt-1">
-                      <span className="text-slate-600">Categories:</span>
-                      <span className="px-3 py-1 rounded-full bg-blue-50 text-[#1E3A8A] font-black text-xs">
-                        {categoryCount} Listed
-                      </span>
+                    <div className="w-full border border-slate-200 rounded-2xl overflow-hidden bg-white">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setExpandedEventCats((prev) => ({ ...prev, [ev._id]: !prev[ev._id] }));
+                        }}
+                        className="w-full flex items-center justify-between text-xs font-bold p-3 bg-slate-50 hover:bg-slate-100 transition cursor-pointer"
+                      >
+                        <span className="text-slate-700 inline-flex items-center gap-1.5">
+                          <Layers className="w-3.5 h-3.5 text-[#1E3A8A]" />
+                          <span>Categories: {categoryCount} Listed</span>
+                        </span>
+                        <ChevronDown
+                          className={`w-4 h-4 text-slate-500 transition-transform duration-200 ${
+                            expandedEventCats[ev._id] ? 'rotate-180' : ''
+                          }`}
+                        />
+                      </button>
+                      {expandedEventCats[ev._id] && matchedCategories.length > 0 && (
+                        <div
+                          onClick={(e) => e.stopPropagation()}
+                          className="max-h-48 overflow-y-auto divide-y divide-slate-100 px-3 border-t border-slate-100 bg-white"
+                        >
+                          {matchedCategories.map((cat: any, cIdx: number) => {
+                            const feeVal = Number(cat.fee ?? cat.baseFee ?? cat.entryFee ?? cat.price ?? 0);
+                            return (
+                              <div key={cat._id || cIdx} className="py-2 flex items-center justify-between gap-2 text-xs">
+                                <span className="font-semibold text-slate-700 truncate">{cat.name || 'Category'}</span>
+                                <span className="font-mono font-bold text-emerald-700 shrink-0">
+                                  PKR {feeVal.toLocaleString()}
+                                </span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
                     </div>
 
                     <div className="bg-[#F8FAFC] p-4 rounded-2xl border border-slate-100 space-y-2 text-xs">

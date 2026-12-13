@@ -8,7 +8,7 @@ import {
   ChevronRight, Video, Folder, FolderOpen, Play, ExternalLink, Users,
   Lock, Unlock, Check, X
 } from 'lucide-react';
-import { getSafeExternalVideoUrl } from '@/components/YouTubePlayer';
+import { getSafeExternalVideoUrl } from '@/components/UniversalAthletePlayer';
 import {
   getAthletes,
   getRegId,
@@ -1021,6 +1021,7 @@ export function VideosTab({
                               onClick={() =>
                                 setActiveVideoPlayer({
                                   url: athlete.resolvedVideoUrl,
+                                  videoProvider: athlete.videoProvider || null,
                                   youtubeId: athlete.youtubeId || null,
                                   playerName: athlete.name,
                                   teamName: athlete.teamName,

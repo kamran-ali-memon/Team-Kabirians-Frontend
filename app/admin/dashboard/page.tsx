@@ -17,11 +17,11 @@ import {
 } from 'lucide-react';
 import { VideosTab, PaymentsTab } from './_components/PaymentsAndVideosTabs';
 import { RegistrationsTab } from './_components/CategoriesAndRegsTabs';
-import YouTubePlayer, {
+import UniversalAthletePlayer, {
   extractYouTubeId,
   getGoogleDriveEmbedUrl,
   getSafeExternalVideoUrl,
-} from '@/components/YouTubePlayer';
+} from '@/components/UniversalAthletePlayer';
 import {
   doesAthleteMatchCategory as helperMatchCategory,
   doesAthleteMatchSubcategory as helperMatchSubcategory,
@@ -141,6 +141,7 @@ export default function AdminDashboardPage() {
   const [selectedVideoSubcategory, setSelectedVideoSubcategory] = useState<string | null>(null);
   const [activeVideoPlayer, setActiveVideoPlayer] = useState<{
     url: string;
+    videoProvider?: string | null;
     youtubeId?: string | null;
     playerName: string;
     teamName: string;
@@ -201,11 +202,11 @@ export default function AdminDashboardPage() {
 
   // Categories in Edit Modal
   const [editCategories, setEditCategories] = useState<
-    Array<{ _id?: string; name: string; baseFee: number; lateFee: number; baseFeeUSD?: number; lateFeeUSD?: number; subcategories: string }>
+    Array<{ _id?: string; name: string; fee?: number; baseFee: number; lateFee: number; baseFeeUSD?: number; lateFeeUSD?: number; subcategories: string }>
   >([]);
   const [newEditCatName, setNewEditCatName] = useState('');
-  const [newEditCatFee, setNewEditCatFee] = useState<number>(2000);
-  const [newEditCatLateFee, setNewEditCatLateFee] = useState<number>(500);
+  const [newEditCatFee, setNewEditCatFee] = useState<number>(0);
+  const [newEditCatLateFee, setNewEditCatLateFee] = useState<number>(0);
   const [newEditCatFeeUSD, setNewEditCatFeeUSD] = useState<number>(20);
   const [newEditCatLateFeeUSD, setNewEditCatLateFeeUSD] = useState<number>(5);
   const [newEditCatSubs, setNewEditCatSubs] = useState('');
@@ -213,14 +214,11 @@ export default function AdminDashboardPage() {
 
   // Categories in Create Modal
   const [modalCategories, setModalCategories] = useState<
-    Array<{ name: string; baseFee: number; lateFee: number; baseFeeUSD: number; lateFeeUSD: number; subcategories: string }>
-  >([
-    { name: 'Senior Male Kyorugi', baseFee: 2500, lateFee: 1000, baseFeeUSD: 25, lateFeeUSD: 10, subcategories: 'Under 54 kg, Under 58 kg' },
-    { name: 'Junior Poomsae', baseFee: 2000, lateFee: 800, baseFeeUSD: 20, lateFeeUSD: 8, subcategories: 'Individual Open' },
-  ]);
+    Array<{ name: string; fee?: number; baseFee: number; lateFee: number; baseFeeUSD: number; lateFeeUSD: number; subcategories: string }>
+  >([]);
   const [newCatName, setNewCatName] = useState('');
-  const [newCatFee, setNewCatFee] = useState<number>(2000);
-  const [newCatLateFee, setNewCatLateFee] = useState<number>(500);
+  const [newCatFee, setNewCatFee] = useState<number>(0);
+  const [newCatLateFee, setNewCatLateFee] = useState<number>(0);
   const [newCatFeeUSD, setNewCatFeeUSD] = useState<number>(20);
   const [newCatLateFeeUSD, setNewCatLateFeeUSD] = useState<number>(5);
   const [newCatSubs, setNewCatSubs] = useState('');
@@ -228,7 +226,7 @@ export default function AdminDashboardPage() {
   // Single Category Modal
   const [showAddSingleCategoryModal, setShowAddSingleCategoryModal] = useState(false);
   const [singleCatForm, setSingleCatForm] = useState({
-    name: '', baseFee: 2000, lateFee: 500, baseFeeUSD: 20, lateFeeUSD: 5, subcategories: 'Under 54 kg, Under 58 kg',
+    name: '', baseFee: 0, lateFee: 0, baseFeeUSD: 20, lateFeeUSD: 5, subcategories: 'Under 54 kg, Under 58 kg',
   });
 
   // Tab 10: Settings State
@@ -895,7 +893,7 @@ export default function AdminDashboardPage() {
       ...modalCategories,
       {
         name: newCatName.trim(),
-        baseFee: Number(newCatFee) || 1000,
+        baseFee: Number(newCatFee) || 0,
         lateFee: Number(newCatLateFee) || 0,
         baseFeeUSD: Number(newCatFeeUSD) || 20,
         lateFeeUSD: Number(newCatLateFeeUSD) || 0,
@@ -903,8 +901,8 @@ export default function AdminDashboardPage() {
       },
     ]);
     setNewCatName('');
-    setNewCatFee(2000);
-    setNewCatLateFee(500);
+    setNewCatFee(0);
+    setNewCatLateFee(0);
     setNewCatFeeUSD(20);
     setNewCatLateFeeUSD(5);
     setNewCatSubs('');
@@ -920,8 +918,8 @@ export default function AdminDashboardPage() {
         event: selectedCatEvent._id,
         tournamentId: selectedCatEvent._id,
         name: singleCatForm.name.trim(),
-        baseFee: Number(singleCatForm.baseFee) || 1000,
-        fee: Number(singleCatForm.baseFee) || 1000,
+        baseFee: Number(singleCatForm.baseFee) || 0,
+        fee: Number(singleCatForm.baseFee) || 0,
         lateFee: Number(singleCatForm.lateFee) || 0,
         baseFeeUSD: Number(singleCatForm.baseFeeUSD) || 20,
         lateFeeUSD: Number(singleCatForm.lateFeeUSD) || 0,
@@ -944,7 +942,7 @@ export default function AdminDashboardPage() {
       }
 
       setShowAddSingleCategoryModal(false);
-      setSingleCatForm({ name: '', baseFee: 2000, lateFee: 500, baseFeeUSD: 20, lateFeeUSD: 5, subcategories: '' });
+      setSingleCatForm({ name: '', baseFee: 0, lateFee: 0, baseFeeUSD: 20, lateFeeUSD: 5, subcategories: '' });
       if (createdCat && createdCat._id) {
         setCategories((prev) => [...prev, createdCat]);
       }
@@ -1080,7 +1078,7 @@ export default function AdminDashboardPage() {
       eventCats.map((c) => ({
         _id: c._id,
         name: c.name,
-        baseFee: c.baseFee,
+        baseFee: Number(c.fee ?? c.baseFee ?? 0),
         lateFee: c.lateFee || 0,
         baseFeeUSD: c.baseFeeUSD ?? 20,
         lateFeeUSD: c.lateFeeUSD ?? 5,
@@ -1094,8 +1092,8 @@ export default function AdminDashboardPage() {
     setEditRuleBookPdfFile(null);
     setEditingCatIndex(null);
     setNewEditCatName('');
-    setNewEditCatFee(2000);
-    setNewEditCatLateFee(500);
+    setNewEditCatFee(0);
+    setNewEditCatLateFee(0);
     setNewEditCatFeeUSD(20);
     setNewEditCatLateFeeUSD(5);
     setNewEditCatSubs('');
@@ -1107,7 +1105,7 @@ export default function AdminDashboardPage() {
     if (!cat) return;
     setEditingCatIndex(index);
     setNewEditCatName(cat.name || '');
-    setNewEditCatFee(cat.baseFee || 2000);
+    setNewEditCatFee(Number(cat.baseFee ?? 0));
     setNewEditCatLateFee(cat.lateFee || 0);
     setNewEditCatFeeUSD(cat.baseFeeUSD ?? 20);
     setNewEditCatLateFeeUSD(cat.lateFeeUSD ?? 5);
@@ -1124,7 +1122,7 @@ export default function AdminDashboardPage() {
     updated[editingCatIndex] = {
       ...updated[editingCatIndex],
       name: newEditCatName.trim(),
-      baseFee: Number(newEditCatFee) || 1000,
+      baseFee: Number(newEditCatFee) || 0,
       lateFee: Number(newEditCatLateFee) || 0,
       baseFeeUSD: Number(newEditCatFeeUSD) || 20,
       lateFeeUSD: Number(newEditCatLateFeeUSD) || 0,
@@ -1133,8 +1131,8 @@ export default function AdminDashboardPage() {
     setEditCategories(updated);
     setEditingCatIndex(null);
     setNewEditCatName('');
-    setNewEditCatFee(2000);
-    setNewEditCatLateFee(500);
+    setNewEditCatFee(0);
+    setNewEditCatLateFee(0);
     setNewEditCatFeeUSD(20);
     setNewEditCatLateFeeUSD(5);
     setNewEditCatSubs('');
@@ -1144,8 +1142,8 @@ export default function AdminDashboardPage() {
   const handleCancelCategoryInEditModal = () => {
     setEditingCatIndex(null);
     setNewEditCatName('');
-    setNewEditCatFee(2000);
-    setNewEditCatLateFee(500);
+    setNewEditCatFee(0);
+    setNewEditCatLateFee(0);
     setNewEditCatFeeUSD(20);
     setNewEditCatLateFeeUSD(5);
     setNewEditCatSubs('');
@@ -1160,7 +1158,7 @@ export default function AdminDashboardPage() {
       ...editCategories,
       {
         name: newEditCatName.trim(),
-        baseFee: Number(newEditCatFee) || 1000,
+        baseFee: Number(newEditCatFee) || 0,
         lateFee: Number(newEditCatLateFee) || 0,
         baseFeeUSD: Number(newEditCatFeeUSD) || 20,
         lateFeeUSD: Number(newEditCatLateFeeUSD) || 0,
@@ -1168,8 +1166,8 @@ export default function AdminDashboardPage() {
       },
     ]);
     setNewEditCatName('');
-    setNewEditCatFee(2000);
-    setNewEditCatLateFee(500);
+    setNewEditCatFee(0);
+    setNewEditCatLateFee(0);
     setNewEditCatFeeUSD(20);
     setNewEditCatLateFeeUSD(5);
     setNewEditCatSubs('');
@@ -1268,7 +1266,8 @@ export default function AdminDashboardPage() {
             eventId: editingEventId,
             event: editingEventId,
             name: (cat.name || 'Category').trim(),
-            baseFee: Number(cat.baseFee) || 2000,
+            baseFee: Number(cat.baseFee) || 0,
+            fee: Number(cat.baseFee) || 0,
             lateFee: Number(cat.lateFee) || 0,
             baseFeeUSD: Number(cat.baseFeeUSD) || 20,
             lateFeeUSD: Number(cat.lateFeeUSD) || 5,
@@ -1930,9 +1929,23 @@ export default function AdminDashboardPage() {
                               </div>
                             )}
 
-                            <div className="flex items-center justify-between text-xs font-bold pt-1">
-                              <span className="text-slate-600">Categories:</span>
-                              <span className="px-3 py-1 rounded-full bg-blue-50 text-[#1E3A8A] font-black text-xs">{matchedCategories.length} Listed</span>
+                            <div className="space-y-1.5 pt-1">
+                              <div className="flex items-center justify-between text-xs font-bold">
+                                <span className="text-slate-600">Categories:</span>
+                                <span className="px-3 py-1 rounded-full bg-blue-50 text-[#1E3A8A] font-black text-xs">{matchedCategories.length} Listed</span>
+                              </div>
+                              {matchedCategories.length > 0 && (
+                                <div className="max-h-32 overflow-y-auto divide-y divide-slate-100 rounded-xl border border-slate-100 bg-slate-50/70 px-2.5">
+                                  {matchedCategories.map((cat: any, cIdx: number) => (
+                                    <div key={cat._id || cIdx} className="py-1.5 flex items-center justify-between gap-2 text-[11px]">
+                                      <span className="font-semibold text-slate-700 truncate">{cat.name || 'Category'}</span>
+                                      <span className="font-mono font-bold text-emerald-700 shrink-0">
+                                        PKR {Number(cat.fee ?? cat.baseFee ?? 0).toLocaleString()}
+                                      </span>
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
                             </div>
 
                             <div className="bg-[#F8FAFC] p-4 rounded-2xl border border-slate-100 space-y-2 text-xs">
@@ -2124,7 +2137,7 @@ export default function AdminDashboardPage() {
                                   </div>
                                   <div className="bg-slate-50 border border-slate-200 px-3.5 py-1.5 rounded-xl text-right font-mono text-xs">
                                     <span className="text-[11px] font-bold uppercase text-slate-400 block font-sans">Dual Pricing</span>
-                                    <span className="font-bold text-slate-800">PKR {cat.baseFee?.toLocaleString() || 0}</span>
+                                    <span className="font-bold text-slate-800">PKR {Number(cat.fee ?? cat.baseFee ?? 0).toLocaleString()}</span>
                                     <span className="text-[11px] text-blue-700 font-bold block">${cat.baseFeeUSD || 20} USD</span>
                                   </div>
                                   <button onClick={() => exportSingleCategoryCSV(selectedCatEvent, cat)} className="px-3.5 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-xl text-xs font-bold transition inline-flex items-center gap-1.5 cursor-pointer">
@@ -3221,7 +3234,7 @@ export default function AdminDashboardPage() {
                         {modalCategories.map((c, idx) => (
                           <tr key={idx} className="hover:bg-slate-50">
                             <td className="py-2.5 px-3 font-bold text-slate-900">{c.name}</td>
-                            <td className="py-2.5 px-3 font-mono font-bold">Rs {c.baseFee} / +{c.lateFee}</td>
+                            <td className="py-2.5 px-3 font-mono font-bold">PKR {Number(c.fee ?? c.baseFee ?? 0).toLocaleString()} / +{Number(c.lateFee ?? 0).toLocaleString()}</td>
                             <td className="py-2.5 px-3 font-mono text-blue-700 font-bold">${c.baseFeeUSD || 20} / +${c.lateFeeUSD || 5}</td>
                             <td className="py-2.5 px-3 text-slate-500 truncate max-w-[150px]">{c.subcategories}</td>
                             <td className="py-2.5 px-3 text-right">
@@ -3605,7 +3618,7 @@ export default function AdminDashboardPage() {
 
                           <tr key={idx} className="hover:bg-slate-50">
                             <td className="py-2.5 px-3 font-bold text-slate-900">{c.name}</td>
-                            <td className="py-2.5 px-3 font-mono font-bold">Rs {c.baseFee} / +{c.lateFee}</td>
+                            <td className="py-2.5 px-3 font-mono font-bold">PKR {Number(c.fee ?? c.baseFee ?? 0).toLocaleString()} / +{Number(c.lateFee ?? 0).toLocaleString()}</td>
                             <td className="py-2.5 px-3 font-mono text-blue-700 font-bold">${c.baseFeeUSD || 20} / +${c.lateFeeUSD || 5}</td>
                             <td className="py-2.5 px-3 text-slate-500 truncate max-w-[150px]">{c.subcategories}</td>
                             <td className="py-2.5 px-3 text-right">
@@ -4262,8 +4275,9 @@ export default function AdminDashboardPage() {
                     </div>
                   </div>
 
-                  <YouTubePlayer
+                  <UniversalAthletePlayer
                     videoUrl={activeVideoPlayer.url}
+                    videoProvider={activeVideoPlayer.videoProvider}
                     youtubeId={activeVideoPlayer.youtubeId}
                     title={`${activeVideoPlayer.playerName} - Routine Video`}
                     autoPlay={true}

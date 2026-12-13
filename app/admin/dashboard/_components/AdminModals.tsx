@@ -5,7 +5,7 @@ import {
   ExternalLink, Edit, Printer, AlertTriangle, CheckCircle2
 } from 'lucide-react';
 import api from '@/lib/api';
-import YouTubePlayer, { getSafeExternalVideoUrl } from '@/components/YouTubePlayer';
+import UniversalAthletePlayer, { getSafeExternalVideoUrl } from '@/components/UniversalAthletePlayer';
 import {
   getAthletes,
   getRegId,
@@ -342,33 +342,39 @@ export default function AdminModals({
                 </div>
 
                 <div className="space-y-2 max-h-36 overflow-y-auto">
-                  {modalCategories.map((cat: any, idx: number) => (
-                    <div
-                      key={idx}
-                      className="p-2.5 bg-white rounded-xl border flex justify-between items-center text-xs"
-                    >
-                      <div>
-                        <span className="font-bold text-slate-900">{cat.name}</span>
-                        <div className="text-[11px] text-slate-400">{cat.subcategories}</div>
-                      </div>
-                      <div className="flex items-center gap-3">
-                        <span className="font-mono font-bold text-emerald-600">
-                          PKR {cat.baseFee}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setModalCategories(
-                              modalCategories.filter((_: any, i: number) => i !== idx)
-                            )
-                          }
-                          className="text-slate-400 hover:text-red-600 cursor-pointer"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
+                  {modalCategories.length === 0 ? (
+                    <div className="p-3 text-center text-xs text-slate-400 bg-white rounded-xl border border-dashed">
+                      No categories added yet. Enter a category name and fee above.
                     </div>
-                  ))}
+                  ) : (
+                    modalCategories.map((cat: any, idx: number) => (
+                      <div
+                        key={idx}
+                        className="p-2.5 bg-white rounded-xl border flex justify-between items-center text-xs"
+                      >
+                        <div>
+                          <span className="font-bold text-slate-900">{cat.name}</span>
+                          <div className="text-[11px] text-slate-400">{cat.subcategories}</div>
+                        </div>
+                        <div className="flex items-center gap-3">
+                          <span className="font-mono font-bold text-emerald-600">
+                            PKR {Number(cat.fee ?? cat.baseFee ?? 0).toLocaleString()}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setModalCategories(
+                                modalCategories.filter((_: any, i: number) => i !== idx)
+                              )
+                            }
+                            className="text-slate-400 hover:text-red-600 cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    ))
+                  )}
                 </div>
               </div>
 
@@ -1449,8 +1455,9 @@ export default function AdminModals({
               </div>
             </div>
             <div className="rounded-2xl overflow-hidden bg-black aspect-video flex items-center justify-center shadow-md">
-              <YouTubePlayer
+              <UniversalAthletePlayer
                 videoUrl={activeVideoPlayer.url}
+                videoProvider={activeVideoPlayer.videoProvider}
                 youtubeId={activeVideoPlayer.youtubeId}
                 title={`${activeVideoPlayer.playerName} - Routine Video`}
                 autoPlay={true}

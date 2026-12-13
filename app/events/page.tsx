@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { CalendarDays, Layers3 } from 'lucide-react';
+import { CalendarDays, ChevronDown, Layers3 } from 'lucide-react';
 import PublicFrame from '@/components/PublicFrame';
 import PublicPageHero from '@/components/PublicPageHero';
 import publicApi from '@/lib/publicApi';
@@ -53,29 +53,57 @@ function eventButtonState(event: PublicEvent) {
   return { label: 'COMING SOON', enabled: false, state: 'upcoming' as const };
 }
 
-function EventCategoriesDropdown({ categories }: { categories: Array<{ name?: string } | string> }) {
+function EventCategoriesDropdown({
+  categories,
+  categoriesCount,
+}: {
+  categories?: Array<{ name?: string } | string>;
+  categoriesCount?: number;
+}) {
   const [open, setOpen] = useState(false);
+  const items = Array.isArray(categories) ? categories : [];
+  const count = items.length > 0 ? items.length : (categoriesCount ?? 0);
 
   return (
-    <div className="w-full my-3 border rounded-xl overflow-hidden bg-white shadow-2xs">
-      <button 
+    <div className="w-full my-3 border border-slate-200 rounded-2xl overflow-hidden bg-white shadow-2xs">
+      <button
         type="button"
-        onClick={() => setOpen(!open)}
-        className="w-full flex justify-between items-center p-3.5 bg-neutral-50 hover:bg-neutral-100 font-semibold text-neutral-800 text-xs sm:text-sm cursor-pointer select-none transition"
+        onClick={() => setOpen((prev) => !prev)}
+        aria-expanded={open}
+        className="w-full flex justify-between items-center p-3.5 bg-slate-50 hover:bg-slate-100 font-bold text-slate-800 text-xs sm:text-sm cursor-pointer select-none transition"
       >
-        <span>Categories ({categories.length} Listed)</span>
-        <span>{open ? '▲' : '▼'}</span>
+        <span className="inline-flex items-center gap-2">
+          <Layers3 className="h-4 w-4 text-red-600 shrink-0" />
+          <span>Categories: {count} Listed</span>
+        </span>
+        <ChevronDown
+          className={`h-4 w-4 text-slate-500 transition-transform duration-200 shrink-0 ${
+            open ? 'rotate-180' : ''
+          }`}
+        />
       </button>
 
-      {open && (
-        <div className="max-h-60 overflow-y-auto divide-y bg-white px-3">
-          {categories.map((c, i) => (
-            <div key={i} className="py-2.5 text-sm text-neutral-700 font-medium">
-              {typeof c === 'string' ? c : (c.name || 'Category')}
+      <div
+        className={`grid transition-all duration-200 ease-in-out ${
+          open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+        }`}
+      >
+        <div className="overflow-hidden">
+          {items.length > 0 ? (
+            <div className="max-h-60 overflow-y-auto divide-y divide-slate-100 bg-white px-3.5 border-t border-slate-100">
+              {items.map((c, i) => (
+                <div key={i} className="py-2.5 text-sm text-neutral-700 font-medium">
+                  {typeof c === 'string' ? c : c.name || 'Category'}
+                </div>
+              ))}
             </div>
-          ))}
+          ) : (
+            <div className="px-3.5 py-3 text-xs text-slate-500 border-t border-slate-100">
+              No categories listed yet.
+            </div>
+          )}
         </div>
-      )}
+      </div>
     </div>
   );
 }
@@ -155,7 +183,6 @@ export default function EventsPage() {
             const matchedImage = eventArchiveImages.find(([name]) => event.title.toLocaleLowerCase().includes(name.toLocaleLowerCase()))?.[1];
             const imageSrc = event.coverImageUrl || matchedImage;
             const action = eventButtonState(event);
-            const categories = event.categoriesCount === undefined ? 'Not listed' : `${event.categoriesCount} Listed`;
             const details = [
               ['Date', formatDate(event.eventDate)],
               ['Standard deadline', formatDate(event.standardDeadline)],
@@ -173,14 +200,7 @@ export default function EventsPage() {
                   <h2 className="min-h-14 text-xl font-black leading-snug text-slate-950">{event.title}</h2>
                 </div>
                 {event.description?.trim() && <p className="mt-2 line-clamp-3 text-sm leading-6 text-slate-600">{event.description}</p>}
-                {event.categories && event.categories.length > 0 ? (
-                  <EventCategoriesDropdown categories={event.categories} />
-                ) : (
-                  <div className="mb-5 mt-4 flex items-center justify-between gap-3 border-b border-slate-100 pb-4 text-sm">
-                    <span className="inline-flex items-center gap-2 font-semibold text-slate-600"><Layers3 className="h-4 w-4 text-red-600" />Categories</span>
-                    <span className="rounded-full bg-blue-50 px-4 py-2 text-xs font-black text-blue-900">{categories}</span>
-                  </div>
-                )}
+                <EventCategoriesDropdown categories={event.categories} categoriesCount={event.categoriesCount} />
                 <dl className="mb-5 grid gap-3 rounded-2xl border border-slate-100 bg-slate-50 px-4 py-4 text-sm">
                   {details.map(([label, value], index) => <div key={label} className="flex items-start justify-between gap-3"><dt className={index === 2 ? 'text-red-600' : 'text-slate-500'}>{label}:</dt><dd className={`text-right font-extrabold ${index === 2 ? 'text-red-600' : 'text-slate-900'}`}>{value}</dd></div>)}
                 </dl>

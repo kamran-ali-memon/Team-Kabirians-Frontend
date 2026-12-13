@@ -428,24 +428,54 @@ export default function PortalEventsPage() {
                         </a>
                       )}
 
-                      {/* Categories Dropdown Section */}
-                      <div className="w-full my-3 border rounded-xl overflow-hidden bg-white shadow-2xs">
-                        <button 
+                      {/* Categories Dropdown Section (Team Head Portal: includes configured fee) */}
+                      <div className="w-full my-3 border border-slate-200 rounded-xl overflow-hidden bg-white shadow-2xs">
+                        <button
                           type="button"
                           onClick={() => toggleEventCategories(eventKey)}
+                          aria-expanded={isOpenAccordion}
                           className="w-full flex justify-between items-center p-3.5 bg-neutral-50 hover:bg-neutral-100 font-semibold text-neutral-800 text-xs sm:text-sm cursor-pointer select-none transition"
                         >
-                          <span>Categories ({ev.categories?.length || 0} Listed)</span>
-                          <span>{isOpenAccordion ? '▲' : '▼'}</span>
+                          <span className="inline-flex items-center gap-2">
+                            <Layers className="w-4 h-4 text-blue-700" />
+                            <span>Categories ({ev.categories?.length || 0} Listed)</span>
+                          </span>
+                          <ChevronDown
+                            className={`w-4 h-4 text-slate-500 transition-transform duration-200 ${
+                              isOpenAccordion ? 'rotate-180' : ''
+                            }`}
+                          />
                         </button>
 
                         {isOpenAccordion && ev.categories && ev.categories.length > 0 && (
-                          <div className="max-h-60 overflow-y-auto divide-y bg-white px-3">
-                            {ev.categories.map((c: any, i: number) => (
-                              <div key={i} className="py-2.5 text-xs sm:text-sm text-neutral-700 font-medium">
-                                {typeof c === 'string' ? c : (c.name || c.categoryName || 'Category')}
-                              </div>
-                            ))}
+                          <div className="max-h-60 overflow-y-auto divide-y divide-slate-100 bg-white px-3 border-t border-slate-100">
+                            {ev.categories.map((c: any, i: number) => {
+                              const catName =
+                                typeof c === 'string'
+                                  ? c
+                                  : c.name || c.categoryName || 'Category';
+                              const rawFee =
+                                typeof c === 'object' && c !== null
+                                  ? c.fee ?? c.baseFee ?? c.entryFee ?? c.price
+                                  : undefined;
+                              const hasFee =
+                                rawFee !== undefined &&
+                                rawFee !== null &&
+                                !Number.isNaN(Number(rawFee));
+                              return (
+                                <div
+                                  key={i}
+                                  className="py-2.5 flex items-center justify-between gap-2 text-xs sm:text-sm text-neutral-700 font-medium"
+                                >
+                                  <span>{catName}</span>
+                                  {hasFee && (
+                                    <span className="font-mono font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-lg text-xs shrink-0">
+                                      PKR {Number(rawFee).toLocaleString()}
+                                    </span>
+                                  )}
+                                </div>
+                              );
+                            })}
                           </div>
                         )}
                       </div>

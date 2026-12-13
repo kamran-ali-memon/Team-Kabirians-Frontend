@@ -207,7 +207,7 @@ export function CategoriesTab({
                             Base Fee
                           </span>
                           <span className="font-bold text-slate-800">
-                            Rs {cat.baseFee?.toLocaleString()}
+                            PKR {Number(cat.fee ?? cat.baseFee ?? 0).toLocaleString()}
                           </span>
                         </div>
 
@@ -411,6 +411,16 @@ export function RegistrationsTab({
     email: '',
   });
 
+  interface EditableAthleteCategory {
+    categoryId: string;
+    categoryName: string;
+    subCategory: string;
+    fee: number;
+    lateFee: number;
+  }
+
+  const MAX_ATHLETE_CATEGORIES = 3;
+
   // Athlete Edit & Remove States
   const [editingAthlete, setEditingAthlete] = useState<{
     athlete: any;
@@ -419,14 +429,68 @@ export function RegistrationsTab({
     batchId: string;
   } | null>(null);
 
-  const [athleteForm, setAthleteForm] = useState({
+  const [athleteForm, setAthleteForm] = useState<{
+    name: string;
+    age: string;
+    gender: string;
+    cnic: string;
+    selectedCategories: EditableAthleteCategory[];
+  }>({
     name: '',
     age: '',
     gender: 'Male',
     cnic: '',
-    subCategory: '',
-    categoryName: '',
+    selectedCategories: [],
   });
+
+  // Resolve available categories for the currently inspected event
+  const getInspectEventCategories = () => {
+    const evId =
+      getEntityEventId(selectedRegEvent) ||
+      getEntityEventId(inspectReg) ||
+      (Array.isArray(inspectReg?.batches) && inspectReg.batches[0]
+        ? getEntityEventId(inspectReg.batches[0])
+        : '');
+
+    const fromAllCats = (Array.isArray(categories) ? categories : []).filter(
+      (c: any) => !evId || getEntityEventId(c) === evId
+    );
+    if (fromAllCats.length > 0) return fromAllCats;
+
+    const matchedEv =
+      selectedRegEvent ||
+      (Array.isArray(events)
+        ? events.find((ev: any) => String(ev._id || ev.id || '') === evId)
+        : null);
+    if (Array.isArray(matchedEv?.categories) && matchedEv.categories.length > 0) {
+      return matchedEv.categories.filter((c: any) => typeof c === 'object' && c !== null && c.name);
+    }
+    return Array.isArray(categories) ? categories : [];
+  };
+
+  const getEventCategoryFee = (cat: any, isUSD: boolean): number => {
+    if (!cat || typeof cat !== 'object') return 0;
+    if (isUSD) {
+      const valUSD = cat.baseFeeUSD ?? cat.feeUSD ?? cat.priceUSD;
+      return valUSD !== undefined && valUSD !== null && Number(valUSD) > 0 ? Number(valUSD) : 20;
+    }
+    const valPKR = cat.fee ?? cat.baseFee ?? cat.entryFee ?? cat.price ?? 0;
+    return Number(valPKR) || 0;
+  };
+
+  const getEventCategorySubs = (cat: any): string[] => {
+    if (!cat || typeof cat !== 'object') return [];
+    const raw = cat.subcategories ?? cat.subCategories ?? cat.subDivisions ?? cat.divisions ?? [];
+    if (Array.isArray(raw)) {
+      return raw
+        .map((s: any) => (typeof s === 'string' ? s.trim() : String(s?.name || s?.title || '').trim()))
+        .filter(Boolean);
+    }
+    if (typeof raw === 'string') {
+      return raw.split(',').map((s) => s.trim()).filter(Boolean);
+    }
+    return [];
+  };
 
   const [deletingAthlete, setDeletingAthlete] = useState<{
     athlete: any;
@@ -560,30 +624,224 @@ export function RegistrationsTab({
       }
     }
 
+    const eventCats = getInspectEventCategories();
+    const isUSD = isInternationalReg(inspectReg);
+    const findMatch = (idVal: any, nameVal: any) => {
+      const idStr = idVal ? String(idVal).trim() : '';
+      const nameLower = nameVal ? String(nameVal).trim().toLowerCase() : '';
+      if (idStr) {
+        const byId = eventCats.find((ec: any) => String(ec._id || ec.id || '') === idStr);
+        if (byId) return byId;
+      }
+      if (nameLower) {
+        const byName = eventCats.find(
+          (ec: any) => String(ec.name || ec.title || '').trim().toLowerCase() === nameLower
+        );
+        if (byName) return byName;
+      }
+      return null;
+    };
+
+    const rawCats =
+      Array.isArray(athlete.selectedCategories) && athlete.selectedCategories.length > 0
+        ? athlete.selectedCategories
+        : Array.isArray(athlete.categories) && athlete.categories.length > 0
+        ? athlete.categories
+        : [];
+
+    const parsedCategories: EditableAthleteCategory[] = [];
+
+    if (rawCats.length > 0) {
+      rawCats.forEach((item: any) => {
+        if (typeof item === 'object' && item !== null) {
+          const cid = String(item.categoryId || item._id || item.id || '').trim();
+          const candidateName = String(item.categoryName || item.name || item.title || '').trim();
+          const matched = findMatch(cid, isHexObjectId(candidateName) ? '' : candidateName);
+          const resolvedName = matched
+            ? String(matched.name || matched.title || candidateName)
+            : !isHexObjectId(candidateName) && candidateName
+            ? candidateName
+            : String(athlete.categoryName || 'Standard Category');
+          const resolvedSub =
+            String(
+              item.subCategory ||
+                item.selectedSubcategory ||
+                item.division ||
+                item.subDivision ||
+                athlete.subCategory ||
+                athlete.division ||
+                'Standard Open'
+            ).trim() || 'Standard Open';
+          const resolvedFee =
+            item.fee !== undefined && item.fee !== null && !isNaN(Number(item.fee)) && Number(item.fee) > 0
+              ? Number(item.fee)
+              : matched
+              ? getEventCategoryFee(matched, isUSD)
+              : 0;
+          const resolvedLateFee =
+            item.lateFee !== undefined && item.lateFee !== null && !isNaN(Number(item.lateFee))
+              ? Number(item.lateFee)
+              : Number(matched?.lateFee ?? 0);
+
+          parsedCategories.push({
+            categoryId: String(matched?._id || matched?.id || cid || ''),
+            categoryName: resolvedName,
+            subCategory: resolvedSub,
+            fee: resolvedFee,
+            lateFee: resolvedLateFee,
+          });
+        } else if (typeof item === 'string' && item.trim()) {
+          const strVal = item.trim();
+          const matched = findMatch(strVal, isHexObjectId(strVal) ? '' : strVal);
+          const resolvedSubs = matched ? getEventCategorySubs(matched) : [];
+          parsedCategories.push({
+            categoryId: String(matched?._id || matched?.id || (isHexObjectId(strVal) ? strVal : '')),
+            categoryName: matched ? String(matched.name || matched.title) : (isHexObjectId(strVal) ? String(athlete.categoryName || 'Category') : strVal),
+            subCategory: String(athlete.subCategory || athlete.division || resolvedSubs[0] || 'Standard Open').trim(),
+            fee: matched ? getEventCategoryFee(matched, isUSD) : 0,
+            lateFee: Number(matched?.lateFee ?? 0),
+          });
+        }
+      });
+    }
+
+    if (parsedCategories.length === 0) {
+      const matched = findMatch(athlete.categoryId, athlete.categoryName);
+      const subs = matched ? getEventCategorySubs(matched) : [];
+      parsedCategories.push({
+        categoryId: String(matched?._id || matched?.id || athlete.categoryId || ''),
+        categoryName: matched ? String(matched.name || matched.title) : String(athlete.categoryName || eventCats[0]?.name || 'Standard Category'),
+        subCategory: String(athlete.subCategory || athlete.division || athlete.belt || subs[0] || 'Standard Open').trim(),
+        fee: matched ? getEventCategoryFee(matched, isUSD) : 0,
+        lateFee: Number(matched?.lateFee ?? 0),
+      });
+    }
+
     setEditingAthlete({ athlete, index, localIndexInBatch, batchId });
-    const rawCats = athlete.selectedCategories || athlete.categories || [];
-    const primaryCatName =
-      athlete.categoryName ||
-      (Array.isArray(rawCats) && rawCats[0]?.name) ||
-      (Array.isArray(rawCats) && rawCats[0]?.categoryName) ||
-      '';
     setAthleteForm({
       name: athlete.name || '',
       age: athlete.age ? String(athlete.age) : '',
       gender: athlete.gender || 'Male',
       cnic: athlete.cnic || athlete.cnicOrBForm || athlete.bForm || '',
-      subCategory: athlete.subCategory || athlete.division || athlete.belt || '',
-      categoryName: primaryCatName,
+      selectedCategories: parsedCategories,
     });
+  };
+
+  const handleEditModalCategoryChange = (slotIdx: number, selectedKey: string) => {
+    const eventCats = getInspectEventCategories();
+    const isUSD = isInternationalReg(inspectReg);
+    const matched = eventCats.find(
+      (c: any) => String(c._id || c.id || c.name) === selectedKey
+    );
+    if (!matched) return;
+
+    const subs = getEventCategorySubs(matched);
+    const newFee = getEventCategoryFee(matched, isUSD);
+    const newLateFee = Number(isUSD ? (matched.lateFeeUSD ?? 5) : (matched.lateFee ?? 0));
+
+    setAthleteForm((prev) => ({
+      ...prev,
+      selectedCategories: prev.selectedCategories.map((slot, i) => {
+        if (i !== slotIdx) return slot;
+        const keepSub = subs.length === 0 || subs.includes(slot.subCategory);
+        return {
+          categoryId: String(matched._id || matched.id || ''),
+          categoryName: String(matched.name || matched.title || 'Category'),
+          subCategory: keepSub ? slot.subCategory : (subs[0] || 'Standard Open'),
+          fee: newFee,
+          lateFee: newLateFee,
+        };
+      }),
+    }));
+  };
+
+  const handleEditModalSubChange = (slotIdx: number, newSub: string) => {
+    setAthleteForm((prev) => ({
+      ...prev,
+      selectedCategories: prev.selectedCategories.map((slot, i) =>
+        i === slotIdx ? { ...slot, subCategory: newSub } : slot
+      ),
+    }));
+  };
+
+  const handleAddCategorySlotInModal = () => {
+    const eventCats = getInspectEventCategories();
+    if (athleteForm.selectedCategories.length >= MAX_ATHLETE_CATEGORIES) return;
+    const isUSD = isInternationalReg(inspectReg);
+    const unusedCat =
+      eventCats.find(
+        (ec: any) =>
+          !athleteForm.selectedCategories.some(
+            (sc) =>
+              (sc.categoryId && String(ec._id || ec.id || '') === sc.categoryId) ||
+              sc.categoryName.toLowerCase() === String(ec.name || '').toLowerCase()
+          )
+      ) || eventCats[0];
+
+    if (!unusedCat) {
+      setAthleteForm((prev) => ({
+        ...prev,
+        selectedCategories: [
+          ...prev.selectedCategories,
+          { categoryId: '', categoryName: 'Category', subCategory: 'Standard Open', fee: 0, lateFee: 0 },
+        ],
+      }));
+      return;
+    }
+
+    const subs = getEventCategorySubs(unusedCat);
+    setAthleteForm((prev) => ({
+      ...prev,
+      selectedCategories: [
+        ...prev.selectedCategories,
+        {
+          categoryId: String(unusedCat._id || unusedCat.id || ''),
+          categoryName: String(unusedCat.name || unusedCat.title || 'Category'),
+          subCategory: subs[0] || 'Standard Open',
+          fee: getEventCategoryFee(unusedCat, isUSD),
+          lateFee: Number(isUSD ? (unusedCat.lateFeeUSD ?? 5) : (unusedCat.lateFee ?? 0)),
+        },
+      ],
+    }));
+  };
+
+  const handleRemoveCategorySlotInModal = (slotIdx: number) => {
+    if (athleteForm.selectedCategories.length <= 1) return;
+    setAthleteForm((prev) => ({
+      ...prev,
+      selectedCategories: prev.selectedCategories.filter((_, i) => i !== slotIdx),
+    }));
   };
 
   const handleSaveAthleteEdit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingAthlete) return;
+    if (!athleteForm.selectedCategories || athleteForm.selectedCategories.length === 0) {
+      alert('Please keep at least one category for this athlete.');
+      return;
+    }
+
     try {
       setActionLoading(true);
       const { athlete, index, localIndexInBatch, batchId } = editingAthlete;
       const athleteId = athlete._id || localIndexInBatch;
+      const isUSD = isInternationalReg(inspectReg);
+
+      const formattedCategories = athleteForm.selectedCategories.map((c) => ({
+        categoryId: c.categoryId || undefined,
+        _id: c.categoryId || undefined,
+        id: c.categoryId || undefined,
+        categoryName: c.categoryName.trim(),
+        name: c.categoryName.trim(),
+        subCategory: (c.subCategory || 'Standard Open').trim(),
+        selectedSubcategory: (c.subCategory || 'Standard Open').trim(),
+        division: (c.subCategory || 'Standard Open').trim(),
+        fee: Number(c.fee) || 0,
+        lateFee: Number(c.lateFee) || 0,
+        currency: isUSD ? 'USD' : 'PKR',
+      }));
+
+      const primaryCat = formattedCategories[0];
 
       const body = {
         name: athleteForm.name.trim(),
@@ -591,23 +849,35 @@ export function RegistrationsTab({
         gender: athleteForm.gender,
         cnic: athleteForm.cnic.trim(),
         cnicOrBForm: athleteForm.cnic.trim(),
-        subCategory: athleteForm.subCategory.trim(),
-        division: athleteForm.subCategory.trim(),
-        belt: athleteForm.subCategory.trim(),
-        categoryName: athleteForm.categoryName.trim(),
+        categoryId: primaryCat?.categoryId || null,
+        categoryName: primaryCat?.categoryName || '',
+        subCategory: primaryCat?.subCategory || 'Standard Open',
+        division: primaryCat?.subCategory || 'Standard Open',
+        belt: primaryCat?.subCategory || 'Standard Open',
+        selectedCategories: formattedCategories,
+        categories: formattedCategories,
         athleteIndex: localIndexInBatch,
         originalName: athlete.name,
         originalCnic: athlete.cnic || athlete.cnicOrBForm,
       };
 
+      let updatedRegFromServer: any = null;
       try {
-        await api.put(`/admin/registrations/${batchId}/athletes/${athleteId}`, body);
-      } catch (e1) {
+        const putRes = await api.put(`/admin/registrations/${batchId}/athletes/${athleteId}`, body);
+        updatedRegFromServer = putRes.data?.data || null;
+      } catch (e1: any) {
+        if (e1?.response?.status === 400) {
+          throw e1;
+        }
         try {
-          await api.put(`/portal/registrations/${batchId}/athletes/${athleteId}`, body);
-        } catch (e2) {
+          const putRes2 = await api.put(`/portal/registrations/${batchId}/athletes/${athleteId}`, body);
+          updatedRegFromServer = putRes2.data?.data || null;
+        } catch (e2: any) {
+          if (e2?.response?.status === 400) {
+            throw e2;
+          }
           // Fallback: update via status mutation if athlete endpoint had an issue
-          await api.put(`/admin/registrations/${batchId}/status`, {
+          const statusRes = await api.put(`/admin/registrations/${batchId}/status`, {
             athletes: (inspectReg.batches?.find((b: any) => getRegId(b) === batchId)?.athletes || []).map((ath: any, i: number) => {
               if ((ath._id && athlete._id && String(ath._id) === String(athlete._id)) || i === localIndexInBatch) {
                 return { ...ath, ...body };
@@ -615,6 +885,7 @@ export function RegistrationsTab({
               return ath;
             }),
           });
+          updatedRegFromServer = statusRes.data?.data || null;
         }
       }
 
@@ -623,44 +894,40 @@ export function RegistrationsTab({
         const updateList = (list: any[]) =>
           list.map((ath, i) => {
             if ((ath._id && athlete._id && String(ath._id) === String(athlete._id)) || i === index) {
-              const updatedCats = (ath.selectedCategories || ath.categories || []).map((c: any) =>
-                typeof c === 'object' && c !== null
-                  ? {
-                      ...c,
-                      categoryName: athleteForm.categoryName.trim() || c.categoryName || c.name,
-                      name: athleteForm.categoryName.trim() || c.name || c.categoryName,
-                      subCategory: athleteForm.subCategory.trim() || c.subCategory || c.division,
-                      division: athleteForm.subCategory.trim() || c.division || c.subCategory,
-                    }
-                  : c
-              );
-
               return {
                 ...ath,
                 ...body,
-                selectedCategories:
-                  updatedCats.length > 0
-                    ? updatedCats
-                    : [{ categoryName: athleteForm.categoryName.trim(), subCategory: athleteForm.subCategory.trim() }],
-                categories:
-                  updatedCats.length > 0
-                    ? updatedCats
-                    : [{ categoryName: athleteForm.categoryName.trim(), subCategory: athleteForm.subCategory.trim() }],
+                selectedCategories: formattedCategories,
+                categories: formattedCategories,
               };
             }
             return ath;
           });
 
+        const updatedBatches = Array.isArray(prev.batches)
+          ? prev.batches.map((b: any) => {
+              if (getRegId(b) !== batchId) return b;
+              if (updatedRegFromServer) {
+                return { ...b, ...updatedRegFromServer };
+              }
+              return { ...b, athletes: updateList(b.athletes || []) };
+            })
+          : prev.batches;
+
+        const nextTotalDue = updatedBatches
+          ? updatedBatches.reduce((sum: number, b: any) => sum + (Number(b.totalAmountDue) || 0), 0)
+          : (updatedRegFromServer ? Number(updatedRegFromServer.totalAmountDue) : prev.totalAmountDue);
+
+        const nextRemaining = updatedBatches
+          ? updatedBatches.reduce((sum: number, b: any) => sum + (Number(b.remainingBalance) || 0), 0)
+          : (updatedRegFromServer ? Number(updatedRegFromServer.remainingBalance) : prev.remainingBalance);
+
         return {
           ...prev,
           athletes: updateList(prev.athletes || []),
-          batches: Array.isArray(prev.batches)
-            ? prev.batches.map((b: any) =>
-                getRegId(b) === batchId
-                  ? { ...b, athletes: updateList(b.athletes || []) }
-                  : b
-              )
-            : prev.batches,
+          batches: updatedBatches,
+          ...(nextTotalDue !== undefined ? { totalAmountDue: nextTotalDue } : {}),
+          ...(nextRemaining !== undefined ? { remainingBalance: nextRemaining } : {}),
         };
       });
 
@@ -668,6 +935,9 @@ export function RegistrationsTab({
         setRegistrations((prevList: any[]) =>
           prevList.map((r: any) => {
             if (getRegId(r) === batchId) {
+              if (updatedRegFromServer) {
+                return { ...r, ...updatedRegFromServer };
+              }
               const updatedAths = (r.athletes || []).map((ath: any, i: number) => {
                 if ((ath._id && athlete._id && String(ath._id) === String(athlete._id)) || i === localIndexInBatch) {
                   return { ...ath, ...body };
@@ -687,9 +957,9 @@ export function RegistrationsTab({
 
       setEditingAthlete(null);
       if (typeof showNotice === 'function') {
-        showNotice('Athlete details updated successfully!', 'success', 'Athlete Updated');
+        showNotice('Athlete details and categories updated successfully!', 'success', 'Athlete Updated');
       } else {
-        setActionSuccess('Athlete details updated successfully!');
+        setActionSuccess('Athlete details and categories updated successfully!');
         setTimeout(() => setActionSuccess(null), 2800);
       }
     } catch (err: any) {
@@ -1725,137 +1995,279 @@ export function RegistrationsTab({
       )}
 
       {/* MODAL: EDIT ATHLETE */}
-      {editingAthlete && (
-        <div
-          className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/70 backdrop-blur-xs p-4 flex justify-center items-center animate-in fade-in"
-          onClick={() => !actionLoading && setEditingAthlete(null)}
-        >
+      {editingAthlete && (() => {
+        const eventCats = getInspectEventCategories();
+        const isUSD = isInternationalReg(inspectReg);
+        const athleteCategoriesFeeTotal = athleteForm.selectedCategories.reduce(
+          (sum, c) => sum + (Number(c.fee) || 0),
+          0
+        );
+
+        return (
           <div
-            className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl relative border border-slate-200 space-y-5 my-auto"
-            onClick={(e) => e.stopPropagation()}
+            className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/70 backdrop-blur-xs p-4 flex justify-center items-center animate-in fade-in"
+            onClick={() => !actionLoading && setEditingAthlete(null)}
           >
-            <div className="flex justify-between items-center pb-3 border-b border-slate-100">
-              <div>
-                <h3 className="text-lg font-black text-slate-900 tracking-tight">Edit Athlete Details</h3>
-                <p className="text-xs text-slate-500">Update name, age, CNIC, and category for this athlete.</p>
-              </div>
-              <button
-                type="button"
-                disabled={actionLoading}
-                onClick={() => setEditingAthlete(null)}
-                className="p-1.5 text-slate-400 hover:text-slate-700 rounded-xl cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSaveAthleteEdit} className="space-y-4">
-              <div>
-                <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
-                  Athlete Full Name *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={athleteForm.name}
-                  onChange={(e) => setAthleteForm({ ...athleteForm, name: e.target.value })}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 rounded-xl font-bold text-xs outline-none"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
+            <div
+              className="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-7 shadow-2xl relative border border-slate-200 space-y-5 my-auto max-h-[90vh] overflow-y-auto"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex justify-between items-center pb-3 border-b border-slate-100">
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
-                    Age (Years) *
-                  </label>
-                  <input
-                    type="number"
-                    required
-                    min={3}
-                    max={90}
-                    value={athleteForm.age}
-                    onChange={(e) => setAthleteForm({ ...athleteForm, age: e.target.value })}
-                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 rounded-xl font-bold text-xs outline-none"
-                  />
+                  <h3 className="text-lg font-black text-slate-900 tracking-tight">Edit Athlete Details</h3>
+                  <p className="text-xs text-slate-500">
+                    Update personal details and edit, add, or remove any of this athlete&apos;s enrolled categories.
+                  </p>
                 </div>
-
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
-                    Gender
-                  </label>
-                  <select
-                    value={athleteForm.gender}
-                    onChange={(e) => setAthleteForm({ ...athleteForm, gender: e.target.value })}
-                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 rounded-xl font-bold text-xs outline-none cursor-pointer"
-                  >
-                    <option value="Male">Male</option>
-                    <option value="Female">Female</option>
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
-                  CNIC / B-Form Number *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={athleteForm.cnic}
-                  onChange={(e) => setAthleteForm({ ...athleteForm, cnic: e.target.value })}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 rounded-xl font-mono font-bold text-xs outline-none"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
-                    Belt / Sub-Division
-                  </label>
-                  <input
-                    type="text"
-                    value={athleteForm.subCategory}
-                    onChange={(e) => setAthleteForm({ ...athleteForm, subCategory: e.target.value })}
-                    placeholder="e.g. Yellow Belt, Under 50kg"
-                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 rounded-xl font-bold text-xs outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
-                    Category Name
-                  </label>
-                  <input
-                    type="text"
-                    value={athleteForm.categoryName}
-                    onChange={(e) => setAthleteForm({ ...athleteForm, categoryName: e.target.value })}
-                    placeholder="e.g. Kyorugi, Poomsae"
-                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 rounded-xl font-bold text-xs outline-none"
-                  />
-                </div>
-              </div>
-
-              <div className="flex justify-end gap-2.5 pt-3 border-t border-slate-100">
                 <button
                   type="button"
                   disabled={actionLoading}
                   onClick={() => setEditingAthlete(null)}
-                  className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-xs cursor-pointer transition"
+                  className="p-1.5 text-slate-400 hover:text-slate-700 rounded-xl cursor-pointer"
                 >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={actionLoading}
-                  className="px-5 py-2.5 bg-[#1E3A8A] hover:bg-blue-900 text-white rounded-xl font-bold text-xs cursor-pointer transition shadow-xs"
-                >
-                  {actionLoading ? 'Saving...' : 'Save Changes'}
+                  <X className="w-5 h-5" />
                 </button>
               </div>
-            </form>
+
+              <form onSubmit={handleSaveAthleteEdit} className="space-y-4">
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
+                    Athlete Full Name *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={athleteForm.name}
+                    onChange={(e) => setAthleteForm({ ...athleteForm, name: e.target.value })}
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 rounded-xl font-bold text-xs outline-none"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
+                      Age (Years) *
+                    </label>
+                    <input
+                      type="number"
+                      required
+                      min={3}
+                      max={90}
+                      value={athleteForm.age}
+                      onChange={(e) => setAthleteForm({ ...athleteForm, age: e.target.value })}
+                      className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 rounded-xl font-bold text-xs outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
+                      Gender
+                    </label>
+                    <select
+                      value={athleteForm.gender}
+                      onChange={(e) => setAthleteForm({ ...athleteForm, gender: e.target.value })}
+                      className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 rounded-xl font-bold text-xs outline-none cursor-pointer"
+                    >
+                      <option value="Male">Male</option>
+                      <option value="Female">Female</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
+                      CNIC / B-Form Number *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={athleteForm.cnic}
+                      onChange={(e) => setAthleteForm({ ...athleteForm, cnic: e.target.value })}
+                      className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 rounded-xl font-mono font-bold text-xs outline-none"
+                    />
+                  </div>
+                </div>
+
+                {/* ALL ENROLLED CATEGORIES (UP TO 3 SLOTS) */}
+                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <span className="text-xs font-black uppercase text-slate-800 flex items-center gap-1.5">
+                        <Layers className="w-3.5 h-3.5 text-blue-600" />
+                        <span>
+                          Enrolled Categories ({athleteForm.selectedCategories.length} / {Math.max(MAX_ATHLETE_CATEGORIES, athleteForm.selectedCategories.length)})
+                        </span>
+                      </span>
+                      <p className="text-[11px] text-slate-500 mt-0.5">
+                        Edit any enrolled category independently or add/remove categories.
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={actionLoading || athleteForm.selectedCategories.length >= MAX_ATHLETE_CATEGORIES}
+                      onClick={handleAddCategorySlotInModal}
+                      className="px-3 py-1.5 bg-[#1E3A8A] hover:bg-blue-900 disabled:bg-slate-200 disabled:text-slate-400 text-white rounded-xl text-xs font-bold flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed transition shadow-2xs"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Add Category</span>
+                    </button>
+                  </div>
+
+                  <div className="space-y-2.5">
+                    {athleteForm.selectedCategories.map((slot, slotIdx) => {
+                      const matchedCat = eventCats.find(
+                        (ec: any) =>
+                          (slot.categoryId && String(ec._id || ec.id || '') === slot.categoryId) ||
+                          String(ec.name || ec.title || '').trim().toLowerCase() === slot.categoryName.trim().toLowerCase()
+                      );
+                      const selectVal = matchedCat
+                        ? String(matchedCat._id || matchedCat.id || matchedCat.name)
+                        : `__legacy__:${slot.categoryName}`;
+                      const subOptions = matchedCat ? getEventCategorySubs(matchedCat) : [];
+
+                      return (
+                        <div
+                          key={slotIdx}
+                          className="p-3 bg-white rounded-xl border border-slate-200 shadow-2xs space-y-2"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[11px] font-black uppercase tracking-wider text-blue-800 bg-blue-50 px-2.5 py-0.5 rounded-lg border border-blue-200">
+                              Category {slotIdx + 1}
+                            </span>
+
+                            <div className="flex items-center gap-2">
+                              <span className="font-mono font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-lg text-[11px]">
+                                {isUSD
+                                  ? `$${Number(slot.fee || 0).toLocaleString()} USD`
+                                  : `PKR ${Number(slot.fee || 0).toLocaleString()}`}
+                              </span>
+                              <button
+                                type="button"
+                                disabled={actionLoading || athleteForm.selectedCategories.length <= 1}
+                                onClick={() => handleRemoveCategorySlotInModal(slotIdx)}
+                                title={
+                                  athleteForm.selectedCategories.length <= 1
+                                    ? 'Athlete must have at least one category'
+                                    : 'Remove this category'
+                                }
+                                className="p-1 text-slate-400 hover:text-red-600 disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed rounded-lg hover:bg-red-50 transition"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </div>
+
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <div>
+                              <label className="block text-[11px] font-bold text-slate-500 mb-1">
+                                Category
+                              </label>
+                              {eventCats.length > 0 ? (
+                                <select
+                                  value={selectVal}
+                                  onChange={(e) => handleEditModalCategoryChange(slotIdx, e.target.value)}
+                                  className="w-full px-3 py-2 bg-slate-50 border border-slate-300 focus:bg-white focus:border-blue-500 rounded-xl font-bold text-xs outline-none cursor-pointer"
+                                >
+                                  {!matchedCat && (
+                                    <option value={selectVal}>
+                                      {slot.categoryName} (Existing)
+                                    </option>
+                                  )}
+                                  {eventCats.map((ec: any, ecIdx: number) => {
+                                    const ecKey = String(ec._id || ec.id || ec.name || ecIdx);
+                                    const ecFee = getEventCategoryFee(ec, isUSD);
+                                    return (
+                                      <option key={ecKey} value={ecKey}>
+                                        {ec.name} — {isUSD ? `$${ecFee.toLocaleString()} USD` : `PKR ${ecFee.toLocaleString()}`}
+                                      </option>
+                                    );
+                                  })}
+                                </select>
+                              ) : (
+                                <input
+                                  type="text"
+                                  value={slot.categoryName}
+                                  onChange={(e) =>
+                                    setAthleteForm((prev) => ({
+                                      ...prev,
+                                      selectedCategories: prev.selectedCategories.map((s, i) =>
+                                        i === slotIdx ? { ...s, categoryName: e.target.value } : s
+                                      ),
+                                    }))
+                                  }
+                                  placeholder="Category Name"
+                                  className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl font-bold text-xs outline-none"
+                                />
+                              )}
+                            </div>
+
+                            <div>
+                              <label className="block text-[11px] font-bold text-slate-500 mb-1">
+                                Belt / Sub-Division
+                              </label>
+                              {subOptions.length > 0 ? (
+                                <select
+                                  value={slot.subCategory}
+                                  onChange={(e) => handleEditModalSubChange(slotIdx, e.target.value)}
+                                  className="w-full px-3 py-2 bg-slate-50 border border-slate-300 focus:bg-white focus:border-blue-500 rounded-xl font-bold text-xs outline-none cursor-pointer"
+                                >
+                                  {!subOptions.includes(slot.subCategory) && slot.subCategory && (
+                                    <option value={slot.subCategory}>{slot.subCategory}</option>
+                                  )}
+                                  {subOptions.map((subOpt, sIdx) => (
+                                    <option key={sIdx} value={subOpt}>
+                                      {subOpt}
+                                    </option>
+                                  ))}
+                                </select>
+                              ) : (
+                                <input
+                                  type="text"
+                                  value={slot.subCategory}
+                                  onChange={(e) => handleEditModalSubChange(slotIdx, e.target.value)}
+                                  placeholder="e.g. Yellow Belt, Under 54kg"
+                                  className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl font-bold text-xs outline-none"
+                                />
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  <div className="pt-2 border-t border-slate-200 flex items-center justify-between text-xs">
+                    <span className="font-bold text-slate-600">Athlete Categories Fee Subtotal:</span>
+                    <span className="font-mono font-black text-emerald-700 text-sm">
+                      {isUSD
+                        ? `$${athleteCategoriesFeeTotal.toLocaleString()} USD`
+                        : `PKR ${athleteCategoriesFeeTotal.toLocaleString()}`}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex justify-end gap-2.5 pt-3 border-t border-slate-100">
+                  <button
+                    type="button"
+                    disabled={actionLoading}
+                    onClick={() => setEditingAthlete(null)}
+                    className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-xs cursor-pointer transition"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={actionLoading}
+                    className="px-5 py-2.5 bg-[#1E3A8A] hover:bg-blue-900 text-white rounded-xl font-bold text-xs cursor-pointer transition shadow-xs"
+                  >
+                    {actionLoading ? 'Saving...' : 'Save Changes'}
+                  </button>
+                </div>
+              </form>
+            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* MODAL: DELETE ATHLETE CONFIRMATION */}
       {deletingAthlete && (

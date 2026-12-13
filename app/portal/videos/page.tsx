@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
 import api from '@/lib/api';
-import YouTubePlayer, { getSafeExternalVideoUrl } from '@/components/YouTubePlayer';
+import UniversalAthletePlayer, { getSafeExternalVideoUrl } from '@/components/UniversalAthletePlayer';
 import {
   LayoutDashboard, Calendar, Users, FileText, CreditCard,
   Video, Trophy, User as UserIcon, LogOut, Bell, Search,
@@ -56,7 +56,8 @@ export default function PortalVideosPage() {
   const [notice, setNotice] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
   const [previewVideo, setPreviewVideo] = useState<{
     url: string;
-    youtubeId?: string;
+    videoProvider?: string | null;
+    youtubeId?: string | null;
     athleteName: string;
     category?: string;
   } | null>(null);
@@ -292,6 +293,7 @@ export default function PortalVideosPage() {
     if (!activeUploadTarget) return;
 
     let finalVideoUrl = videoLinkInput.trim();
+    let finalVideoProvider: string | null = null;
     let finalYoutubeId = '';
 
     if (!finalVideoUrl && !videoFileInput) {
@@ -324,7 +326,7 @@ export default function PortalVideosPage() {
           headers: {
             'Content-Type': 'multipart/form-data',
           },
-          timeout: 600000, // 10 minutes (600,000ms) taake slow network aur large files par drop na ho
+          timeout: 300000, // 5 minutes (300,000ms) for large tournament video uploads
           onUploadProgress: (progressEvent) => {
             if (progressEvent.total) {
               const percent = Math.round((progressEvent.loaded * 100) / progressEvent.total);
@@ -335,6 +337,7 @@ export default function PortalVideosPage() {
 
         const resData = uploadRes.data?.data || uploadRes.data || {};
         finalVideoUrl = resData.videoUrl || uploadRes.data?.videoUrl || '';
+        finalVideoProvider = resData.videoProvider || uploadRes.data?.videoProvider || null;
         finalYoutubeId = resData.youtubeId || uploadRes.data?.youtubeId || '';
         setUploadProgress(100);
 
@@ -354,6 +357,7 @@ export default function PortalVideosPage() {
         const res = await api.put(`/portal/registrations/${regId}/video`, payload);
         const resData = res.data?.data || res.data || {};
         finalVideoUrl = resData.videoUrl || res.data?.videoUrl || finalVideoUrl;
+        finalVideoProvider = resData.videoProvider || res.data?.videoProvider || null;
         finalYoutubeId = resData.youtubeId || res.data?.youtubeId || '';
       }
 
@@ -374,9 +378,10 @@ export default function PortalVideosPage() {
             updatedAthletes[athleteIndex] = {
               ...updatedAthletes[athleteIndex],
               videoUrl: finalVideoUrl,
+              videoProvider: finalVideoProvider,
               submissionVideoUrl: finalVideoUrl,
               youtubeUrl: finalVideoUrl,
-              youtubeId: finalYoutubeId,
+              youtubeId: finalYoutubeId || null,
               videoStatus: 'submitted',
               submissionDate: new Date().toISOString(),
             };
@@ -800,6 +805,7 @@ export default function PortalVideosPage() {
                                                 onClick={() =>
                                                   setPreviewVideo({
                                                     url: videoUrl,
+                                                    videoProvider: ath.videoProvider || null,
                                                     youtubeId: ath.youtubeId,
                                                     athleteName: ath.name,
                                                     category: ath.categoryName || ath.subCategory || ath.belt || 'Competition Routine',
@@ -903,8 +909,9 @@ export default function PortalVideosPage() {
               </div>
               <button
                 type="button"
+                disabled={submitting}
                 onClick={() => setActiveUploadTarget(null)}
-                className="p-1.5 text-slate-400 hover:text-slate-700 rounded-xl transition cursor-pointer"
+                className="p-1.5 text-slate-400 hover:text-slate-700 rounded-xl transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -919,7 +926,12 @@ export default function PortalVideosPage() {
                   {videoFileInput ? (
                     <div className="flex items-center justify-between text-xs font-bold text-slate-800">
                       <span className="truncate">{videoFileInput.name}</span>
-                      <button onClick={() => setVideoFileInput(null)} className="text-red-500 p-1">
+                      <button
+                        type="button"
+                        disabled={submitting}
+                        onClick={() => setVideoFileInput(null)}
+                        className="text-red-500 p-1 disabled:opacity-40"
+                      >
                         <X className="w-4 h-4" />
                       </button>
                     </div>
@@ -930,6 +942,7 @@ export default function PortalVideosPage() {
                       <span className="text-[11px] text-slate-400">Max size: 500MB (MP4, MOV, MKV, WEBM, AVI)</span>
                       <input
                         type="file"
+                        disabled={submitting}
                         accept="video/mp4,video/quicktime,video/webm,video/x-matroska,video/x-msvideo,.mp4,.mov,.avi,.wmv,.mkv,.webm,.m4v,.3gp,.flv"
                         onChange={(e) => {
                           if (e.target.files?.[0]) setVideoFileInput(e.target.files[0]);
@@ -964,14 +977,14 @@ export default function PortalVideosPage() {
               </div>
 
               {uploadProgress > 0 && (
-                <div className="space-y-1">
+                <div className="space-y-1.5">
                   <div className="flex justify-between text-[11px] font-bold text-slate-600">
-                    <span>{uploadProgress >= 95 ? 'Processing YouTube Upload (Unlisted)...' : 'Uploading to YouTube...'}</span>
+                    <span>{uploadProgress >= 95 ? 'Processing & Securing Video...' : 'Uploading Performance Video...'}</span>
                     <span>{uploadProgress}%</span>
                   </div>
-                  <div className="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
+                  <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
                     <div
-                      className="bg-red-600 h-1.5 rounded-full transition-all duration-300"
+                      className="bg-red-600 h-2 rounded-full transition-all duration-300"
                       style={{ width: `${uploadProgress}%` }}
                     />
                   </div>
@@ -992,10 +1005,10 @@ export default function PortalVideosPage() {
                 type="button"
                 disabled={submitting}
                 onClick={handleSaveVideoSubmission}
-                className="px-5 py-2 bg-[#E63946] hover:bg-red-700 text-white rounded-xl text-xs font-black shadow-xs transition cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
+                className="px-5 py-2 bg-[#E63946] hover:bg-red-700 text-white rounded-xl text-xs font-black shadow-xs transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5"
               >
                 {submitting ? (
-                  uploadProgress >= 95 ? 'Finalizing YouTube Upload...' : `Uploading (${uploadProgress}%)...`
+                  uploadProgress >= 95 ? 'Finalizing Upload...' : `Uploading (${uploadProgress}%)...`
                 ) : (
                   'Submit Video'
                 )}
@@ -1049,8 +1062,9 @@ export default function PortalVideosPage() {
               </div>
             </div>
 
-            <YouTubePlayer
+            <UniversalAthletePlayer
               videoUrl={previewVideo.url}
+              videoProvider={previewVideo.videoProvider}
               youtubeId={previewVideo.youtubeId}
               title={`${previewVideo.athleteName} Routine Video`}
               autoPlay={true}
