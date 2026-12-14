@@ -652,7 +652,7 @@ export function RegistrationsTab({
     const parsedCategories: EditableAthleteCategory[] = [];
 
     if (rawCats.length > 0) {
-      rawCats.forEach((item: any) => {
+      rawCats.forEach((item: any, catIdx: number) => {
         if (typeof item === 'object' && item !== null) {
           const cid = String(item.categoryId || item._id || item.id || '').trim();
           const candidateName = String(item.categoryName || item.name || item.title || '').trim();
@@ -661,7 +661,11 @@ export function RegistrationsTab({
             ? String(matched.name || matched.title || candidateName)
             : !isHexObjectId(candidateName) && candidateName
             ? candidateName
-            : String(athlete.categoryName || 'Standard Category');
+            : catIdx === 0 && athlete.categoryName && !isHexObjectId(athlete.categoryName)
+            ? String(athlete.categoryName)
+            : cid
+            ? `Category (${cid.slice(-6)})`
+            : 'Unknown Category';
           const resolvedSub =
             String(
               item.subCategory ||
@@ -694,9 +698,13 @@ export function RegistrationsTab({
           const strVal = item.trim();
           const matched = findMatch(strVal, isHexObjectId(strVal) ? '' : strVal);
           const resolvedSubs = matched ? getEventCategorySubs(matched) : [];
+          const fallbackName =
+            catIdx === 0 && athlete.categoryName && !isHexObjectId(athlete.categoryName)
+              ? String(athlete.categoryName)
+              : `Category (${strVal.slice(-6)})`;
           parsedCategories.push({
             categoryId: String(matched?._id || matched?.id || (isHexObjectId(strVal) ? strVal : '')),
-            categoryName: matched ? String(matched.name || matched.title) : (isHexObjectId(strVal) ? String(athlete.categoryName || 'Category') : strVal),
+            categoryName: matched ? String(matched.name || matched.title) : (isHexObjectId(strVal) ? fallbackName : strVal),
             subCategory: String(athlete.subCategory || athlete.division || resolvedSubs[0] || 'Standard Open').trim(),
             fee: matched ? getEventCategoryFee(matched, isUSD) : 0,
             lateFee: Number(matched?.lateFee ?? 0),
@@ -2130,10 +2138,17 @@ export function RegistrationsTab({
                           key={slotIdx}
                           className="p-3 bg-white rounded-xl border border-slate-200 shadow-2xs space-y-2"
                         >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-[11px] font-black uppercase tracking-wider text-blue-800 bg-blue-50 px-2.5 py-0.5 rounded-lg border border-blue-200">
-                              Category {slotIdx + 1}
-                            </span>
+                          <div className="flex items-center justify-between gap-2 flex-wrap">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="text-[11px] font-black uppercase tracking-wider text-blue-800 bg-blue-50 px-2.5 py-0.5 rounded-lg border border-blue-200">
+                                Category {slotIdx + 1}
+                              </span>
+                              {!matchedCat && (
+                                <span className="px-2 py-0.5 rounded-lg bg-amber-50 text-amber-800 border border-amber-300 text-[10px] font-black uppercase">
+                                  Deleted Category &mdash; Select Replacement
+                                </span>
+                              )}
+                            </div>
 
                             <div className="flex items-center gap-2">
                               <span className="font-mono font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-lg text-[11px]">
@@ -2170,7 +2185,7 @@ export function RegistrationsTab({
                                 >
                                   {!matchedCat && (
                                     <option value={selectVal}>
-                                      {slot.categoryName} (Existing)
+                                      [Deleted Category] {slot.categoryName}
                                     </option>
                                   )}
                                   {eventCats.map((ec: any, ecIdx: number) => {
