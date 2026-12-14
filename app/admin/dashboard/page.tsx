@@ -4248,10 +4248,16 @@ export default function AdminDashboardPage() {
                       <h3 className="text-xl font-black text-slate-900 capitalize">
                         {activeVideoPlayer.playerName}
                         {activeVideoPlayer.categoryName ? ` — ${activeVideoPlayer.categoryName}` : ''}
-                        {activeVideoPlayer.subName ? ` — ${activeVideoPlayer.subName}` : ''}
                       </h3>
-                      <p className="text-xs text-slate-500 mt-0.5">
-                        Team: <span className="font-bold text-slate-700">{activeVideoPlayer.teamName || 'Registered Team'}</span>
+                      <p className="text-xs text-slate-500 mt-0.5 flex items-center gap-2 flex-wrap">
+                        <span>
+                          Team: <span className="font-bold text-slate-700">{activeVideoPlayer.teamName || 'Registered Team'}</span>
+                        </span>
+                        {activeVideoPlayer.subName && (
+                          <span className="px-2 py-0.5 rounded-md bg-blue-50 text-[#1E3A8A] border border-blue-200 font-bold uppercase text-[11px]">
+                            Division: {activeVideoPlayer.subName}
+                          </span>
+                        )}
                       </p>
                     </div>
                     <div className="flex items-center gap-2">

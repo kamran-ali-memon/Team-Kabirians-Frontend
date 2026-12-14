@@ -24,6 +24,7 @@ import {
   getSubcategoryAthletesCount,
   exportCategoryWiseCSV,
   getPlayerVideoUrl,
+  getMatchingCategoryVideoSlots,
   groupRegistrationsByTeam,
 } from '../_utils/adminHelpers';
 
@@ -585,32 +586,6 @@ export function VideosTab({
 
   const allRegs = getUnifiedRegistrations();
 
-  // Robust Direct Video URL Resolver
-  const findVideoUrlForAthlete = (athlete: any, reg: any, athIdx: number): string => {
-    let rawUrl = '';
-    // 1. Sirf athlete ki apni video fields check karein
-    if (athlete?.videoUrl && athlete.videoUrl.trim() !== '') rawUrl = athlete.videoUrl;
-    else if (athlete?.submissionVideoUrl && athlete.submissionVideoUrl.trim() !== '') rawUrl = athlete.submissionVideoUrl;
-    else if (athlete?.youtubeUrl && athlete.youtubeUrl.trim() !== '') rawUrl = athlete.youtubeUrl;
-    else if (athlete?.youtubeId && athlete.youtubeId.trim() !== '') rawUrl = `https://www.youtube.com/watch?v=${athlete.youtubeId.trim()}`;
-
-    // 2. LocalStorage match sirf specific index ya specific athlete ID ke sath
-    if (!rawUrl && typeof window !== 'undefined') {
-      try {
-        const rawRegId = String(reg?._id || reg?.id || '');
-        const stored = localStorage.getItem('portal_video_submissions') || localStorage.getItem('team_videos');
-        if (stored) {
-          const parsed = JSON.parse(stored);
-          const exactKey = `${rawRegId}_${athIdx}`;
-          if (parsed[exactKey]) rawUrl = parsed[exactKey];
-          else if (athlete?._id && parsed[`${rawRegId}_${athlete._id}`]) rawUrl = parsed[`${rawRegId}_${athlete._id}`];
-        }
-      } catch (e) {}
-    }
-
-    return rawUrl ? getSafeExternalVideoUrl(rawUrl, athlete?.youtubeId) : '';
-  };
-
   return (
     <div className="space-y-6 animate-in fade-in">
       <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-2xs space-y-3">
@@ -767,6 +742,19 @@ export function VideosTab({
             const evId = String(ev._id || ev.id);
             const evRegs = allRegs.filter((r: any) => getEntityEventId(r) === evId);
             const totalAthletes = evRegs.reduce((sum: number, r: any) => sum + getAthletes(r).length, 0);
+            const totalSlots = evRegs.reduce((sum: number, r: any) => {
+              return (
+                sum +
+                getAthletes(r).reduce((aSum: number, ath: any) => {
+                  const catLen = Array.isArray(ath.selectedCategories) && ath.selectedCategories.length > 0
+                    ? ath.selectedCategories.length
+                    : Array.isArray(ath.categories) && ath.categories.length > 0
+                    ? ath.categories.length
+                    : 1;
+                  return aSum + catLen;
+                }, 0)
+              );
+            }, 0);
             const isUnlocked = Boolean(ev.videoSubmissionsOpen || ev.isVideoUnlocked);
             const isToggling = togglingEventId === evId;
 
@@ -783,7 +771,7 @@ export function VideosTab({
                     </div>
                     <div className="flex flex-col items-end gap-1.5">
                       <span className="px-3 py-1 rounded-full text-[11px] font-black bg-purple-50 text-purple-700 border border-purple-200">
-                        {totalAthletes} Athletes
+                        {totalAthletes} Athletes &bull; {totalSlots} Entries
                       </span>
                       {isUnlocked ? (
                         <span className="px-2 py-0.5 rounded-full text-[11px] font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-200 inline-flex items-center gap-1">
@@ -946,7 +934,7 @@ export function VideosTab({
                 <th className="py-4 px-6">#</th>
                 <th className="py-4 px-6">Athlete Name</th>
                 <th className="py-4 px-6">Team Name</th>
-                <th className="py-4 px-6">Weight / Division</th>
+                <th className="py-4 px-6">Category / Division</th>
                 <th className="py-4 px-6 text-right">Video Controls</th>
               </tr>
             </thead>
@@ -961,31 +949,33 @@ export function VideosTab({
                 eventRegs.forEach((reg: any) => {
                   const athletes = getAthletes(reg);
                   athletes.forEach((player: any, idx: number) => {
-                    const isCatMatch = doesAthleteMatchCategory(
+                    const matchedSlots = getMatchingCategoryVideoSlots(
                       player,
+                      reg,
+                      idx,
                       selectedVideoCategory._id,
                       selectedVideoCategory.name,
-                      eventCats.length,
-                      eventCats
-                    );
-                    const isSubMatch = doesAthleteMatchSubcategory(
-                      player,
                       selectedVideoSubcategory,
-                      [],
-                      selectedVideoCategory._id,
-                      selectedVideoCategory.name
+                      eventCats.length
                     );
 
-                    if (isCatMatch && isSubMatch) {
-                      const resolvedUrl = findVideoUrlForAthlete(player, reg, idx);
+                    matchedSlots.forEach((slot) => {
+                      const safeUrl = slot.videoUrl
+                        ? getSafeExternalVideoUrl(slot.videoUrl, slot.youtubeId)
+                        : '';
                       filteredList.push({
                         ...player,
                         parentReg: reg,
                         athIndex: idx,
                         teamName: reg.teamName || reg.teamId?.teamName || 'Team',
-                        resolvedVideoUrl: resolvedUrl,
+                        matchedCategoryIndex: slot.categoryIndex,
+                        matchedCategoryName: slot.categoryName || selectedVideoCategory.name,
+                        matchedSubName: slot.subName || selectedVideoSubcategory,
+                        resolvedVideoUrl: safeUrl,
+                        matchedVideoProvider: slot.videoProvider || null,
+                        matchedYoutubeId: slot.youtubeId || null,
                       });
-                    }
+                    });
                   });
                 });
 
@@ -1000,18 +990,24 @@ export function VideosTab({
                 }
 
                 return filteredList.map((athlete: any, idx: number) => {
-                  const displayDiv = getCleanAthleteDivision(athlete, selectedVideoSubcategory);
+                  const displayCat = athlete.matchedCategoryName || selectedVideoCategory.name;
+                  const displayDiv = athlete.matchedSubName || selectedVideoSubcategory;
                   const hasVideo = Boolean(athlete.resolvedVideoUrl && athlete.resolvedVideoUrl.trim() !== '');
 
                   return (
-                    <tr key={idx} className="hover:bg-slate-50 transition">
+                    <tr key={`${getRegId(athlete.parentReg)}_${athlete.athIndex}_${athlete.matchedCategoryIndex}_${idx}`} className="hover:bg-slate-50 transition">
                       <td className="py-4 px-6 font-bold text-slate-400">{idx + 1}</td>
                       <td className="py-4 px-6 font-black text-slate-900">{athlete.name}</td>
                       <td className="py-4 px-6 font-bold text-slate-700">{athlete.teamName}</td>
                       <td className="py-4 px-6">
-                        <span className="px-2.5 py-1 rounded-lg bg-blue-50 text-[#1E3A8A] border border-blue-200 font-bold text-xs uppercase">
-                          {displayDiv}
-                        </span>
+                        <div className="flex flex-col items-start gap-1">
+                          <span className="font-bold text-slate-800 uppercase text-[11px]">
+                            {displayCat}
+                          </span>
+                          <span className="px-2.5 py-0.5 rounded-lg bg-blue-50 text-[#1E3A8A] border border-blue-200 font-bold text-[11px] uppercase">
+                            {displayDiv}
+                          </span>
+                        </div>
                       </td>
                       <td className="py-4 px-6 text-right">
                         {hasVideo ? (
@@ -1021,11 +1017,11 @@ export function VideosTab({
                               onClick={() =>
                                 setActiveVideoPlayer({
                                   url: athlete.resolvedVideoUrl,
-                                  videoProvider: athlete.videoProvider || null,
-                                  youtubeId: athlete.youtubeId || null,
+                                  videoProvider: athlete.matchedVideoProvider,
+                                  youtubeId: athlete.matchedYoutubeId,
                                   playerName: athlete.name,
                                   teamName: athlete.teamName,
-                                  categoryName: selectedVideoCategory.name,
+                                  categoryName: displayCat,
                                   subName: displayDiv,
                                 })
                               }
@@ -1037,7 +1033,7 @@ export function VideosTab({
                             <button
                               type="button"
                               onClick={() => {
-                                const safeUrl = getSafeExternalVideoUrl(athlete.resolvedVideoUrl, athlete.youtubeId);
+                                const safeUrl = getSafeExternalVideoUrl(athlete.resolvedVideoUrl, athlete.matchedYoutubeId);
                                 if (safeUrl) window.open(safeUrl, '_blank');
                               }}
                               className="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition inline-flex items-center gap-1 cursor-pointer border border-slate-200"

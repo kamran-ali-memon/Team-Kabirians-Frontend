@@ -79,7 +79,12 @@ export const isInternationalReg = (reg: any): boolean => {
   return false;
 };
 
-export const getCleanAthleteDivision = (player: any, fallbackSub = 'Standard Open'): string => {
+export const getCleanAthleteDivision = (
+  player: any,
+  fallbackSub = 'Standard Open',
+  categoryId?: string,
+  categoryName?: string
+): string => {
   if (!player) return fallbackSub;
 
   const rawCats = Array.isArray(player.selectedCategories) && player.selectedCategories.length > 0
@@ -88,15 +93,19 @@ export const getCleanAthleteDivision = (player: any, fallbackSub = 'Standard Ope
     ? player.categories
     : [];
 
-  const firstCat = rawCats[0];
+  const matchedCat =
+    (categoryId || categoryName) && rawCats.length > 0
+      ? findMatchedCategoryItem(player, categoryId, categoryName)
+      : rawCats[0];
+  const targetCat = matchedCat || rawCats[0];
+
   const catName =
-    (typeof firstCat === 'object' && firstCat !== null ? firstCat.categoryName || firstCat.name || firstCat.title : '') ||
-    player.categoryName ||
-    player.category ||
+    (typeof targetCat === 'object' && targetCat !== null ? targetCat.categoryName || targetCat.name || targetCat.title : '') ||
+    (!categoryName && !categoryId ? player.categoryName || player.category : categoryName) ||
     '';
 
   const subName =
-    (typeof firstCat === 'object' && firstCat !== null ? firstCat.subCategory || firstCat.selectedSubcategory || firstCat.division : '') ||
+    (typeof targetCat === 'object' && targetCat !== null ? targetCat.subCategory || targetCat.selectedSubcategory || targetCat.division || targetCat.subDivision : '') ||
     player.subCategory ||
     player.selectedSubcategory ||
     player.subDivision ||
@@ -113,11 +122,227 @@ export const getCleanAthleteDivision = (player: any, fallbackSub = 'Standard Ope
   return fallbackSub && fallbackSub !== 'All Athletes' ? fallbackSub : 'Standard Open';
 };
 
-export const getPlayerVideoUrl = (player: any, reg: any, athIdx?: number): string => {
+const readLocalVideoSubmission = (
+  regId: string,
+  athId?: string,
+  athIdx?: number,
+  catIdx?: number
+): string => {
+  if (typeof window === 'undefined' || !regId) return '';
+  try {
+    const stored = localStorage.getItem('portal_video_submissions') || localStorage.getItem('team_videos');
+    if (!stored) return '';
+    const parsed = JSON.parse(stored);
+
+    if (catIdx !== undefined) {
+      if (athIdx !== undefined && parsed[`${regId}_${athIdx}_${catIdx}`]) {
+        return parsed[`${regId}_${athIdx}_${catIdx}`];
+      }
+      if (athId && parsed[`${regId}_${athId}_${catIdx}`]) {
+        return parsed[`${regId}_${athId}_${catIdx}`];
+      }
+      if (catIdx > 0) return '';
+    }
+
+    if (athIdx !== undefined && parsed[`${regId}_${athIdx}`]) {
+      return parsed[`${regId}_${athIdx}`];
+    }
+    if (athId && parsed[`${regId}_${athId}`]) {
+      return parsed[`${regId}_${athId}`];
+    }
+    if (parsed[regId]) {
+      return typeof parsed[regId] === 'string' ? parsed[regId] : parsed[regId]?.url || '';
+    }
+  } catch (e) {}
+  return '';
+};
+
+export const getMatchingCategoryVideoSlots = (
+  player: any,
+  reg: any,
+  athIdx: number,
+  categoryId: string,
+  categoryName: string,
+  targetSubName: string,
+  totalEventCatsCount: number
+) => {
+  if (!player) return [];
+  const regId = getRegId(reg);
+  const targetId = String(categoryId || '').trim().toLowerCase();
+  const targetName = cleanStr(categoryName);
+  const cleanTargetSub = cleanStr(targetSubName);
+  const isAllSubs = !targetSubName || targetSubName === 'All Athletes' || !cleanTargetSub;
+
+  const rawCats = Array.isArray(player.selectedCategories) && player.selectedCategories.length > 0
+    ? player.selectedCategories
+    : Array.isArray(player.categories) && player.categories.length > 0
+    ? player.categories
+    : [];
+
+  const legacyRootUrl =
+    player.videoUrl ||
+    player.submissionVideoUrl ||
+    player.videoSubmissionUrl ||
+    player.youtubeUrl ||
+    (player.youtubeId ? `https://www.youtube.com/watch?v=${String(player.youtubeId).trim()}` : '') ||
+    readLocalVideoSubmission(regId, player._id, athIdx, 0);
+
+  if (rawCats.length === 0) {
+    const catMatches = doesAthleteMatchCategory(player, categoryId, categoryName, totalEventCatsCount);
+    const subMatches = doesAthleteMatchSubcategory(player, targetSubName, [], categoryId, categoryName);
+    if (!catMatches || !subMatches) return [];
+
+    const fallbackSub =
+      player.subCategory ||
+      player.selectedSubcategory ||
+      player.division ||
+      player.subDivision ||
+      player.belt ||
+      targetSubName ||
+      'Standard Open';
+
+    return [
+      {
+        categoryIndex: 0,
+        categoryId: String(categoryId || player.categoryId || ''),
+        categoryName: categoryName || player.categoryName || '',
+        subName: fallbackSub,
+        videoUrl: legacyRootUrl,
+        videoProvider: player.videoProvider || null,
+        youtubeId: player.youtubeId || null,
+      },
+    ];
+  }
+
+  const categoryVideos = Array.isArray(player.categoryVideos) ? player.categoryVideos : [];
+  const fallbackPlayerSub = cleanStr(
+    player.subCategory ||
+      player.selectedSubcategory ||
+      player.division ||
+      player.subDivision ||
+      player.weightCategory ||
+      player.weight ||
+      player.belt ||
+      ''
+  );
+
+  const slots: Array<{
+    categoryIndex: number;
+    categoryId: string;
+    categoryName: string;
+    subName: string;
+    videoUrl: string;
+    videoProvider: string | null;
+    youtubeId: string | null;
+  }> = [];
+
+  rawCats.forEach((catItem: any, catIdx: number) => {
+    if (!doesCategoryEntryMatch(catItem, targetId, targetName)) return;
+
+    const isObj = typeof catItem === 'object' && catItem !== null;
+    const itemSubRaw = isObj
+      ? catItem.subCategory || catItem.selectedSubcategory || catItem.division || catItem.subDivision || ''
+      : '';
+    const itemSubClean = cleanStr(itemSubRaw) || fallbackPlayerSub;
+
+    if (!isAllSubs && itemSubClean !== cleanTargetSub) return;
+
+    const itemCatId = isObj
+      ? String(catItem.categoryId || catItem._id || catItem.id || categoryId || '')
+      : String(catItem || categoryId || '');
+    const itemCatName = String(
+      (isObj ? catItem.categoryName || catItem.name || catItem.title : '') || categoryName || ''
+    ).trim();
+    const displaySub = String(itemSubRaw || targetSubName || player.subCategory || player.division || 'Standard Open').trim();
+
+    const cvMatch = categoryVideos.find(
+      (cv: any) =>
+        (cv.categoryIndex !== undefined && cv.categoryIndex === catIdx) ||
+        (itemCatId && cv.categoryId && String(cv.categoryId) === itemCatId) ||
+        (itemCatName && cv.categoryName && cleanStr(cv.categoryName) === cleanStr(itemCatName))
+    );
+
+    const catEntryUrl = isObj
+      ? catItem.videoUrl ||
+        catItem.submissionVideoUrl ||
+        catItem.youtubeUrl ||
+        (catItem.youtubeId ? `https://www.youtube.com/watch?v=${String(catItem.youtubeId).trim()}` : '')
+      : '';
+
+    const cvUrl =
+      cvMatch?.videoUrl ||
+      (cvMatch?.youtubeId ? `https://www.youtube.com/watch?v=${String(cvMatch.youtubeId).trim()}` : '') ||
+      '';
+
+    const localSlotUrl = readLocalVideoSubmission(regId, player._id, athIdx, catIdx);
+    const allowRootFallback = catIdx === 0 || rawCats.length <= 1;
+
+    const resolvedUrl = catEntryUrl || cvUrl || localSlotUrl || (allowRootFallback ? legacyRootUrl : '') || '';
+    const resolvedProvider =
+      (isObj && catEntryUrl ? catItem.videoProvider : null) ||
+      (cvUrl ? cvMatch?.videoProvider : null) ||
+      (allowRootFallback ? player.videoProvider : null) ||
+      null;
+    const resolvedYoutubeId =
+      (isObj && catEntryUrl ? catItem.youtubeId : null) ||
+      (cvUrl ? cvMatch?.youtubeId : null) ||
+      (allowRootFallback ? player.youtubeId : null) ||
+      null;
+
+    slots.push({
+      categoryIndex: catIdx,
+      categoryId: itemCatId,
+      categoryName: itemCatName,
+      subName: displaySub,
+      videoUrl: resolvedUrl,
+      videoProvider: resolvedProvider,
+      youtubeId: resolvedYoutubeId,
+    });
+  });
+
+  return slots;
+};
+
+export const getPlayerVideoUrl = (
+  player: any,
+  reg: any,
+  athIdx?: number,
+  categoryId?: string,
+  categoryName?: string,
+  catIdx?: number
+): string => {
   if (!player && !reg) return '';
   const regId = getRegId(reg);
 
-  // 1. Database se aane wale URLs (Cloudinary direct)
+  const rawCats = Array.isArray(player?.selectedCategories) && player.selectedCategories.length > 0
+    ? player.selectedCategories
+    : Array.isArray(player?.categories) && player.categories.length > 0
+    ? player.categories
+    : [];
+
+  if (rawCats.length > 0 && (categoryId || categoryName || catIdx !== undefined)) {
+    let resolvedIdx: number = catIdx !== undefined ? catIdx : -1;
+    let matchedItem = resolvedIdx >= 0 ? rawCats[resolvedIdx] : null;
+    if (!matchedItem && (categoryId || categoryName)) {
+      const targetId = String(categoryId || '').trim().toLowerCase();
+      const targetName = cleanStr(categoryName);
+      resolvedIdx = rawCats.findIndex((c: any) => doesCategoryEntryMatch(c, targetId, targetName));
+      matchedItem = resolvedIdx >= 0 ? rawCats[resolvedIdx] : null;
+    }
+    if (matchedItem && typeof matchedItem === 'object') {
+      if (matchedItem.videoUrl) return matchedItem.videoUrl;
+      if (matchedItem.submissionVideoUrl) return matchedItem.submissionVideoUrl;
+      if (matchedItem.youtubeUrl) return matchedItem.youtubeUrl;
+      if (matchedItem.youtubeId) return `https://www.youtube.com/watch?v=${String(matchedItem.youtubeId).trim()}`;
+    }
+    const localCat = readLocalVideoSubmission(regId, player?._id, athIdx, resolvedIdx >= 0 ? resolvedIdx : 0);
+    if (localCat) return localCat;
+    if (resolvedIdx > 0 && rawCats.length > 1) {
+      return '';
+    }
+  }
+
+  // 1. Database root-level fallback (for legacy single-category or index 0)
   if (player?.videoUrl) return player.videoUrl;
   if (player?.submissionVideoUrl) return player.submissionVideoUrl;
   if (player?.videoSubmissionUrl) return player.videoSubmissionUrl;
@@ -125,32 +350,7 @@ export const getPlayerVideoUrl = (player: any, reg: any, athIdx?: number): strin
   if (reg?.videoSubmissionUrl) return reg.videoSubmissionUrl;
 
   // 2. LocalStorage match jo Team Head portal se save hua
-  if (typeof window !== 'undefined' && regId) {
-    try {
-      const stored = localStorage.getItem('portal_video_submissions') || localStorage.getItem('team_videos');
-      if (stored) {
-        const parsed = JSON.parse(stored);
-
-        // Exact match with index: "6ad742e7d2c27b011338c6b0_0"
-        if (athIdx !== undefined && parsed[`${regId}_${athIdx}`]) {
-          return parsed[`${regId}_${athIdx}`];
-        }
-
-        // Direct registration ID fallback
-        if (parsed[regId]) {
-          return typeof parsed[regId] === 'string' ? parsed[regId] : parsed[regId]?.url || '';
-        }
-
-        // Key contains regId fallback
-        const matchedKey = Object.keys(parsed).find((k) => k.startsWith(regId));
-        if (matchedKey && parsed[matchedKey]) {
-          return typeof parsed[matchedKey] === 'string' ? parsed[matchedKey] : parsed[matchedKey]?.url || '';
-        }
-      }
-    } catch (e) {}
-  }
-
-  return '';
+  return readLocalVideoSubmission(regId, player?._id, athIdx);
 };
 const isHexObjectId = (val: string): boolean => /^[0-9a-f]{24}$/i.test(val);
 

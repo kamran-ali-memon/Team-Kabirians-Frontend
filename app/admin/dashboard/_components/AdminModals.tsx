@@ -1427,12 +1427,25 @@ export default function AdminModals({
           >
             <div className="flex justify-between items-center pb-3 border-b">
               <div>
+                <span className="text-[11px] font-black uppercase text-purple-600 tracking-wider block">
+                  Athlete Video Inspection
+                </span>
                 <h3 className="text-base font-black text-slate-900">
                   {activeVideoPlayer.playerName} &mdash; Routine Video
                 </h3>
-                <p className="text-xs text-slate-500">
-                  {activeVideoPlayer.teamName} | {activeVideoPlayer.categoryName} (
-                  {activeVideoPlayer.subName})
+                <p className="text-xs text-slate-500 mt-0.5">
+                  <span className="font-bold text-slate-700">{activeVideoPlayer.teamName}</span>
+                  {activeVideoPlayer.categoryName && (
+                    <>
+                      {' | '}
+                      <span className="font-bold text-[#1E3A8A] uppercase">
+                        {activeVideoPlayer.categoryName}
+                      </span>
+                    </>
+                  )}
+                  {activeVideoPlayer.subName && (
+                    <span className="text-slate-600 font-semibold"> ({activeVideoPlayer.subName})</span>
+                  )}
                 </p>
               </div>
               <div className="flex items-center gap-2">

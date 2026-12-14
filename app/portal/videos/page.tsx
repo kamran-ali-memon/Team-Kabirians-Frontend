@@ -48,6 +48,11 @@ export default function PortalVideosPage() {
     regId: string;
     athleteIndex: number;
     athlete: any;
+    categoryId: string;
+    categoryIndex: number;
+    categoryName: string;
+    subCategory: string;
+    currentVideoUrl: string;
   } | null>(null);
   const [videoLinkInput, setVideoLinkInput] = useState('');
   const [videoFileInput, setVideoFileInput] = useState<File | null>(null);
@@ -172,31 +177,155 @@ export default function PortalVideosPage() {
     return type === 'online' || type === 'video' || type === 'virtual';
   };
 
-  const renderAthleteDivision = (ath: any) => {
-    const catArray = Array.isArray(ath.selectedCategories) && ath.selectedCategories.length > 0
+  const getAthleteCategoryRows = (
+    regId: string,
+    ath: any,
+    athIdx: number,
+    localVideos: Record<string, string>
+  ): Array<{
+    categoryIndex: number;
+    totalCategories: number;
+    categoryId: string;
+    categoryName: string;
+    subCategory: string;
+    videoUrl: string;
+    videoProvider: string | null;
+    youtubeId: string | null;
+  }> => {
+    const rawCats = Array.isArray(ath.selectedCategories) && ath.selectedCategories.length > 0
       ? ath.selectedCategories
       : Array.isArray(ath.categories) && ath.categories.length > 0
       ? ath.categories
       : [];
 
-    const firstCat = catArray[0];
-    const catName =
-      (typeof firstCat === 'object' && firstCat !== null ? firstCat.name || firstCat.categoryName || firstCat.title : '') ||
-      ath.categoryName ||
-      ath.category ||
+    const legacyRootUrl =
+      ath.videoUrl ||
+      ath.submissionVideoUrl ||
+      ath.youtubeUrl ||
+      (ath.youtubeId ? `https://www.youtube.com/watch?v=${ath.youtubeId}` : '') ||
+      localVideos[`${regId}_${athIdx}`] ||
+      (ath._id ? localVideos[`${regId}_${ath._id}`] : '') ||
       '';
 
-    const subName =
-      (typeof firstCat === 'object' && firstCat !== null ? firstCat.subCategory || firstCat.selectedSubcategory || firstCat.division : '') ||
-      ath.subCategory ||
-      ath.selectedSubcategory ||
-      ath.subDivision ||
-      ath.division ||
-      ath.weightCategory ||
-      ath.weight ||
-      ath.belt ||
-      '';
+    if (rawCats.length === 0) {
+      const catName = String(ath.categoryName || ath.category || '').trim();
+      const subName = String(
+        ath.subCategory ||
+          ath.selectedSubcategory ||
+          ath.subDivision ||
+          ath.division ||
+          ath.weightCategory ||
+          ath.weight ||
+          ath.belt ||
+          'Standard Open'
+      ).trim();
 
+      const slotLocalUrl =
+        localVideos[`${regId}_${athIdx}_0`] ||
+        (ath._id ? localVideos[`${regId}_${ath._id}_0`] : '') ||
+        '';
+      const resolvedUrl =
+        ath.videoUrl ||
+        ath.submissionVideoUrl ||
+        ath.youtubeUrl ||
+        (ath.youtubeId ? `https://www.youtube.com/watch?v=${ath.youtubeId}` : '') ||
+        slotLocalUrl ||
+        legacyRootUrl;
+
+      return [
+        {
+          categoryIndex: 0,
+          totalCategories: 1,
+          categoryId: String(ath.categoryId || ''),
+          categoryName: catName,
+          subCategory: subName,
+          videoUrl: resolvedUrl,
+          videoProvider: ath.videoProvider || null,
+          youtubeId: ath.youtubeId || null,
+        },
+      ];
+    }
+
+    const categoryVideos = Array.isArray(ath.categoryVideos) ? ath.categoryVideos : [];
+
+    return rawCats.map((catItem: any, catIdx: number) => {
+      const isObj = typeof catItem === 'object' && catItem !== null;
+      const categoryId = isObj
+        ? String(catItem.categoryId || catItem._id || catItem.id || '')
+        : String(catItem || '');
+      const categoryName = String(
+        (isObj ? catItem.categoryName || catItem.name || catItem.title : '') ||
+          (catIdx === 0 ? ath.categoryName || ath.category || '' : '')
+      ).trim();
+      const subCategory = String(
+        (isObj ? catItem.subCategory || catItem.selectedSubcategory || catItem.division || catItem.subDivision : '') ||
+          ath.subCategory ||
+          ath.selectedSubcategory ||
+          ath.subDivision ||
+          ath.division ||
+          ath.weightCategory ||
+          ath.weight ||
+          ath.belt ||
+          'Standard Open'
+      ).trim();
+
+      const cvMatch = categoryVideos.find(
+        (cv: any) =>
+          (cv.categoryIndex !== undefined && cv.categoryIndex === catIdx) ||
+          (categoryId && cv.categoryId && String(cv.categoryId) === categoryId) ||
+          (categoryName && cv.categoryName && String(cv.categoryName).trim().toLowerCase() === categoryName.toLowerCase())
+      );
+
+      const perCatLocalUrl =
+        localVideos[`${regId}_${athIdx}_${catIdx}`] ||
+        (ath._id ? localVideos[`${regId}_${ath._id}_${catIdx}`] : '') ||
+        '';
+
+      const catEntryUrl = isObj
+        ? catItem.videoUrl ||
+          catItem.submissionVideoUrl ||
+          catItem.youtubeUrl ||
+          (catItem.youtubeId ? `https://www.youtube.com/watch?v=${catItem.youtubeId}` : '')
+        : '';
+
+      const cvUrl =
+        cvMatch?.videoUrl ||
+        (cvMatch?.youtubeId ? `https://www.youtube.com/watch?v=${cvMatch.youtubeId}` : '') ||
+        '';
+
+      const resolvedUrl =
+        catEntryUrl ||
+        cvUrl ||
+        perCatLocalUrl ||
+        (catIdx === 0 ? legacyRootUrl : '') ||
+        '';
+
+      const resolvedProvider =
+        (isObj && catEntryUrl ? catItem.videoProvider : null) ||
+        (cvUrl ? cvMatch?.videoProvider : null) ||
+        (catIdx === 0 ? ath.videoProvider : null) ||
+        null;
+
+      const resolvedYoutubeId =
+        (isObj && catEntryUrl ? catItem.youtubeId : null) ||
+        (cvUrl ? cvMatch?.youtubeId : null) ||
+        (catIdx === 0 ? ath.youtubeId : null) ||
+        null;
+
+      return {
+        categoryIndex: catIdx,
+        totalCategories: rawCats.length,
+        categoryId,
+        categoryName,
+        subCategory,
+        videoUrl: resolvedUrl,
+        videoProvider: resolvedProvider,
+        youtubeId: resolvedYoutubeId,
+      };
+    });
+  };
+
+  const renderCategoryDivision = (catName: string, subName: string, ath: any) => {
     if (catName && subName) {
       return (
         <span className="font-bold text-[#1E3A8A] uppercase">
@@ -222,6 +351,7 @@ export default function PortalVideosPage() {
         event: any;
         regs: any[];
         totalAthletes: number;
+        totalVideoSlots: number;
         submittedVideosCount: number;
       };
     } = {};
@@ -240,6 +370,7 @@ export default function PortalVideosPage() {
           event: ev,
           regs: [],
           totalAthletes: 0,
+          totalVideoSlots: 0,
           submittedVideosCount: 0,
         };
       }
@@ -249,10 +380,13 @@ export default function PortalVideosPage() {
       map[evId].totalAthletes += athletesList.length;
 
       athletesList.forEach((ath: any, aIdx: number) => {
-        const fallbackUrl = localVideos[`${reg._id}_${aIdx}`];
-        if (ath.videoUrl || ath.submissionVideoUrl || ath.youtubeUrl || fallbackUrl) {
-          map[evId].submittedVideosCount += 1;
-        }
+        const catRows = getAthleteCategoryRows(String(reg._id), ath, aIdx, localVideos);
+        map[evId].totalVideoSlots += catRows.length;
+        catRows.forEach((row: any) => {
+          if (row.videoUrl) {
+            map[evId].submittedVideosCount += 1;
+          }
+        });
       });
     });
 
@@ -267,6 +401,13 @@ export default function PortalVideosPage() {
     regId: string,
     athleteIndex: number,
     athlete: any,
+    catRow: {
+      categoryId: string;
+      categoryIndex: number;
+      categoryName: string;
+      subCategory: string;
+      videoUrl: string;
+    },
     isApproved: boolean,
     isUnlocked: boolean
   ) => {
@@ -278,13 +419,18 @@ export default function PortalVideosPage() {
       showNotice('Videos can only be submitted after your payment is approved.', 'error');
       return;
     }
-    const localVideos = typeof window !== 'undefined'
-      ? JSON.parse(localStorage.getItem('portal_video_submissions') || '{}')
-      : {};
-    const fallbackUrl = localVideos[`${regId}_${athleteIndex}`] || '';
 
-    setActiveUploadTarget({ regId, athleteIndex, athlete });
-    setVideoLinkInput(athlete.videoUrl || athlete.submissionVideoUrl || athlete.youtubeUrl || fallbackUrl);
+    setActiveUploadTarget({
+      regId,
+      athleteIndex,
+      athlete,
+      categoryId: catRow.categoryId,
+      categoryIndex: catRow.categoryIndex,
+      categoryName: catRow.categoryName,
+      subCategory: catRow.subCategory,
+      currentVideoUrl: catRow.videoUrl || '',
+    });
+    setVideoLinkInput(catRow.videoUrl || '');
     setVideoFileInput(null);
     setUploadProgress(0);
   };
@@ -303,7 +449,18 @@ export default function PortalVideosPage() {
 
     try {
       setSubmitting(true);
-      const { regId, athleteIndex, athlete } = activeUploadTarget;
+      const {
+        regId,
+        athleteIndex,
+        athlete,
+        categoryId,
+        categoryIndex,
+        categoryName,
+        subCategory,
+      } = activeUploadTarget;
+
+      const resolvedCategoryLabel =
+        categoryName || athlete.categoryName || subCategory || athlete.subCategory || athlete.belt || 'Tournament Routine';
 
       if (videoFileInput) {
         if (videoFileInput.size > 500 * 1024 * 1024) {
@@ -314,13 +471,14 @@ export default function PortalVideosPage() {
         setUploadProgress(10);
         const formData = new FormData();
         formData.append('video', videoFileInput);
+        formData.append('registrationId', String(regId));
         formData.append('athleteId', String(athlete._id || athlete.id || ''));
         formData.append('athleteIndex', String(athleteIndex));
         formData.append('athleteName', athlete.name || '');
-        formData.append(
-          'categoryName',
-          athlete.categoryName || athlete.subCategory || athlete.belt || 'Tournament Routine'
-        );
+        formData.append('categoryId', String(categoryId || ''));
+        formData.append('categoryIndex', String(categoryIndex));
+        formData.append('categoryName', resolvedCategoryLabel);
+        formData.append('subCategory', String(subCategory || ''));
 
         const uploadRes = await api.post(`/portal/registrations/${regId}/athlete-video`, formData, {
           headers: {
@@ -348,9 +506,14 @@ export default function PortalVideosPage() {
         // Option 2: Direct link or YouTube video URL
         finalVideoUrl = getSafeExternalVideoUrl(finalVideoUrl);
         const payload = {
+          registrationId: regId,
           athleteId: athlete._id || athlete.id,
           athleteIndex,
           athleteName: athlete.name,
+          categoryId,
+          categoryIndex,
+          categoryName: resolvedCategoryLabel,
+          subCategory,
           videoUrl: finalVideoUrl,
         };
 
@@ -361,29 +524,92 @@ export default function PortalVideosPage() {
         finalYoutubeId = resData.youtubeId || res.data?.youtubeId || '';
       }
 
-      // Sync with localStorage
+      // Sync with localStorage per category slot (and legacy key only for index 0)
       if (typeof window !== 'undefined') {
         const localVideos = JSON.parse(localStorage.getItem('portal_video_submissions') || '{}');
-        localVideos[`${regId}_${athleteIndex}`] = finalVideoUrl;
-        if (athlete._id) localVideos[`${regId}_${athlete._id}`] = finalVideoUrl;
+        localVideos[`${regId}_${athleteIndex}_${categoryIndex}`] = finalVideoUrl;
+        if (athlete._id) {
+          localVideos[`${regId}_${athlete._id}_${categoryIndex}`] = finalVideoUrl;
+        }
+        if (categoryIndex === 0) {
+          localVideos[`${regId}_${athleteIndex}`] = finalVideoUrl;
+          if (athlete._id) localVideos[`${regId}_${athlete._id}`] = finalVideoUrl;
+        }
         localStorage.setItem('portal_video_submissions', JSON.stringify(localVideos));
       }
 
-      // Local component state update
+      const nowIso = new Date().toISOString();
+      const catVideoPatch = {
+        videoUrl: finalVideoUrl,
+        videoProvider: finalVideoProvider,
+        youtubeId: finalYoutubeId || null,
+        videoStatus: 'submitted',
+        submittedAt: nowIso,
+      };
+
+      // Local component state update isolated to the specific category slot
       setRegistrations((prev) =>
         prev.map((r) => {
           if (r._id !== regId) return r;
           const updatedAthletes = [...getAthletes(r)];
-          if (updatedAthletes[athleteIndex]) {
+          const target = updatedAthletes[athleteIndex];
+          if (target) {
+            const updateCatArray = (arr: any[]) =>
+              Array.isArray(arr)
+                ? arr.map((item: any, idx: number) => {
+                    if (idx !== categoryIndex) return item;
+                    if (typeof item === 'object' && item !== null) {
+                      return { ...item, ...catVideoPatch };
+                    }
+                    return {
+                      categoryId: String(item || categoryId || ''),
+                      categoryName: categoryName || '',
+                      name: categoryName || '',
+                      subCategory: subCategory || '',
+                      ...catVideoPatch,
+                    };
+                  })
+                : arr;
+
+            const updatedSelected = updateCatArray(target.selectedCategories);
+            const updatedCategories = updateCatArray(target.categories);
+
+            const existingCv = Array.isArray(target.categoryVideos) ? [...target.categoryVideos] : [];
+            const cvIdx = existingCv.findIndex(
+              (cv: any) => cv.categoryIndex === categoryIndex
+            );
+            const cvEntry = {
+              categoryId: categoryId || null,
+              categoryIndex,
+              categoryName: categoryName || '',
+              subCategory: subCategory || '',
+              ...catVideoPatch,
+            };
+            if (cvIdx !== -1) existingCv[cvIdx] = cvEntry;
+            else existingCv.push(cvEntry);
+
+            const totalCats =
+              (Array.isArray(updatedSelected) && updatedSelected.length) ||
+              (Array.isArray(updatedCategories) && updatedCategories.length) ||
+              1;
+            const shouldSyncRoot = categoryIndex === 0 || totalCats <= 1;
+
             updatedAthletes[athleteIndex] = {
-              ...updatedAthletes[athleteIndex],
-              videoUrl: finalVideoUrl,
-              videoProvider: finalVideoProvider,
-              submissionVideoUrl: finalVideoUrl,
-              youtubeUrl: finalVideoUrl,
-              youtubeId: finalYoutubeId || null,
-              videoStatus: 'submitted',
-              submissionDate: new Date().toISOString(),
+              ...target,
+              ...(updatedSelected ? { selectedCategories: updatedSelected } : {}),
+              ...(updatedCategories ? { categories: updatedCategories } : {}),
+              categoryVideos: existingCv,
+              ...(shouldSyncRoot
+                ? {
+                    videoUrl: finalVideoUrl,
+                    videoProvider: finalVideoProvider,
+                    submissionVideoUrl: finalVideoUrl,
+                    youtubeUrl: finalVideoUrl,
+                    youtubeId: finalYoutubeId || null,
+                    videoStatus: 'submitted',
+                    submissionDate: nowIso,
+                  }
+                : {}),
             };
           }
           return { ...r, athletes: updatedAthletes };
@@ -392,8 +618,8 @@ export default function PortalVideosPage() {
 
       showNotice(
         videoFileInput
-          ? `${athlete.name}'s performance video was uploaded successfully.`
-          : `Video link saved for ${athlete.name}.`,
+          ? `${athlete.name}'s video for ${resolvedCategoryLabel} was uploaded successfully.`
+          : `Video link saved for ${athlete.name} (${resolvedCategoryLabel}).`,
         'success'
       );
       setActiveUploadTarget(null);
@@ -535,8 +761,8 @@ export default function PortalVideosPage() {
                       {groupedOnlineEvents.map((group, idx) => {
                         const ev = group.event;
                         const isAllSubmitted =
-                          group.totalAthletes > 0 &&
-                          group.submittedVideosCount === group.totalAthletes;
+                          group.totalVideoSlots > 0 &&
+                          group.submittedVideosCount === group.totalVideoSlots;
 
                         return (
                           <div
@@ -557,7 +783,7 @@ export default function PortalVideosPage() {
                                         : 'bg-purple-50 text-purple-800 border-purple-200'
                                     }`}
                                   >
-                                    {group.submittedVideosCount} / {group.totalAthletes} Videos
+                                    {group.submittedVideosCount} / {group.totalVideoSlots} Videos
                                   </span>
                                   {Boolean(ev.videoSubmissionsOpen || ev.isVideoUnlocked || group.regs.some((r: any) => r.isVideoUnlocked)) ? (
                                     <span className="px-2 py-0.5 rounded-full text-[11px] font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-200 inline-flex items-center gap-1">
@@ -585,12 +811,14 @@ export default function PortalVideosPage() {
                               <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-100 space-y-1.5 text-xs">
                                 <div className="flex justify-between items-center">
                                   <span className="text-slate-500 font-semibold">Registered Athletes:</span>
-                                  <span className="font-black text-slate-900">{group.totalAthletes} Players</span>
+                                  <span className="font-black text-slate-900">
+                                    {group.totalAthletes} Players ({group.totalVideoSlots} Entries)
+                                  </span>
                                 </div>
                                 <div className="flex justify-between items-center">
                                   <span className="text-slate-500 font-semibold">Pending Submissions:</span>
                                   <span className="font-mono font-black text-amber-700">
-                                    {Math.max(0, group.totalAthletes - group.submittedVideosCount)} Remaining
+                                    {Math.max(0, group.totalVideoSlots - group.submittedVideosCount)} Remaining
                                   </span>
                                 </div>
                               </div>
@@ -657,7 +885,7 @@ export default function PortalVideosPage() {
                             <div className="px-4 py-2 rounded-2xl bg-purple-50 border border-purple-200 text-right">
                               <span className="text-[11px] font-bold uppercase text-purple-700 block">Total Videos</span>
                               <span className="text-sm font-black text-purple-900">
-                                {activeEventGroup.submittedVideosCount} / {activeEventGroup.totalAthletes} Submitted
+                                {activeEventGroup.submittedVideosCount} / {activeEventGroup.totalVideoSlots} Submitted
                               </span>
                             </div>
                           </div>
@@ -760,126 +988,150 @@ export default function PortalVideosPage() {
                                 <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-black uppercase text-slate-400 tracking-wider">
                                   <th className="py-3 px-3 w-10">#</th>
                                   <th className="py-3 px-4">Athlete</th>
-                                  <th className="py-3 px-4">Belt / Division</th>
+                                  <th className="py-3 px-4">Category / Division</th>
                                   <th className="py-3 px-4">Video Status</th>
                                   <th className="py-3 px-4 text-right pr-6">Action</th>
                                 </tr>
                               </thead>
                               <tbody className="divide-y divide-slate-100 text-slate-700">
-                                {athletesList.map((ath: any, athIdx: number) => {
-                                  const fallbackUrl = localVideos[`${reg._id}_${athIdx}`] || (ath._id ? localVideos[`${reg._id}_${ath._id}`] : '');
-                                  const videoUrl = ath.videoUrl || ath.submissionVideoUrl || ath.youtubeUrl || fallbackUrl;
-                                  const hasSubmitted = Boolean(videoUrl);
+                                {(() => {
+                                  const flattenedRows: Array<{
+                                    ath: any;
+                                    athIdx: number;
+                                    catRow: ReturnType<typeof getAthleteCategoryRows>[number];
+                                  }> = [];
 
-                                  return (
-                                    <tr key={ath._id || athIdx} className="hover:bg-slate-50/70 transition">
-                                      <td className="py-3.5 px-3 font-bold text-slate-400">{athIdx + 1}</td>
-                                      <td className="py-3.5 px-4 font-black text-slate-900">
-                                        <div>{ath.name}</div>
-                                        <div className="text-[11px] text-slate-400 font-normal">
-                                          {ath.age ? `${ath.age} Yrs` : '—'} / {ath.gender || 'Male'}
-                                        </div>
-                                      </td>
-                                      <td className="py-3.5 px-4 text-xs">
-                                        {renderAthleteDivision(ath)}
-                                      </td>
-                                      <td className="py-3.5 px-4">
-                                        {hasSubmitted ? (
-                                          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                            <Check className="w-3 h-3 text-emerald-600" />
-                                            <span>Video Submitted</span>
+                                  athletesList.forEach((ath: any, athIdx: number) => {
+                                    const catRows = getAthleteCategoryRows(String(reg._id), ath, athIdx, localVideos);
+                                    catRows.forEach((catRow) => {
+                                      flattenedRows.push({ ath, athIdx, catRow });
+                                    });
+                                  });
+
+                                  return flattenedRows.map(({ ath, athIdx, catRow }, rowIdx: number) => {
+                                    const videoUrl = catRow.videoUrl;
+                                    const hasSubmitted = Boolean(videoUrl);
+                                    const categoryLabel = catRow.categoryName
+                                      ? `${catRow.categoryName}${catRow.subCategory ? ` (${catRow.subCategory})` : ''}`
+                                      : catRow.subCategory || 'Competition Routine';
+
+                                    return (
+                                      <tr key={`${ath._id || athIdx}_${catRow.categoryIndex}`} className="hover:bg-slate-50/70 transition">
+                                        <td className="py-3.5 px-3 font-bold text-slate-400">{rowIdx + 1}</td>
+                                        <td className="py-3.5 px-4 font-black text-slate-900">
+                                          <div className="flex items-center gap-2 flex-wrap">
+                                            <span>{ath.name}</span>
+                                            {catRow.totalCategories > 1 && (
+                                              <span className="px-2 py-0.5 rounded-md bg-blue-50 text-[#1E3A8A] border border-blue-200 text-[10px] font-black uppercase">
+                                                Category #{catRow.categoryIndex + 1}
+                                              </span>
+                                            )}
                                           </div>
-                                        ) : (
-                                          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-black uppercase bg-slate-100 text-slate-600 border border-slate-200">
-                                            <Clock className="w-3 h-3 text-slate-400" />
-                                            <span>No Video</span>
+                                          <div className="text-[11px] text-slate-400 font-normal">
+                                            {ath.age ? `${ath.age} Yrs` : '—'} / {ath.gender || 'Male'}
                                           </div>
-                                        )}
-                                      </td>
-                                      <td className="py-3.5 px-4 text-right pr-6">
-                                        <div className="inline-flex items-center gap-2">
-                                          {hasSubmitted && (
-                                            <>
-                                              <button
-                                                type="button"
-                                                onClick={() =>
-                                                  setPreviewVideo({
-                                                    url: videoUrl,
-                                                    videoProvider: ath.videoProvider || null,
-                                                    youtubeId: ath.youtubeId,
-                                                    athleteName: ath.name,
-                                                    category: ath.categoryName || ath.subCategory || ath.belt || 'Competition Routine',
-                                                  })
-                                                }
-                                                className="p-2 bg-purple-50 hover:bg-purple-100 text-purple-700 rounded-xl transition cursor-pointer border border-purple-200"
-                                                title="Watch Submitted Video"
-                                              >
-                                                <Play className="w-3.5 h-3.5 fill-current" />
-                                              </button>
-                                              <a
-                                                href={getSafeExternalVideoUrl(videoUrl, ath.youtubeId)}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                className="p-2 bg-slate-50 hover:bg-slate-100 text-slate-700 rounded-xl transition cursor-pointer border border-slate-200"
-                                                title="Open Saved Video Link"
-                                              >
-                                                <ExternalLink className="w-3.5 h-3.5" />
-                                              </a>
-                                            </>
+                                        </td>
+                                        <td className="py-3.5 px-4 text-xs">
+                                          {renderCategoryDivision(catRow.categoryName, catRow.subCategory, ath)}
+                                        </td>
+                                        <td className="py-3.5 px-4">
+                                          {hasSubmitted ? (
+                                            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                              <Check className="w-3 h-3 text-emerald-600" />
+                                              <span>Video Submitted</span>
+                                            </div>
+                                          ) : (
+                                            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-black uppercase bg-slate-100 text-slate-600 border border-slate-200">
+                                              <Clock className="w-3 h-3 text-slate-400" />
+                                              <span>Pending</span>
+                                            </div>
                                           )}
+                                        </td>
+                                        <td className="py-3.5 px-4 text-right pr-6">
+                                          <div className="inline-flex items-center gap-2">
+                                            {hasSubmitted && (
+                                              <>
+                                                <button
+                                                  type="button"
+                                                  onClick={() =>
+                                                    setPreviewVideo({
+                                                      url: videoUrl,
+                                                      videoProvider: catRow.videoProvider || null,
+                                                      youtubeId: catRow.youtubeId,
+                                                      athleteName: ath.name,
+                                                      category: categoryLabel,
+                                                    })
+                                                  }
+                                                  className="p-2 bg-purple-50 hover:bg-purple-100 text-purple-700 rounded-xl transition cursor-pointer border border-purple-200"
+                                                  title="Watch Submitted Video"
+                                                >
+                                                  <Play className="w-3.5 h-3.5 fill-current" />
+                                                </button>
+                                                <a
+                                                  href={getSafeExternalVideoUrl(videoUrl, catRow.youtubeId)}
+                                                  target="_blank"
+                                                  rel="noopener noreferrer"
+                                                  className="p-2 bg-slate-50 hover:bg-slate-100 text-slate-700 rounded-xl transition cursor-pointer border border-slate-200"
+                                                  title="Open Saved Video Link"
+                                                >
+                                                  <ExternalLink className="w-3.5 h-3.5" />
+                                                </a>
+                                              </>
+                                            )}
 
-                                          {(() => {
-                                            const isEventVideoUnlocked = Boolean(
-                                              activeEventGroup.event.videoSubmissionsOpen ||
-                                              activeEventGroup.event.isVideoUnlocked ||
-                                              activeEventGroup.regs.some((r: any) => r.isVideoUnlocked)
-                                            );
-                                            const isRegUnlocked = Boolean(isEventVideoUnlocked || reg.isVideoUnlocked);
+                                            {(() => {
+                                              const isEventVideoUnlocked = Boolean(
+                                                activeEventGroup.event.videoSubmissionsOpen ||
+                                                activeEventGroup.event.isVideoUnlocked ||
+                                                activeEventGroup.regs.some((r: any) => r.isVideoUnlocked)
+                                              );
+                                              const isRegUnlocked = Boolean(isEventVideoUnlocked || reg.isVideoUnlocked);
 
-                                            if (!isRegUnlocked) {
+                                              if (!isRegUnlocked) {
+                                                return (
+                                                  <button
+                                                    type="button"
+                                                    disabled
+                                                    title="Video submissions are currently locked by administration"
+                                                    className="px-3.5 py-1.5 bg-amber-50 text-amber-800 rounded-xl font-bold text-xs border border-amber-200 flex items-center gap-1.5 cursor-not-allowed select-none"
+                                                  >
+                                                    <Lock className="w-3.5 h-3.5 text-amber-600" />
+                                                    <span>Locked by Admin</span>
+                                                  </button>
+                                                );
+                                              }
+
+                                              if (isApproved) {
+                                                return (
+                                                  <button
+                                                    type="button"
+                                                    onClick={() => handleOpenUploadModal(reg._id, athIdx, ath, catRow, isApproved, isRegUnlocked)}
+                                                    className="px-3.5 py-1.5 bg-[#E63946] hover:bg-red-700 text-white rounded-xl font-bold text-xs shadow-xs transition cursor-pointer flex items-center gap-1.5"
+                                                  >
+                                                    <Upload className="w-3.5 h-3.5" />
+                                                    <span>{hasSubmitted ? 'Replace Video' : 'Upload Video'}</span>
+                                                  </button>
+                                                );
+                                              }
+
                                               return (
                                                 <button
                                                   type="button"
                                                   disabled
-                                                  title="Video submissions are currently locked by administration"
-                                                  className="px-3.5 py-1.5 bg-amber-50 text-amber-800 rounded-xl font-bold text-xs border border-amber-200 flex items-center gap-1.5 cursor-not-allowed select-none"
+                                                  title="Payment approval is required before uploading video"
+                                                  className="px-3.5 py-1.5 bg-slate-100 text-slate-400 rounded-xl font-bold text-xs border border-slate-200 flex items-center gap-1.5 cursor-not-allowed select-none"
                                                 >
-                                                  <Lock className="w-3.5 h-3.5 text-amber-600" />
-                                                  <span>Locked by Admin</span>
+                                                  <Lock className="w-3.5 h-3.5 text-slate-400" />
+                                                  <span>Payment Required</span>
                                                 </button>
                                               );
-                                            }
-
-                                            if (isApproved) {
-                                              return (
-                                                <button
-                                                  type="button"
-                                                  onClick={() => handleOpenUploadModal(reg._id, athIdx, ath, isApproved, isRegUnlocked)}
-                                                  className="px-3.5 py-1.5 bg-[#E63946] hover:bg-red-700 text-white rounded-xl font-bold text-xs shadow-xs transition cursor-pointer flex items-center gap-1.5"
-                                                >
-                                                  <Upload className="w-3.5 h-3.5" />
-                                                  <span>{hasSubmitted ? 'Replace Video' : 'Submit Video'}</span>
-                                                </button>
-                                              );
-                                            }
-
-                                            return (
-                                              <button
-                                                type="button"
-                                                disabled
-                                                title="Payment approval is required before uploading video"
-                                                className="px-3.5 py-1.5 bg-slate-100 text-slate-400 rounded-xl font-bold text-xs border border-slate-200 flex items-center gap-1.5 cursor-not-allowed select-none"
-                                              >
-                                                <Lock className="w-3.5 h-3.5 text-slate-400" />
-                                                <span>Payment Required</span>
-                                              </button>
-                                            );
-                                          })()}
-                                        </div>
-                                      </td>
-                                    </tr>
-                                  );
-                                })}
+                                            })()}
+                                          </div>
+                                        </td>
+                                      </tr>
+                                    );
+                                  });
+                                })()}
                               </tbody>
                             </table>
                           </div>
@@ -906,6 +1158,10 @@ export default function PortalVideosPage() {
                 <h3 className="text-lg font-black text-slate-900 mt-0.5">
                   Submit Video for {activeUploadTarget.athlete.name}
                 </h3>
+                <p className="text-xs font-bold text-[#1E3A8A] mt-1">
+                  #{activeUploadTarget.categoryIndex + 1} {activeUploadTarget.categoryName || 'Tournament Routine'}
+                  {activeUploadTarget.subCategory ? ` (${activeUploadTarget.subCategory})` : ''}
+                </p>
               </div>
               <button
                 type="button"
