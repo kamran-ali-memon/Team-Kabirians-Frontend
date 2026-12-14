@@ -562,6 +562,7 @@ export default function PortalVideosPage() {
     categoryIndex: target.categoryIndex,
     categoryName: categoryLabel,
     subCategory: String(target.subCategory || ''),
+    division: String(target.subCategory || ''),
   });
 
   // Confirm is idempotent on the server, so transient failures are retried here.
