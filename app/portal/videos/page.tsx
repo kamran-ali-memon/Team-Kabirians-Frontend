@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
+import axios from 'axios';
 import api from '@/lib/api';
 import UniversalAthletePlayer, { getSafeExternalVideoUrl } from '@/components/UniversalAthletePlayer';
 import {
@@ -13,6 +14,74 @@ import {
   ExternalLink
 } from 'lucide-react';
 import PortalSidebar from '@/components/PortalSidebar';
+
+const MAX_VIDEO_BYTES = 500 * 1024 * 1024;
+// An upload is only aborted when no bytes move for this long, never because a slow
+// connection needs more total time (a fixed total timeout is what restarted uploads).
+const UPLOAD_STALL_TIMEOUT_MS = 120000;
+const TOAST_DURATION_MS = 7000;
+
+type UploadTarget = {
+  regId: string;
+  athleteIndex: number;
+  athlete: any;
+  categoryId: string;
+  categoryIndex: number;
+  categoryName: string;
+  subCategory: string;
+  currentVideoUrl: string;
+};
+
+type SavedVideo = {
+  videoUrl: string;
+  videoProvider: string | null;
+  youtubeId: string | null;
+};
+
+type ConfirmedSubmission = SavedVideo & {
+  athleteName: string;
+  categoryLabel: string;
+  submittedAt: string;
+  eventId: string | null;
+};
+
+class UploadStepError extends Error {
+  allowFallback: boolean;
+  constructor(message: string, allowFallback: boolean) {
+    super(message);
+    this.name = 'UploadStepError';
+    this.allowFallback = allowFallback;
+  }
+}
+
+const getApiErrorMessage = (err: unknown, fallback: string) => {
+  if (axios.isAxiosError(err)) {
+    const data = err.response?.data as { message?: string } | undefined;
+    if (data?.message) return data.message;
+    if (err.code === 'ERR_CANCELED') return 'The upload stopped receiving data. Please check your connection and try again.';
+    if (!err.response) return 'Network connection lost. Please check your internet connection and try again.';
+  }
+  if (err instanceof Error && err.message) return err.message;
+  return fallback;
+};
+
+// Aborts a request only when it has made no progress for `ms`.
+const createStallWatchdog = (ms: number) => {
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const ping = () => {
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(() => controller.abort(), ms);
+  };
+  const stop = () => {
+    if (timer) clearTimeout(timer);
+    timer = null;
+  };
+  ping();
+  return { signal: controller.signal, ping, stop };
+};
+
+const formatMB = (bytes: number) => `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 
 export default function PortalVideosPage() {
   const router = useRouter();
@@ -44,21 +113,22 @@ export default function PortalVideosPage() {
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
 
   // Modal / Upload State
-  const [activeUploadTarget, setActiveUploadTarget] = useState<{
-    regId: string;
-    athleteIndex: number;
-    athlete: any;
-    categoryId: string;
-    categoryIndex: number;
-    categoryName: string;
-    subCategory: string;
-    currentVideoUrl: string;
-  } | null>(null);
+  const [activeUploadTarget, setActiveUploadTarget] = useState<UploadTarget | null>(null);
   const [videoLinkInput, setVideoLinkInput] = useState('');
   const [videoFileInput, setVideoFileInput] = useState<File | null>(null);
   const [uploadProgress, setUploadProgress] = useState(0);
+  const [uploadStage, setUploadStage] = useState('');
+  const [uploadBytes, setUploadBytes] = useState<{ loaded: number; total: number } | null>(null);
+  const [uploadError, setUploadError] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [notice, setNotice] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+  const [confirmedSubmission, setConfirmedSubmission] = useState<ConfirmedSubmission | null>(null);
+  const [lastSubmission, setLastSubmission] = useState<ConfirmedSubmission | null>(null);
+  const [notice, setNotice] = useState<{ type: 'success' | 'error'; message: string; durationMs: number } | null>(null);
+  // Hard lock: state updates are async, so a fast double click could otherwise start two uploads.
+  const isUploadingRef = useRef(false);
+  // A direct upload that reached R2 but whose save step failed: retrying only re-saves it.
+  const pendingConfirmRef = useRef<{ key: string; registrationId: string; uploadToken: string } | null>(null);
+  const [canRetrySaveOnly, setCanRetrySaveOnly] = useState(false);
   const [previewVideo, setPreviewVideo] = useState<{
     url: string;
     videoProvider?: string | null;
@@ -67,10 +137,27 @@ export default function PortalVideosPage() {
     category?: string;
   } | null>(null);
 
-  const showNotice = (message: string, type: 'success' | 'error' = 'success') => {
-    setNotice({ message, type });
-    setTimeout(() => setNotice(null), 5000);
+  const showNotice = (message: string, type: 'success' | 'error' = 'success', durationMs = TOAST_DURATION_MS) => {
+    setNotice({ message, type, durationMs });
   };
+
+  // Each new notice object restarts the auto-dismiss timer.
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(null), notice.durationMs);
+    return () => clearTimeout(timer);
+  }, [notice]);
+
+  // Warn before a refresh / tab close would kill an upload in progress.
+  useEffect(() => {
+    if (!submitting) return;
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [submitting]);
 
   useEffect(() => {
     const token = localStorage.getItem('token');
@@ -81,14 +168,15 @@ export default function PortalVideosPage() {
     fetchVideoData();
   }, [router]);
 
-  const fetchVideoData = async () => {
+  // silent: refresh data in the background without replacing the page with a spinner.
+  const fetchVideoData = async ({ silent = false }: { silent?: boolean } = {}) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       let myRegs: any[] = [];
       let allEvents: any[] = [];
 
       try {
-        const evRes = await api.get('/events');
+        const evRes = await api.get('/events', silent ? { skipCache: true } : undefined);
         const eData = evRes.data?.data || evRes.data || [];
         if (Array.isArray(eData)) allEvents = eData;
       } catch (e) {
@@ -96,10 +184,11 @@ export default function PortalVideosPage() {
       }
 
       try {
-        const res = await api.get('/portal/registrations');
+        const res = await api.get('/portal/registrations', silent ? { skipCache: true } : undefined);
         const rData = res.data?.data || res.data?.registrations || res.data || [];
         if (Array.isArray(rData)) myRegs = rData;
       } catch (e1) {
+        if (silent) return; // keep the current (already updated) rows rather than blanking them
         try {
           const res2 = await api.get('/portal/dashboard');
           const d = res2.data?.data || {};
@@ -116,13 +205,13 @@ export default function PortalVideosPage() {
         evMap[id] = ev;
       });
 
-      setEventsMap(evMap);
+      if (!silent || allEvents.length > 0) setEventsMap(evMap);
       setRegistrations(myRegs);
     } catch (err) {
       console.error('Error fetching video submissions data:', err);
-      showNotice('Could not load tournament data. Please try again.', 'error');
+      if (!silent) showNotice('Could not load tournament data. Please try again.', 'error');
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
@@ -433,22 +522,206 @@ export default function PortalVideosPage() {
     setVideoLinkInput(catRow.videoUrl || '');
     setVideoFileInput(null);
     setUploadProgress(0);
+    setUploadStage('');
+    setUploadBytes(null);
+    setUploadError('');
+    setCanRetrySaveOnly(false);
+    setConfirmedSubmission(null);
+  };
+
+  const closeUploadModal = () => {
+    if (isUploadingRef.current) return;
+    setActiveUploadTarget(null);
+    setConfirmedSubmission(null);
+    setUploadError('');
+    setUploadStage('');
+    setUploadProgress(0);
+    setUploadBytes(null);
+  };
+
+  // Maps byte progress of the transfer into the 5–95% band of the overall bar.
+  const trackTransferProgress = (loaded: number, total: number, viaBackup = false) => {
+    if (!total) return;
+    setUploadBytes({ loaded, total });
+    const bytePercent = Math.min(100, Math.round((loaded * 100) / total));
+    // Never move backwards within one transfer (progress events can arrive out of order).
+    setUploadProgress((prev) => Math.max(prev, 5 + Math.round(bytePercent * 0.9)));
+    setUploadStage(
+      bytePercent >= 100
+        ? 'Finalizing & saving submission...'
+        : `Uploading video to cloud${viaBackup ? ' (backup server)' : ''}... ${bytePercent}%`
+    );
+  };
+
+  const getSlotFields = (target: UploadTarget, categoryLabel: string) => ({
+    registrationId: String(target.regId),
+    athleteId: String(target.athlete._id || target.athlete.id || ''),
+    athleteIndex: target.athleteIndex,
+    athleteName: target.athlete.name || '',
+    categoryId: String(target.categoryId || ''),
+    categoryIndex: target.categoryIndex,
+    categoryName: categoryLabel,
+    subCategory: String(target.subCategory || ''),
+  });
+
+  // Confirm is idempotent on the server, so transient failures are retried here.
+  const confirmDirectUpload = async (registrationId: string, uploadToken: string): Promise<SavedVideo> => {
+    let lastErr: unknown = null;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const res = await api.post(
+          '/portal/videos/confirm-upload',
+          { registrationId, uploadToken },
+          { timeout: 30000 }
+        );
+        const data = res.data?.data || {};
+        if (!res.data?.success || !data.videoUrl) throw new Error(res.data?.message || 'Saving the video failed.');
+        return { videoUrl: data.videoUrl, videoProvider: data.videoProvider || 'cloudflare_r2', youtubeId: null };
+      } catch (err) {
+        lastErr = err;
+        const status = axios.isAxiosError(err) ? err.response?.status : undefined;
+        // 400 = upload session expired, 409 = object never reached R2: upload again via the fallback.
+        if (status === 400 || status === 409) {
+          throw new UploadStepError(getApiErrorMessage(err, 'The cloud upload could not be verified.'), true);
+        }
+        // Other 4xx (locked, not authorized, too large) will not change on retry.
+        if (status && status < 500) throw new UploadStepError(getApiErrorMessage(err, 'Saving the video failed.'), false);
+        if (attempt < 2) await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
+      }
+    }
+    throw new UploadStepError(
+      `${getApiErrorMessage(lastErr, 'Saving the video failed.')} Your video is already uploaded: press "Retry Saving" to save it without uploading again.`,
+      false
+    );
+  };
+
+  // Fast path: presign -> browser PUT straight to Cloudflare R2 -> confirm.
+  const uploadDirectToR2 = async (target: UploadTarget, file: File, categoryLabel: string): Promise<SavedVideo> => {
+    const slotKey = `${target.regId}_${target.athleteIndex}_${target.categoryIndex}_${file.name}_${file.size}_${file.lastModified}`;
+    const pending = pendingConfirmRef.current;
+    if (pending && pending.key === slotKey) {
+      setUploadProgress(95);
+      setUploadStage('Finalizing & saving submission...');
+      const saved = await confirmDirectUpload(pending.registrationId, pending.uploadToken);
+      pendingConfirmRef.current = null;
+      return saved;
+    }
+    pendingConfirmRef.current = null;
+
+    setUploadProgress(2);
+    setUploadStage('Preparing secure upload...');
+    let presign: { uploadUrl: string; uploadToken: string; contentType?: string };
+    try {
+      const res = await api.post(
+        '/portal/videos/presign',
+        { ...getSlotFields(target, categoryLabel), fileName: file.name, fileType: file.type, fileSize: file.size },
+        { timeout: 30000 }
+      );
+      if (!res.data?.success || !res.data?.uploadUrl || !res.data?.uploadToken) {
+        throw new Error('The secure upload link could not be created.');
+      }
+      presign = res.data;
+    } catch (err) {
+      const status = axios.isAxiosError(err) ? err.response?.status : undefined;
+      // Validation / lock / permission errors are final; server or network trouble falls back.
+      const allowFallback = !status || status >= 500 || status === 404;
+      throw new UploadStepError(getApiErrorMessage(err, 'Could not prepare the secure upload.'), allowFallback);
+    }
+
+    setUploadProgress(5);
+    setUploadStage('Uploading video to cloud... 0%');
+    const watchdog = createStallWatchdog(UPLOAD_STALL_TIMEOUT_MS);
+    try {
+      // Plain axios (not the `api` instance): no auth header, no interceptors, no retries.
+      await axios.put(presign.uploadUrl, file, {
+        headers: { 'Content-Type': presign.contentType || file.type || 'video/mp4' },
+        timeout: 0,
+        signal: watchdog.signal,
+        maxBodyLength: Infinity,
+        maxContentLength: Infinity,
+        onUploadProgress: (e) => {
+          watchdog.ping();
+          trackTransferProgress(e.loaded, e.total || file.size);
+        },
+      });
+    } catch (err) {
+      throw new UploadStepError(getApiErrorMessage(err, 'The direct cloud upload failed.'), true);
+    } finally {
+      watchdog.stop();
+    }
+
+    pendingConfirmRef.current = { key: slotKey, registrationId: String(target.regId), uploadToken: presign.uploadToken };
+    setUploadProgress(96);
+    setUploadStage('Finalizing & saving submission...');
+    const saved = await confirmDirectUpload(String(target.regId), presign.uploadToken);
+    pendingConfirmRef.current = null;
+    return saved;
+  };
+
+  // Backup path: multipart upload through the API server (R2 -> YouTube -> Cloudinary waterfall).
+  const uploadViaServer = async (target: UploadTarget, file: File, categoryLabel: string): Promise<SavedVideo> => {
+    const slot = getSlotFields(target, categoryLabel);
+    const formData = new FormData();
+    formData.append('video', file);
+    Object.entries(slot).forEach(([k, v]) => formData.append(k, String(v)));
+
+    setUploadProgress(5);
+    setUploadStage('Uploading video to cloud (backup server)... 0%');
+    const watchdog = createStallWatchdog(UPLOAD_STALL_TIMEOUT_MS);
+    let processingTimer: ReturnType<typeof setInterval> | null = null;
+    try {
+      const uploadRes = await api.post(`/portal/registrations/${target.regId}/athlete-video`, formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+        timeout: 0,
+        signal: watchdog.signal,
+        onUploadProgress: (e) => {
+          watchdog.ping();
+          trackTransferProgress(e.loaded, e.total || file.size, true);
+          if (!processingTimer && e.total && e.loaded >= e.total) {
+            // The server now pushes the file to storage; it sends keep-alive bytes meanwhile.
+            processingTimer = setInterval(() => setUploadProgress((p) => Math.min(99, p + 1)), 4000);
+          }
+        },
+        onDownloadProgress: () => watchdog.ping(),
+      });
+      const body = uploadRes.data || {};
+      const resData = body.data || {};
+      if (body.success === false || !resData.videoUrl) {
+        throw new Error(body.message || 'The video upload could not be completed. Please try again.');
+      }
+      return {
+        videoUrl: resData.videoUrl,
+        videoProvider: resData.videoProvider || null,
+        youtubeId: resData.youtubeId || null,
+      };
+    } catch (err) {
+      throw new Error(getApiErrorMessage(err, 'The video upload could not be completed. Please try again.'));
+    } finally {
+      watchdog.stop();
+      if (processingTimer) clearInterval(processingTimer);
+    }
   };
 
   const handleSaveVideoSubmission = async () => {
-    if (!activeUploadTarget) return;
+    if (!activeUploadTarget || isUploadingRef.current) return;
 
     let finalVideoUrl = videoLinkInput.trim();
     let finalVideoProvider: string | null = null;
     let finalYoutubeId = '';
 
     if (!finalVideoUrl && !videoFileInput) {
-      showNotice('Please upload a video file or paste a video link.', 'error');
+      setUploadError('Please upload a video file or paste a video link.');
+      return;
+    }
+    if (videoFileInput && videoFileInput.size > MAX_VIDEO_BYTES) {
+      setUploadError(`The video is ${formatMB(videoFileInput.size)}, larger than the 500 MB limit. Please upload a smaller file.`);
       return;
     }
 
+    isUploadingRef.current = true;
     try {
       setSubmitting(true);
+      setUploadError('');
       const {
         regId,
         athleteIndex,
@@ -463,45 +736,22 @@ export default function PortalVideosPage() {
         categoryName || athlete.categoryName || subCategory || athlete.subCategory || athlete.belt || 'Tournament Routine';
 
       if (videoFileInput) {
-        if (videoFileInput.size > 500 * 1024 * 1024) {
-          showNotice('The video is larger than 500 MB. Please upload a smaller file.', 'error');
-          setSubmitting(false);
-          return;
+        let saved: SavedVideo;
+        try {
+          saved = await uploadDirectToR2(activeUploadTarget, videoFileInput, resolvedCategoryLabel);
+        } catch (directErr) {
+          if (!(directErr instanceof UploadStepError) || !directErr.allowFallback) throw directErr;
+          console.warn('Direct R2 upload failed, using server fallback:', directErr.message);
+          setUploadBytes(null);
+          setUploadProgress(5);
+          setUploadStage('Direct cloud upload unavailable — switching to backup upload server...');
+          saved = await uploadViaServer(activeUploadTarget, videoFileInput, resolvedCategoryLabel);
         }
-        setUploadProgress(10);
-        const formData = new FormData();
-        formData.append('video', videoFileInput);
-        formData.append('registrationId', String(regId));
-        formData.append('athleteId', String(athlete._id || athlete.id || ''));
-        formData.append('athleteIndex', String(athleteIndex));
-        formData.append('athleteName', athlete.name || '');
-        formData.append('categoryId', String(categoryId || ''));
-        formData.append('categoryIndex', String(categoryIndex));
-        formData.append('categoryName', resolvedCategoryLabel);
-        formData.append('subCategory', String(subCategory || ''));
-
-        const uploadRes = await api.post(`/portal/registrations/${regId}/athlete-video`, formData, {
-          headers: {
-            'Content-Type': 'multipart/form-data',
-          },
-          timeout: 300000, // 5 minutes (300,000ms) for large tournament video uploads
-          onUploadProgress: (progressEvent) => {
-            if (progressEvent.total) {
-              const percent = Math.round((progressEvent.loaded * 100) / progressEvent.total);
-              setUploadProgress(Math.min(95, Math.max(10, percent)));
-            }
-          },
-        });
-
-        const resData = uploadRes.data?.data || uploadRes.data || {};
-        finalVideoUrl = resData.videoUrl || uploadRes.data?.videoUrl || '';
-        finalVideoProvider = resData.videoProvider || uploadRes.data?.videoProvider || null;
-        finalYoutubeId = resData.youtubeId || uploadRes.data?.youtubeId || '';
+        finalVideoUrl = saved.videoUrl;
+        finalVideoProvider = saved.videoProvider;
+        finalYoutubeId = saved.youtubeId || '';
         setUploadProgress(100);
-
-        if (!finalVideoUrl) {
-          throw new Error('The video upload could not be completed. Please try again.');
-        }
+        setUploadStage('Video submitted!');
       } else {
         // Option 2: Direct link or YouTube video URL
         finalVideoUrl = getSafeExternalVideoUrl(finalVideoUrl);
@@ -616,30 +866,74 @@ export default function PortalVideosPage() {
         })
       );
 
-      showNotice(
-        videoFileInput
-          ? `${athlete.name}'s video for ${resolvedCategoryLabel} was uploaded successfully.`
-          : `Video link saved for ${athlete.name} (${resolvedCategoryLabel}).`,
-        'success'
-      );
-      setActiveUploadTarget(null);
+      const confirmation: ConfirmedSubmission = {
+        athleteName: athlete.name || 'Athlete',
+        categoryLabel: `${resolvedCategoryLabel}${subCategory && subCategory !== resolvedCategoryLabel ? ` (${subCategory})` : ''}`,
+        submittedAt: nowIso,
+        videoUrl: finalVideoUrl,
+        videoProvider: finalVideoProvider,
+        youtubeId: finalYoutubeId || null,
+        eventId: selectedEventId,
+      };
+      setConfirmedSubmission(confirmation);
+      setLastSubmission(confirmation);
       setVideoFileInput(null);
       setVideoLinkInput('');
-    } catch (err: any) {
+      showNotice(`Video submitted successfully for ${confirmation.athleteName} (${resolvedCategoryLabel})!`, 'success');
+
+      // Re-sync from the server in the background (the row above is already updated locally).
+      void fetchVideoData({ silent: true });
+    } catch (err: unknown) {
       console.error('Video submit error:', err);
-      showNotice(
-        err.response?.data?.message || err.message || 'Could not submit the video. Please try again.',
-        'error'
-      );
-    } finally {
-      setSubmitting(false);
       setUploadProgress(0);
+      setUploadBytes(null);
+      setUploadStage('');
+      setUploadError(getApiErrorMessage(err, 'Could not submit the video. Please try again.'));
+    } finally {
+      setCanRetrySaveOnly(Boolean(pendingConfirmRef.current));
+      isUploadingRef.current = false;
+      setSubmitting(false);
     }
   };
 
   return (
     <div className="min-h-screen bg-[#F4F6F9] flex font-sans text-slate-800 antialiased">
       <PortalSidebar isOpen={isMobileMenuOpen} setIsOpen={setIsMobileMenuOpen} />
+
+      {/* TOAST: fixed above every modal so it is visible wherever the page is scrolled */}
+      {notice && (
+        <div
+          role={notice.type === 'error' ? 'alert' : 'status'}
+          aria-live={notice.type === 'error' ? 'assertive' : 'polite'}
+          className="fixed top-4 left-4 right-4 sm:left-auto sm:right-6 sm:top-6 sm:w-[420px] z-[70] animate-in fade-in slide-in-from-top-2"
+        >
+          <div
+            className={`p-4 rounded-2xl shadow-2xl border-2 flex items-start gap-3 text-white ${
+              notice.type === 'success' ? 'bg-emerald-600 border-emerald-400' : 'bg-red-600 border-red-400'
+            }`}
+          >
+            {notice.type === 'success' ? (
+              <CheckCircle2 className="w-6 h-6 flex-shrink-0" />
+            ) : (
+              <AlertTriangle className="w-6 h-6 flex-shrink-0" />
+            )}
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-black leading-tight">
+                {notice.type === 'success' ? 'Submission Confirmed' : 'Something went wrong'}
+              </p>
+              <p className="text-xs font-semibold mt-1 leading-snug text-white/95 break-words">{notice.message}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setNotice(null)}
+              className="p-1 rounded-lg hover:bg-white/15 cursor-pointer"
+              aria-label="Dismiss notification"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
 
       <div className="lg:pl-64 flex flex-col min-h-screen w-full min-w-0">
         <header className="h-20 bg-white border-b border-slate-200 px-3 sm:px-8 flex items-center justify-between sticky top-0 z-30 print:hidden">
@@ -696,28 +990,6 @@ export default function PortalVideosPage() {
         </header>
 
         <main className="p-6 sm:p-8 space-y-6 flex-1 overflow-y-auto max-w-6xl mx-auto w-full">
-          {notice && (
-            <div
-              className={`p-4 rounded-2xl border text-xs font-bold flex items-center justify-between transition animate-in fade-in ${
-                notice.type === 'success'
-                  ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                  : 'bg-red-50 border-red-200 text-red-800'
-              }`}
-            >
-              <div className="flex items-center gap-2">
-                {notice.type === 'success' ? (
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
-                ) : (
-                  <AlertTriangle className="w-4 h-4 text-red-600 flex-shrink-0" />
-                )}
-                <span>{notice.message}</span>
-              </div>
-              <button onClick={() => setNotice(null)} className="p-1 cursor-pointer">
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-          )}
-
           {loading ? (
             <div className="h-96 flex flex-col items-center justify-center space-y-3">
               <div className="w-8 h-8 border-3 border-[#E63946] border-t-transparent rounded-full animate-spin" />
@@ -890,6 +1162,47 @@ export default function PortalVideosPage() {
                             </div>
                           </div>
                         </div>
+
+                        {lastSubmission && lastSubmission.eventId === selectedEventId && (
+                          <div className="p-4 rounded-3xl bg-emerald-50 border-2 border-emerald-300 text-emerald-950 flex flex-col sm:flex-row items-start sm:items-center gap-3">
+                            <div className="p-2.5 bg-emerald-600 rounded-2xl text-white shrink-0">
+                              <CheckCircle2 className="w-5 h-5" />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <h4 className="text-sm font-black">Video Submitted Successfully</h4>
+                              <p className="text-xs text-emerald-800 mt-0.5 font-semibold">
+                                {lastSubmission.athleteName} &mdash; {lastSubmission.categoryLabel} &middot;{' '}
+                                {new Date(lastSubmission.submittedAt).toLocaleString('en-GB')}
+                              </p>
+                            </div>
+                            <div className="flex items-center gap-2 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setPreviewVideo({
+                                    url: lastSubmission.videoUrl,
+                                    videoProvider: lastSubmission.videoProvider,
+                                    youtubeId: lastSubmission.youtubeId,
+                                    athleteName: lastSubmission.athleteName,
+                                    category: lastSubmission.categoryLabel,
+                                  })
+                                }
+                                className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5"
+                              >
+                                <Play className="w-3.5 h-3.5 fill-current" />
+                                <span>Watch Submitted Video</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setLastSubmission(null)}
+                                className="p-2 text-emerald-700 hover:bg-emerald-100 rounded-xl transition cursor-pointer"
+                                aria-label="Dismiss confirmation"
+                              >
+                                <X className="w-4 h-4" />
+                              </button>
+                            </div>
+                          </div>
+                        )}
 
                         {!isEventVideoUnlocked && (
                           <div className="p-4 rounded-3xl bg-amber-50 border border-amber-200 text-amber-950 flex items-start sm:items-center gap-3">
@@ -1150,6 +1463,72 @@ export default function PortalVideosPage() {
       {activeUploadTarget && (
         <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/70 backdrop-blur-sm p-4 flex justify-center items-center animate-in fade-in">
           <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-5">
+            {confirmedSubmission ? (
+              <div className="space-y-5 text-center animate-in fade-in" role="status" aria-live="polite">
+                <div className="w-16 h-16 rounded-full bg-emerald-600 text-white flex items-center justify-center mx-auto shadow-lg">
+                  <CheckCircle2 className="w-9 h-9" />
+                </div>
+                <div>
+                  <span className="text-[11px] font-black uppercase text-emerald-700 tracking-wider">
+                    Submission Confirmed
+                  </span>
+                  <h3 className="text-lg font-black text-slate-900 mt-0.5">Video submitted successfully!</h3>
+                  <p className="text-xs text-slate-500 mt-1">
+                    The tournament administration can now review this performance video.
+                  </p>
+                </div>
+                <dl className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 text-xs text-left space-y-2">
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-emerald-800 font-semibold">Athlete</dt>
+                    <dd className="font-black text-slate-900 text-right">{confirmedSubmission.athleteName}</dd>
+                  </div>
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-emerald-800 font-semibold">Category</dt>
+                    <dd className="font-black text-slate-900 text-right">{confirmedSubmission.categoryLabel}</dd>
+                  </div>
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-emerald-800 font-semibold">Submitted</dt>
+                    <dd className="font-black text-slate-900 text-right">
+                      {new Date(confirmedSubmission.submittedAt).toLocaleString('en-GB')}
+                    </dd>
+                  </div>
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-emerald-800 font-semibold">Status</dt>
+                    <dd className="inline-flex items-center gap-1 font-black text-emerald-700 uppercase">
+                      <Check className="w-3.5 h-3.5" /> Video Submitted
+                    </dd>
+                  </div>
+                </dl>
+                <div className="flex flex-col sm:flex-row justify-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const c = confirmedSubmission;
+                      closeUploadModal();
+                      setPreviewVideo({
+                        url: c.videoUrl,
+                        videoProvider: c.videoProvider,
+                        youtubeId: c.youtubeId,
+                        athleteName: c.athleteName,
+                        category: c.categoryLabel,
+                      });
+                    }}
+                    className="px-5 py-2.5 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs font-black shadow-xs transition cursor-pointer flex items-center justify-center gap-1.5"
+                  >
+                    <Play className="w-3.5 h-3.5 fill-current" />
+                    <span>Watch Submitted Video</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={closeUploadModal}
+                    className="px-5 py-2.5 bg-[#0B132B] hover:bg-slate-800 text-white rounded-xl text-xs font-black transition cursor-pointer"
+                  >
+                    Done
+                  </button>
+                </div>
+              </div>
+            ) : (
+            <>
             <div className="flex justify-between items-start pb-3 border-b border-slate-100">
               <div>
                 <span className="text-[11px] font-black uppercase text-purple-600 tracking-wider">
@@ -1166,7 +1545,8 @@ export default function PortalVideosPage() {
               <button
                 type="button"
                 disabled={submitting}
-                onClick={() => setActiveUploadTarget(null)}
+                onClick={closeUploadModal}
+                aria-label="Close"
                 className="p-1.5 text-slate-400 hover:text-slate-700 rounded-xl transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <X className="w-5 h-5" />
@@ -1181,11 +1561,17 @@ export default function PortalVideosPage() {
                 <div className="border-2 border-dashed border-blue-200 hover:border-blue-500 rounded-2xl p-4 text-center cursor-pointer bg-slate-50/50">
                   {videoFileInput ? (
                     <div className="flex items-center justify-between text-xs font-bold text-slate-800">
-                      <span className="truncate">{videoFileInput.name}</span>
+                      <span className="truncate">
+                        {videoFileInput.name}{' '}
+                        <span className="text-slate-400 font-semibold">({formatMB(videoFileInput.size)})</span>
+                      </span>
                       <button
                         type="button"
                         disabled={submitting}
-                        onClick={() => setVideoFileInput(null)}
+                        onClick={() => {
+                          setVideoFileInput(null);
+                          setCanRetrySaveOnly(false);
+                        }}
                         className="text-red-500 p-1 disabled:opacity-40"
                       >
                         <X className="w-4 h-4" />
@@ -1201,7 +1587,14 @@ export default function PortalVideosPage() {
                         disabled={submitting}
                         accept="video/mp4,video/quicktime,video/webm,video/x-matroska,video/x-msvideo,.mp4,.mov,.avi,.wmv,.mkv,.webm,.m4v,.3gp,.flv"
                         onChange={(e) => {
-                          if (e.target.files?.[0]) setVideoFileInput(e.target.files[0]);
+                          const picked = e.target.files?.[0];
+                          if (!picked) return;
+                          setUploadError(
+                            picked.size > MAX_VIDEO_BYTES
+                              ? `This video is ${formatMB(picked.size)}, larger than the 500 MB limit. Please choose a smaller file.`
+                              : ''
+                          );
+                          setVideoFileInput(picked);
                         }}
                         className="hidden"
                       />
@@ -1224,6 +1617,7 @@ export default function PortalVideosPage() {
                   type="url"
                   placeholder="https://www.youtube.com/watch?v=... or Google Drive link"
                   value={videoLinkInput}
+                  disabled={submitting}
                   onChange={(e) => setVideoLinkInput(e.target.value)}
                   className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none focus:ring-2 focus:ring-blue-600 font-mono"
                 />
@@ -1232,17 +1626,40 @@ export default function PortalVideosPage() {
                 </p>
               </div>
 
-              {uploadProgress > 0 && (
-                <div className="space-y-1.5">
-                  <div className="flex justify-between text-[11px] font-bold text-slate-600">
-                    <span>{uploadProgress >= 95 ? 'Processing & Securing Video...' : 'Uploading Performance Video...'}</span>
-                    <span>{uploadProgress}%</span>
+              {submitting && (
+                <div className="space-y-1.5" role="status" aria-live="polite">
+                  <div className="flex justify-between gap-3 text-[11px] font-bold text-slate-700">
+                    <span>{uploadStage || 'Preparing secure upload...'}</span>
+                    <span className="tabular-nums">{uploadProgress}%</span>
                   </div>
-                  <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+                  <div className="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
                     <div
-                      className="bg-red-600 h-2 rounded-full transition-all duration-300"
-                      style={{ width: `${uploadProgress}%` }}
+                      className={`h-2.5 rounded-full transition-all duration-300 ${
+                        uploadProgress >= 95 ? 'bg-emerald-600 animate-pulse' : 'bg-red-600'
+                      }`}
+                      style={{ width: `${Math.max(2, uploadProgress)}%` }}
                     />
+                  </div>
+                  {uploadBytes && uploadProgress < 95 && (
+                    <p className="text-[11px] text-slate-400 tabular-nums">
+                      {formatMB(uploadBytes.loaded)} of {formatMB(uploadBytes.total)}
+                    </p>
+                  )}
+                  <p className="text-[11px] text-amber-700 font-semibold">
+                    Please keep this page open until the upload finishes.
+                  </p>
+                </div>
+              )}
+
+              {uploadError && !submitting && (
+                <div
+                  role="alert"
+                  className="p-3.5 rounded-2xl bg-red-50 border-2 border-red-300 text-red-800 flex items-start gap-2.5"
+                >
+                  <AlertTriangle className="w-4 h-4 text-red-600 flex-shrink-0 mt-0.5" />
+                  <div className="text-xs">
+                    <p className="font-black">Video not submitted</p>
+                    <p className="font-semibold mt-0.5 leading-snug">{uploadError}</p>
                   </div>
                 </div>
               )}
@@ -1252,7 +1669,7 @@ export default function PortalVideosPage() {
               <button
                 type="button"
                 disabled={submitting}
-                onClick={() => setActiveUploadTarget(null)}
+                onClick={closeUploadModal}
                 className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition cursor-pointer disabled:opacity-50"
               >
                 Cancel
@@ -1263,13 +1680,19 @@ export default function PortalVideosPage() {
                 onClick={handleSaveVideoSubmission}
                 className="px-5 py-2 bg-[#E63946] hover:bg-red-700 text-white rounded-xl text-xs font-black shadow-xs transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5"
               >
-                {submitting ? (
-                  uploadProgress >= 95 ? 'Finalizing Upload...' : `Uploading (${uploadProgress}%)...`
-                ) : (
-                  'Submit Video'
-                )}
+                {submitting
+                  ? uploadProgress >= 95
+                    ? 'Finalizing...'
+                    : `Uploading (${uploadProgress}%)...`
+                  : canRetrySaveOnly && uploadError
+                  ? 'Retry Saving'
+                  : uploadError
+                  ? 'Try Again'
+                  : 'Submit Video'}
               </button>
             </div>
+            </>
+            )}
           </div>
         </div>
       )}

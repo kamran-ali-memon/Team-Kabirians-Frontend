@@ -42,7 +42,8 @@ const csp = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://res.cloudinary.com https://firebasestorage.googleapis.com https://i.ytimg.com",
   "font-src 'self' data:",
-  `connect-src 'self' ${API_ORIGIN} https://api.cloudinary.com https://*.r2.dev https://pub-173ddaafc001450caad5eb5ed1d76e86.r2.dev${R2_PUBLIC_ORIGIN ? ` ${R2_PUBLIC_ORIGIN}` : ""}${isDev ? " http://localhost:5000 ws:" : ""}`,
+  // *.r2.cloudflarestorage.com: browsers PUT videos straight to R2 with presigned URLs.
+  `connect-src 'self' ${API_ORIGIN} https://api.cloudinary.com https://*.r2.cloudflarestorage.com https://*.r2.dev https://pub-173ddaafc001450caad5eb5ed1d76e86.r2.dev${R2_PUBLIC_ORIGIN ? ` ${R2_PUBLIC_ORIGIN}` : ""}${isDev ? " http://localhost:5000 ws:" : ""}`,
   `media-src ${mediaSources}`,
   "frame-src https://www.youtube.com https://www.youtube-nocookie.com https://drive.google.com",
   "object-src 'none'",
