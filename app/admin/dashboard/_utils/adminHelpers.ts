@@ -620,60 +620,42 @@ export const downloadReceiptImage =async (url: string, filename: string) => {
 };
 
 export const exportCategoryWiseCSV = (targetEvent: any, eventRegs: any[]) => {
+  // One row per team: all batches merged (athletes, money, status).
+  const q = (v: any) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const statusLabel = (st: string) => {
+    const v = (st || '').toLowerCase();
+    if (v === 'approved') return 'Approved';
+    if (v === 'rejected') return 'Rejected';
+    return 'Under Review';
+  };
   const headers = [
-    'Category Name', 'Subcategory / Division', 'Team Name', 'Team Head',
-    'Contact Phone', 'Athlete Name', 'Weight Category', 'Currency',
-    'Fee Due', 'Fee Paid', 'Status'
+    'Team Name', 'Team Head', 'Contact Phone', 'Email', 'Total Batches',
+    'Total Athletes', 'Total Category Entries', 'Currency',
+    'Total Fee', 'Total Paid', 'Approved Paid', 'Remaining Balance', 'Status'
   ];
-  const rows: string[][] = [];
-  const flatAthletes: any[] = [];
 
-  eventRegs.forEach((reg) => {
-    const tName = reg.teamName || reg.teamId?.teamName || 'Team';
-    const tHead = reg.coachName || reg.teamHead?.name || reg.teamId?.teamHeadName || 'Coach';
-    const phone = reg.coachPhone || reg.phone || reg.teamId?.contactPhone || '—';
-    const curr = isInternationalReg(reg) ? 'USD' : 'PKR';
-    const due = reg.remainingBalance || 0;
-    const paid = reg.totalAmountPaid || reg.totalAmountDue || 0;
-    const st = reg.registrationStatus || 'under_review';
-    const athleteList = getAthletes(reg);
+  const teams = groupRegistrationsByTeam(eventRegs).sort((a, b) =>
+    (a.teamName || '').localeCompare(b.teamName || '')
+  );
 
-    athleteList.forEach((player: any) => {
-      const rawCats =
-        player.selectedCategories && player.selectedCategories.length > 0
-          ? player.selectedCategories
-          : [{ categoryName: player.categoryName || 'General', selectedSubcategory: getCleanAthleteDivision(player) }];
+  const rows = teams.map((t) => [
+    q(t.teamName), q(t.coachName), q(t.coachPhone), q(t.coachEmail), q(t.batches.length),
+    q(t.totalAthletesCount), q(t.totalCategoryEntries),
+    q(t.batches.some((b: any) => isInternationalReg(b)) ? 'USD' : 'PKR'),
+    q(t.totalAmountDue), q(t.totalAmountPaid), q(t.approvedAmountPaid), q(t.remainingBalance),
+    q(statusLabel(t.registrationStatus)),
+  ].join(','));
 
-      rawCats.forEach((cat: any) => {
-        flatAthletes.push({
-          catName: cat.categoryName || cat.name || player.categoryName || 'General',
-          subName: cat.subCategory || cat.selectedSubcategory || getCleanAthleteDivision(player),
-          tName, tHead, phone,
-          playerName: player.name,
-          weight: player.weightCategory || player.subCategory || '—',
-          curr, due, paid, st
-        });
-      });
-    });
-  });
-
-  flatAthletes.sort((a, b) => a.catName.localeCompare(b.catName) || a.subName.localeCompare(b.subName));
-  flatAthletes.forEach((item) => {
-    rows.push([
-      `"${item.catName}"`, `"${item.subName}"`, `"${item.tName}"`, `"${item.tHead}"`,
-      `"${item.phone}"`, `"${item.playerName}"`, `"${item.weight}"`, `"${item.curr}"`,
-      `"${item.due}"`, `"${item.paid}"`, `"${item.st}"`
-    ]);
-  });
-
-  const csvContent = 'data:text/csv;charset=utf-8,\uFEFF' + [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
-  const encodedUri = encodeURI(csvContent);
+  const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
-  link.setAttribute('href', encodedUri);
-  link.setAttribute('download', `${(targetEvent.title || 'Event').replace(/\s+/g, '_')}_Roster.csv`);
+  link.href = url;
+  link.download = `${(targetEvent.title || 'Event').replace(/\s+/g, '_')}_Team_Payments.csv`;
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
+  URL.revokeObjectURL(url);
 };
 
 export const exportSingleCategoryCSV = (
