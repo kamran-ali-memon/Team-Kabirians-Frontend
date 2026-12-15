@@ -558,7 +558,51 @@ export const getSubcategoryAthletesCount = (
   return count;
 };
 
-export const downloadReceiptImage = async (url: string, filename: string) => {
+/**
+ * Counts video entries (slots) and how many of them have a submitted video.
+ * - Pass categoryId/categoryName to scope to one category (all categories of the event otherwise).
+ * - Pass subName to scope to one sub-division (all sub-divisions otherwise).
+ */
+export const getVideoSubmissionStats = (
+  registrations: any[],
+  categories: any[],
+  eventId: string,
+  categoryId?: string,
+  categoryName?: string,
+  subName?: string
+): { submitted: number; total: number } => {
+  const targetEvId = String(eventId || '');
+  const eventRegs = registrations.filter((r) => getEntityEventId(r) === targetEvId);
+  const eventCats = categories.filter((c) => getEntityEventId(c) === targetEvId);
+  const targetCats = categoryId || categoryName
+    ? [{ _id: categoryId, name: categoryName }]
+    : eventCats;
+
+  let submitted = 0;
+  let total = 0;
+  eventRegs.forEach((reg) => {
+    getAthletes(reg).forEach((player: any, idx: number) => {
+      targetCats.forEach((cat: any) => {
+        const slots = getMatchingCategoryVideoSlots(
+          player,
+          reg,
+          idx,
+          cat._id,
+          cat.name,
+          subName || '',
+          eventCats.length
+        );
+        slots.forEach((slot) => {
+          total++;
+          if (slot.videoUrl && String(slot.videoUrl).trim() !== '') submitted++;
+        });
+      });
+    });
+  });
+  return { submitted, total };
+};
+
+export const downloadReceiptImage =async (url: string, filename: string) => {
   try {
     const response = await fetch(url);
     const blob = await response.blob();
