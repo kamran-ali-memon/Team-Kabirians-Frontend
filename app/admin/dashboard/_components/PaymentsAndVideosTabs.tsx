@@ -2,6 +2,10 @@
 
 import { useState } from 'react';
 import api from '@/lib/api';
+import ResultBadge from '@/components/ResultBadge';
+import { findSlotResult, formatScore, poolNumber } from '@/lib/results';
+import PoolControls from './PoolControls';
+import { effectivePoolFilter, filterRowsByPool, type PoolFilter } from '../_utils/resultRows';
 import {
   ArrowRight, ArrowLeft, FileSpreadsheet, CheckCircle2,
   CreditCard, Clock, AlertCircle, Filter, ChevronLeft,
@@ -512,8 +516,18 @@ export function VideosTab({
   setSelectedVideoSubcategory,
   setActiveVideoPlayer,
   fetchAdminData,
+  results = [],
+  poolBusy = false,
+  onPoolSplit,
+  onPoolAssign,
 }: any) {
   const [togglingEventId, setTogglingEventId] = useState<string | null>(null);
+  // Pool tab per division; each division starts on "All".
+  const [videoPoolFilters, setVideoPoolFilters] = useState<Record<string, PoolFilter>>({});
+  const videoDivisionKey = `${selectedVideoEvent?._id || ''}|${selectedVideoCategory?._id || ''}|${selectedVideoSubcategory || ''}`;
+  const videoPoolFilter: PoolFilter = videoPoolFilters[videoDivisionKey] ?? 'all';
+  const setVideoPoolFilter = (filter: PoolFilter) =>
+    setVideoPoolFilters((prev) => ({ ...prev, [videoDivisionKey]: filter }));
   const [actionNotice, setActionNotice] = useState<{ msg: string; type: 'success' | 'error' } | null>(null);
 
   const handleToggleVideoLock = async (event: any, explicitStatus?: boolean) => {
@@ -1002,137 +1016,215 @@ export function VideosTab({
       )}
 
       {/* LEVEL 4: VIDEOS TABLE */}
-      {selectedVideoEvent && selectedVideoCategory && selectedVideoSubcategory && (
-        <div className="bg-white rounded-3xl border border-slate-200 shadow-2xs overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs min-w-[600px]">
-            <thead>
-              <tr className="border-b bg-slate-50 text-[11px] font-black text-slate-400 uppercase">
-                <th className="py-4 px-6">#</th>
-                <th className="py-4 px-6">Athlete Name</th>
-                <th className="py-4 px-6">Team Name</th>
-                <th className="py-4 px-6">Category / Division</th>
-                <th className="py-4 px-6 text-right">Video Controls</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y text-slate-700">
-              {(() => {
-                const targetEvId = String(selectedVideoEvent._id || selectedVideoEvent.id);
-                const eventCats = categories.filter((c: any) => getEntityEventId(c) === targetEvId);
-                const eventRegs = allRegs.filter((r: any) => getEntityEventId(r) === targetEvId);
+      {selectedVideoEvent && selectedVideoCategory && selectedVideoSubcategory && (() => {
+        const targetEvId = String(selectedVideoEvent._id || selectedVideoEvent.id);
+        const eventCats = categories.filter((c: any) => getEntityEventId(c) === targetEvId);
+        const eventRegs = allRegs.filter((r: any) => getEntityEventId(r) === targetEvId);
 
-                const filteredList: any[] = [];
+        const divisionList: any[] = [];
+        eventRegs.forEach((reg: any) => {
+          const athletes = getAthletes(reg);
+          athletes.forEach((player: any, idx: number) => {
+            const matchedSlots = getMatchingCategoryVideoSlots(
+              player,
+              reg,
+              idx,
+              selectedVideoCategory._id,
+              selectedVideoCategory.name,
+              selectedVideoSubcategory,
+              eventCats.length
+            );
 
-                eventRegs.forEach((reg: any) => {
-                  const athletes = getAthletes(reg);
-                  athletes.forEach((player: any, idx: number) => {
-                    const matchedSlots = getMatchingCategoryVideoSlots(
-                      player,
-                      reg,
-                      idx,
-                      selectedVideoCategory._id,
-                      selectedVideoCategory.name,
-                      selectedVideoSubcategory,
-                      eventCats.length
-                    );
+            matchedSlots.forEach((slot) => {
+              const safeUrl = slot.videoUrl
+                ? getSafeExternalVideoUrl(slot.videoUrl, slot.youtubeId)
+                : '';
+              divisionList.push({
+                ...player,
+                parentReg: reg,
+                athIndex: idx,
+                teamName: reg.teamName || reg.teamId?.teamName || 'Team',
+                matchedCategoryIndex: slot.categoryIndex,
+                matchedCategoryName: slot.categoryName || selectedVideoCategory.name,
+                matchedSubName: slot.subName || selectedVideoSubcategory,
+                resolvedVideoUrl: safeUrl,
+                matchedVideoProvider: slot.videoProvider || null,
+                matchedYoutubeId: slot.youtubeId || null,
+                pool: poolNumber(slot.pool),
+              });
+            });
+          });
+        });
 
-                    matchedSlots.forEach((slot) => {
-                      const safeUrl = slot.videoUrl
-                        ? getSafeExternalVideoUrl(slot.videoUrl, slot.youtubeId)
-                        : '';
-                      filteredList.push({
-                        ...player,
-                        parentReg: reg,
-                        athIndex: idx,
-                        teamName: reg.teamName || reg.teamId?.teamName || 'Team',
-                        matchedCategoryIndex: slot.categoryIndex,
-                        matchedCategoryName: slot.categoryName || selectedVideoCategory.name,
-                        matchedSubName: slot.subName || selectedVideoSubcategory,
-                        resolvedVideoUrl: safeUrl,
-                        matchedVideoProvider: slot.videoProvider || null,
-                        matchedYoutubeId: slot.youtubeId || null,
-                      });
-                    });
-                  });
-                });
+        const activePoolFilter = effectivePoolFilter(videoPoolFilter, divisionList);
+        const filteredList = filterRowsByPool(divisionList, activePoolFilter);
+        const slotRowFor = (athlete: any) => ({
+          registrationId: getRegId(athlete.parentReg),
+          athleteId: athlete._id ? String(athlete._id) : '',
+          athleteIndex: athlete.athIndex,
+          playerName: String(athlete.name || '').trim(),
+          teamName: athlete.teamName,
+          categoryId: String(selectedVideoCategory._id || ''),
+          categoryName: String(selectedVideoCategory.name || ''),
+          categoryIndex: athlete.matchedCategoryIndex,
+          subCategory: athlete.matchedSubName || selectedVideoSubcategory,
+          pool: athlete.pool,
+        });
+        const maxPool = divisionList.reduce((max, a) => Math.max(max, a.pool || 0), 0);
 
-                if (filteredList.length === 0) {
-                  return (
-                    <tr>
-                      <td colSpan={5} className="py-12 text-center text-slate-400 font-medium">
-                        No athletes are registered in this sub-division ({selectedVideoSubcategory}).
-                      </td>
-                    </tr>
-                  );
+        return (
+          <div className="space-y-4">
+            {typeof onPoolSplit === 'function' && (
+              <PoolControls
+                key={`${targetEvId}_${selectedVideoCategory._id}_${selectedVideoSubcategory}`}
+                rows={divisionList}
+                poolFilter={activePoolFilter}
+                setPoolFilter={setVideoPoolFilter}
+                busy={poolBusy}
+                onAutoSplit={(count) =>
+                  onPoolSplit(selectedVideoEvent, selectedVideoCategory, selectedVideoSubcategory, count)
                 }
+                onClearPools={() => onPoolSplit(selectedVideoEvent, selectedVideoCategory, selectedVideoSubcategory, 0)}
+              />
+            )}
 
-                return filteredList.map((athlete: any, idx: number) => {
-                  const displayCat = athlete.matchedCategoryName || selectedVideoCategory.name;
-                  const displayDiv = athlete.matchedSubName || selectedVideoSubcategory;
-                  const hasVideo = Boolean(athlete.resolvedVideoUrl && athlete.resolvedVideoUrl.trim() !== '');
-
-                  return (
-                    <tr key={`${getRegId(athlete.parentReg)}_${athlete.athIndex}_${athlete.matchedCategoryIndex}_${idx}`} className="hover:bg-slate-50 transition">
-                      <td className="py-4 px-6 font-bold text-slate-400">{idx + 1}</td>
-                      <td className="py-4 px-6 font-black text-slate-900">{athlete.name}</td>
-                      <td className="py-4 px-6 font-bold text-slate-700">{athlete.teamName}</td>
-                      <td className="py-4 px-6">
-                        <div className="flex flex-col items-start gap-1">
-                          <span className="font-bold text-slate-800 uppercase text-[11px]">
-                            {displayCat}
-                          </span>
-                          <span className="px-2.5 py-0.5 rounded-lg bg-blue-50 text-[#1E3A8A] border border-blue-200 font-bold text-[11px] uppercase">
-                            {displayDiv}
-                          </span>
-                        </div>
-                      </td>
-                      <td className="py-4 px-6 text-right">
-                        {hasVideo ? (
-                          <div className="inline-flex items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setActiveVideoPlayer({
-                                  url: athlete.resolvedVideoUrl,
-                                  videoProvider: athlete.matchedVideoProvider,
-                                  youtubeId: athlete.matchedYoutubeId,
-                                  playerName: athlete.name,
-                                  teamName: athlete.teamName,
-                                  categoryName: displayCat,
-                                  subName: displayDiv,
-                                })
-                              }
-                              className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs font-bold transition inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
-                            >
-                              <Play className="w-3.5 h-3.5 fill-current" />
-                              <span>View Video</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                const safeUrl = getSafeExternalVideoUrl(athlete.resolvedVideoUrl, athlete.matchedYoutubeId);
-                                if (safeUrl) window.open(safeUrl, '_blank');
-                              }}
-                              className="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition inline-flex items-center gap-1 cursor-pointer border border-slate-200"
-                            >
-                              <ExternalLink className="w-3.5 h-3.5" />
-                              <span>New Tab</span>
-                            </button>
-                          </div>
-                        ) : (
-                          <span className="px-3 py-1.5 bg-slate-100 text-slate-400 rounded-xl text-xs font-bold border border-slate-200 inline-flex items-center gap-1">
-                            <Clock className="w-3.5 h-3.5" />
-                            <span>No Video Uploaded</span>
-                          </span>
-                        )}
+            <div className="bg-white rounded-3xl border border-slate-200 shadow-2xs overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs min-w-[820px]">
+                <thead>
+                  <tr className="border-b bg-slate-50 text-[11px] font-black text-slate-400 uppercase">
+                    <th className="py-4 px-5">#</th>
+                    <th className="py-4 px-5">Athlete Name</th>
+                    <th className="py-4 px-5">Team Name</th>
+                    <th className="py-4 px-5">Category / Division</th>
+                    <th className="py-4 px-5">Pool</th>
+                    <th className="py-4 px-5">Result</th>
+                    <th className="py-4 px-5 text-right">Video Controls</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y text-slate-700">
+                  {filteredList.length === 0 ? (
+                    <tr>
+                      <td colSpan={7} className="py-12 text-center text-slate-400 font-medium">
+                        {divisionList.length === 0
+                          ? `No athletes are registered in this sub-division (${selectedVideoSubcategory}).`
+                          : 'No athletes in this pool view.'}
                       </td>
                     </tr>
-                  );
-                });
-              })()}
-            </tbody>
-          </table>
-        </div>
-      )}
+                  ) : (
+                    filteredList.map((athlete: any, idx: number) => {
+                      const displayCat = athlete.matchedCategoryName || selectedVideoCategory.name;
+                      const displayDiv = athlete.matchedSubName || selectedVideoSubcategory;
+                      const hasVideo = Boolean(athlete.resolvedVideoUrl && athlete.resolvedVideoUrl.trim() !== '');
+                      const slotRow = slotRowFor(athlete);
+                      const slotResult = findSlotResult(results, { eventId: targetEvId, ...slotRow });
+
+                      return (
+                        <tr key={`${slotRow.registrationId}_${athlete.athIndex}_${athlete.matchedCategoryIndex}_${idx}`} className="hover:bg-slate-50 transition">
+                          <td className="py-4 px-5 font-bold text-slate-400">{idx + 1}</td>
+                          <td className="py-4 px-5 font-black text-slate-900">{athlete.name}</td>
+                          <td className="py-4 px-5 font-bold text-slate-700">{athlete.teamName}</td>
+                          <td className="py-4 px-5">
+                            <div className="flex flex-col items-start gap-1">
+                              <span className="font-bold text-slate-800 uppercase text-[11px]">
+                                {displayCat}
+                              </span>
+                              <span className="px-2.5 py-0.5 rounded-lg bg-blue-50 text-[#1E3A8A] border border-blue-200 font-bold text-[11px] uppercase">
+                                {displayDiv}
+                              </span>
+                            </div>
+                          </td>
+                          <td className="py-4 px-5">
+                            {typeof onPoolAssign === 'function' ? (
+                              <select
+                                value={athlete.pool ?? ''}
+                                disabled={poolBusy}
+                                onChange={(e) =>
+                                  onPoolAssign(targetEvId, slotRow, e.target.value === '' ? null : Number(e.target.value))
+                                }
+                                aria-label={`Pool for ${athlete.name}`}
+                                className="px-2 py-1 border border-slate-200 rounded-lg bg-white font-bold text-slate-700 text-[11px] outline-none disabled:opacity-60"
+                              >
+                                <option value="">Unassigned</option>
+                                {Array.from({ length: Math.max(maxPool, athlete.pool || 0, 2) }, (_, i) => i + 1).map((p) => (
+                                  <option key={p} value={p}>
+                                    Pool {p}
+                                  </option>
+                                ))}
+                                {maxPool > 0 && <option value={maxPool + 1}>+ New Pool {maxPool + 1}</option>}
+                              </select>
+                            ) : (
+                              <span className="text-[11px] font-bold text-slate-500">{athlete.pool ? `Pool ${athlete.pool}` : 'Unassigned'}</span>
+                            )}
+                          </td>
+                          <td className="py-4 px-5">
+                            {slotResult ? (
+                              <div className="flex flex-col items-start gap-1">
+                                <ResultBadge position={slotResult.position} pendingLabel="Pending" />
+                                {formatScore(slotResult.score) && (
+                                  <span className="font-mono text-[11px] font-bold text-slate-500">{formatScore(slotResult.score)} pts</span>
+                                )}
+                              </div>
+                            ) : (
+                              <span className="text-slate-400 italic">Not scored</span>
+                            )}
+                          </td>
+                          <td className="py-4 px-5 text-right">
+                            {hasVideo ? (
+                              <div className="inline-flex items-center gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setActiveVideoPlayer({
+                                      url: athlete.resolvedVideoUrl,
+                                      videoProvider: athlete.matchedVideoProvider,
+                                      youtubeId: athlete.matchedYoutubeId,
+                                      playerName: athlete.name,
+                                      teamName: athlete.teamName,
+                                      categoryName: displayCat,
+                                      subName: displayDiv,
+                                      eventId: targetEvId,
+                                      registrationId: slotRow.registrationId,
+                                      athleteId: slotRow.athleteId,
+                                      athleteIndex: slotRow.athleteIndex,
+                                      categoryId: slotRow.categoryId,
+                                      categoryIndex: slotRow.categoryIndex,
+                                      pool: athlete.pool,
+                                    })
+                                  }
+                                  className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs font-bold transition inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
+                                >
+                                  <Play className="w-3.5 h-3.5 fill-current" />
+                                  <span>{slotResult ? 'Review & Re-score' : 'View & Score'}</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const safeUrl = getSafeExternalVideoUrl(athlete.resolvedVideoUrl, athlete.matchedYoutubeId);
+                                    if (safeUrl) window.open(safeUrl, '_blank');
+                                  }}
+                                  className="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition inline-flex items-center gap-1 cursor-pointer border border-slate-200"
+                                >
+                                  <ExternalLink className="w-3.5 h-3.5" />
+                                  <span>New Tab</span>
+                                </button>
+                              </div>
+                            ) : (
+                              <span className="px-3 py-1.5 bg-slate-100 text-slate-400 rounded-xl text-xs font-bold border border-slate-200 inline-flex items-center gap-1">
+                                <Clock className="w-3.5 h-3.5" />
+                                <span>No Video Uploaded</span>
+                              </span>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }

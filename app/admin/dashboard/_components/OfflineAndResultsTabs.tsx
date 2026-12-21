@@ -12,6 +12,7 @@ import {
   getCategoryAthletesCount,
   getSubcategoryAthletesCount,
 } from '../_utils/adminHelpers';
+import { positionSelectValue } from '@/lib/results';
 
 export function OfflineTab({
   offlineEvents,
@@ -548,7 +549,7 @@ export function ResultsTab({
                                     categoryId: selectedResultCategory._id,
                                     categoryName: selectedResultCategory.name,
                                     subCategory: selectedResultSubcategory,
-                                    position: resMatch?.position || '1st (Gold 🥇)',
+                                    position: positionSelectValue(resMatch?.position) || 'Gold',
                                     score: resMatch?.score || '9.85',
                                     isPublished: resMatch ? Boolean(resMatch.isPublished) : false,
                                   })

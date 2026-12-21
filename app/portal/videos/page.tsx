@@ -14,8 +14,9 @@ import {
   ExternalLink
 } from 'lucide-react';
 import PortalSidebar from '@/components/PortalSidebar';
+import { MAX_VIDEO_BYTES, MAX_VIDEO_MB } from '@/lib/uploadLimits';
 
-const MAX_VIDEO_BYTES = 500 * 1024 * 1024;
+// MAX_VIDEO_BYTES / MAX_VIDEO_MB come from lib/uploadLimits (850 MB, same as the backend).
 // An upload is only aborted when no bytes move for this long, never because a slow
 // connection needs more total time (a fixed total timeout is what restarted uploads).
 const UPLOAD_STALL_TIMEOUT_MS = 120000;
@@ -715,7 +716,7 @@ export default function PortalVideosPage() {
       return;
     }
     if (videoFileInput && videoFileInput.size > MAX_VIDEO_BYTES) {
-      setUploadError(`The video is ${formatMB(videoFileInput.size)}, larger than the 500 MB limit. Please upload a smaller file.`);
+      setUploadError(`The video is ${formatMB(videoFileInput.size)}, larger than the ${MAX_VIDEO_MB} MB limit. Please upload a smaller file.`);
       return;
     }
 
@@ -1582,7 +1583,7 @@ export default function PortalVideosPage() {
                     <label className="cursor-pointer flex flex-col items-center justify-center space-y-1">
                       <Film className="w-6 h-6 text-blue-600 mb-1" />
                       <span className="text-xs font-bold text-blue-700">Click to select video from computer</span>
-                      <span className="text-[11px] text-slate-400">Max size: 500MB (MP4, MOV, MKV, WEBM, AVI)</span>
+                      <span className="text-[11px] text-slate-400">Max size: {MAX_VIDEO_MB} MB (MP4, MOV, MKV, WEBM, AVI)</span>
                       <input
                         type="file"
                         disabled={submitting}
@@ -1592,7 +1593,7 @@ export default function PortalVideosPage() {
                           if (!picked) return;
                           setUploadError(
                             picked.size > MAX_VIDEO_BYTES
-                              ? `This video is ${formatMB(picked.size)}, larger than the 500 MB limit. Please choose a smaller file.`
+                              ? `This video is ${formatMB(picked.size)}, larger than the ${MAX_VIDEO_MB} MB limit. Please choose a smaller file.`
                               : ''
                           );
                           setVideoFileInput(picked);

@@ -34,6 +34,20 @@ import {
   groupRegistrationsByTeam,
   downloadReceiptImage,
 } from './_utils/adminHelpers';
+import {
+  ALL_ATHLETES,
+  buildDivisionSlotRows,
+  effectivePoolFilter,
+  filterRowsByPool,
+  slotPayload,
+  type DivisionSlotRow,
+  type PoolFilter,
+} from './_utils/resultRows';
+import ResultScoringPanel, { type ScoringSlot } from './_components/ResultScoringPanel';
+import PoolControls from './_components/PoolControls';
+import ResultCard, { type ResultCardData } from '@/components/ResultCard';
+import ResultBadge from '@/components/ResultBadge';
+import { findSlotResult, formatScore, poolLabel, sortByScoreDesc } from '@/lib/results';
 
 export default function AdminDashboardPage() {
   const router = useRouter();
@@ -147,6 +161,14 @@ export default function AdminDashboardPage() {
     teamName: string;
     categoryName: string;
     subName: string;
+    // Slot identity, present when opened from the video review table (enables in-player scoring)
+    eventId?: string;
+    registrationId?: string;
+    athleteId?: string;
+    athleteIndex?: number;
+    categoryId?: string;
+    categoryIndex?: number;
+    pool?: number | null;
   } | null>(null);
 
   // Helper function to extract YouTube ID
@@ -161,15 +183,19 @@ export default function AdminDashboardPage() {
   const [selectedResultCategory, setSelectedResultCategory] = useState<any | null>(null);
   const [selectedResultSubcategory, setSelectedResultSubcategory] = useState<string | null>(null);
   const [assigningPlayer, setAssigningPlayer] = useState<{
-    teamName: string;
-    playerName: string;
-    categoryId?: string;
-    categoryName?: string;
-    subCategory?: string;
-    position: string;
-    score: string;
-    isPublished: boolean;
+    slot: ScoringSlot;
+    existing: any | null;
   } | null>(null);
+  const [resultCardData, setResultCardData] = useState<ResultCardData | null>(null);
+  // Pool tab per division (event + category + sub-category); each division starts on "All".
+  const [resultPoolFilters, setResultPoolFilters] = useState<Record<string, PoolFilter>>({});
+  const resultDivisionKey = `${selectedResultEvent?._id || ''}|${selectedResultCategory?._id || ''}|${selectedResultSubcategory || ''}`;
+  const resultPoolFilter: PoolFilter = resultPoolFilters[resultDivisionKey] ?? 'all';
+  const setResultPoolFilter = (filter: PoolFilter) =>
+    setResultPoolFilters((prev) => ({ ...prev, [resultDivisionKey]: filter }));
+  const [resultSortMode, setResultSortMode] = useState<'score' | 'roster'>('score');
+  const [poolBusy, setPoolBusy] = useState(false);
+
 
   // Create Event Form States
   const [showCreateEventModal, setShowCreateEventModal] = useState(false);
@@ -953,96 +979,166 @@ export default function AdminDashboardPage() {
     }
   };
 
-  const handleAssignResult = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!assigningPlayer || !selectedResultEvent) return;
-
-    const payload = {
-      _id: Date.now().toString(),
-      eventId: selectedResultEvent._id,
-      eventTitle: selectedResultEvent.title,
-      categoryId: assigningPlayer.categoryId || selectedResultCategory?._id,
-      categoryName: assigningPlayer.categoryName || selectedResultCategory?.name || 'General',
-      subCategory: assigningPlayer.subCategory || selectedResultSubcategory || 'Open',
-      teamName: assigningPlayer.teamName,
-      playerName: assigningPlayer.playerName,
-      position: assigningPlayer.position,
-      score: assigningPlayer.score || '9.85',
-      isPublished: Boolean(assigningPlayer.isPublished),
-    };
-
-    try {
-      const res = await api.post('/admin/results', payload);
-      if (res.data?.data?._id) payload._id = res.data.data._id;
-    } catch (apiErr) {}
-
+  // ---------- RESULTS: scoring, medals, pools ----------
+  const upsertResultInState = (saved: any) => {
+    if (!saved?._id) return;
     setResults((prev) => {
-      const filtered = prev.filter(
-        (r) =>
-          !(
-            String(r.eventId?._id || r.eventId) === String(selectedResultEvent._id) &&
-            r.playerName === assigningPlayer.playerName
-          )
-      );
-      const updatedList = [...filtered, payload];
-      localStorage.setItem('tlp_official_results', JSON.stringify(updatedList));
-      return updatedList;
-    });
-
-    const savedVisibility = assigningPlayer.isPublished ? 'Published Live' : 'Saved as Private (Draft)';
-    const pName = assigningPlayer.playerName;
-    setAssigningPlayer(null);
-    showNotice(`Result for ${pName} saved! Status: ${savedVisibility}`, 'success');
-  };
-
-  const handleToggleResult = async (id: string) => {
-    setResults((prev) => {
-      const updated = prev.map((r) => (r._id === id ? { ...r, isPublished: !r.isPublished } : r));
+      const exists = prev.some((r) => String(r._id) === String(saved._id));
+      const updated = exists
+        ? prev.map((r) => (String(r._id) === String(saved._id) ? { ...r, ...saved } : r))
+        : [...prev, saved];
       localStorage.setItem('tlp_official_results', JSON.stringify(updated));
       return updated;
     });
-
-    try {
-      await api.put(`/admin/results/${id}/toggle-publish`);
-    } catch (e) {}
-
-    showNotice('Result visibility updated successfully!', 'success');
   };
 
-  const handleBulkPublishSubcategoryResults = async (publishState: boolean, playersInView: any[]) => {
-    const matchingResults = results.filter(
-      (rs) =>
-        String(rs.eventId?._id || rs.eventId) === String(selectedResultEvent?._id) &&
-        playersInView.some((p) => p.name === rs.playerName)
-    );
+  const getSlotResult = (eventId: string, row: DivisionSlotRow) =>
+    findSlotResult(results, {
+      eventId,
+      registrationId: row.registrationId,
+      athleteId: row.athleteId,
+      playerName: row.playerName,
+      teamName: row.teamName,
+      categoryId: row.categoryId,
+      categoryName: row.categoryName,
+      categoryIndex: row.categoryIndex,
+      subCategory: row.subCategory,
+    });
+
+  const rowToScoringSlot = (eventId: string, row: DivisionSlotRow): ScoringSlot => ({
+    eventId,
+    registrationId: row.registrationId,
+    athleteId: row.athleteId,
+    athleteIndex: row.athleteIndex,
+    playerName: row.playerName,
+    teamName: row.teamName,
+    categoryId: row.categoryId,
+    categoryName: row.categoryName,
+    categoryIndex: row.categoryIndex,
+    subCategory: row.subCategory,
+    pool: row.pool,
+  });
+
+  const openResultCard = (event: any, result: any, fallback?: Partial<ResultCardData>) => {
+    setResultCardData({
+      resultId: result?._id,
+      eventTitle: event?.title || result?.eventId?.title || 'Tournament',
+      eventDate: event?.eventDate || result?.eventId?.eventDate || null,
+      athleteName: result?.playerName || fallback?.athleteName || '',
+      teamName: result?.teamName || fallback?.teamName,
+      categoryName: result?.categoryName || fallback?.categoryName,
+      subCategory: result?.subCategory || fallback?.subCategory,
+      pool: result?.pool ?? fallback?.pool ?? null,
+      score: result?.score,
+      position: result?.position,
+      isPublished: Boolean(result?.isPublished),
+    });
+  };
+
+  const handleToggleResult = async (id: string, explicitState?: boolean) => {
+    try {
+      const res = await api.put(
+        `/admin/results/${id}/toggle-publish`,
+        explicitState === undefined ? {} : { isPublished: explicitState }
+      );
+      if (res.data?.data) upsertResultInState(res.data.data);
+      return true;
+    } catch (err: any) {
+      showNotice(err.response?.data?.message || 'Could not change result visibility.', 'error');
+      return false;
+    }
+  };
+
+  const handleBulkPublishSubcategoryResults = async (publishState: boolean, rowsInView: DivisionSlotRow[]) => {
+    const evId = String(selectedResultEvent?._id || '');
+    const matchingResults = rowsInView
+      .map((row) => getSlotResult(evId, row))
+      .filter((r, i, arr) => r && arr.findIndex((x) => x && String(x._id) === String(r._id)) === i);
 
     if (matchingResults.length === 0) {
-      showNotice('Assign medals to players first.', 'error');
+      showNotice('Save scores or medals for these athletes first.', 'error');
       return;
     }
 
+    let changed = 0;
     for (const rs of matchingResults) {
-      if (Boolean(rs.isPublished) !== publishState) {
-        try {
-          await api.put(`/admin/results/${rs._id}/toggle-publish`);
-        } catch (e) {}
-      }
+      if (Boolean(rs.isPublished) !== publishState && (await handleToggleResult(String(rs._id), publishState))) changed++;
     }
-
-    setResults((prev) => {
-      const updated = prev.map((r) =>
-        matchingResults.some((m) => m._id === r._id) ? { ...r, isPublished: publishState } : r
-      );
-      localStorage.setItem('tlp_official_results', JSON.stringify(updated));
-      return updated;
-    });
 
     showNotice(
       publishState
-        ? 'All results in this division are now public (live).'
-        : 'All results in this division are now private (draft).',
+        ? `${changed} result(s) published. Everything in view is now public (live).`
+        : `${changed} result(s) set to private. Everything in view is now a draft.`,
       'success'
     );
+  };
+
+  const runPoolSplit = async (event: any, category: any, subName: string, poolCount: number) => {
+    const eventId = String(event?._id || event?.id || '');
+    const rows = buildDivisionSlotRows(registrations, categories, eventId, category, subName);
+    if (rows.length === 0) {
+      showNotice('No athletes are registered in this division.', 'error');
+      return;
+    }
+    setPoolBusy(true);
+    try {
+      const res = await api.post('/admin/pools/auto-split', {
+        eventId,
+        categoryId: category?._id,
+        categoryName: category?.name,
+        subCategory: subName,
+        poolCount,
+        slots: rows.map(slotPayload),
+      });
+      await fetchAdminData(true);
+      showNotice(res.data?.message || 'Pools updated.', 'success');
+    } catch (err: any) {
+      showNotice(err.response?.data?.message || 'Could not split this division into pools.', 'error');
+    } finally {
+      setPoolBusy(false);
+    }
+  };
+
+  const runPoolAssign = async (eventId: string, row: DivisionSlotRow, pool: number | null) => {
+    setPoolBusy(true);
+    try {
+      const res = await api.put('/admin/pools/assign', { eventId, ...slotPayload(row), pool });
+      await fetchAdminData(true);
+      showNotice(res.data?.message || 'Pool updated.', 'success');
+    } catch (err: any) {
+      showNotice(err.response?.data?.message || 'Could not move this athlete.', 'error');
+    } finally {
+      setPoolBusy(false);
+    }
+  };
+
+  const runRankPool = async (eventId: string, rows: DivisionSlotRow[], label: string) => {
+    const resultIds = rows
+      .map((row) => getSlotResult(eventId, row)?._id)
+      .filter(Boolean)
+      .map(String);
+    if (resultIds.length === 0) {
+      showNotice(`Save scores for the athletes in ${label} first.`, 'error');
+      return;
+    }
+    setPoolBusy(true);
+    try {
+      const res = await api.post('/admin/results/rank-pool', { eventId, resultIds: Array.from(new Set(resultIds)) });
+      (res.data?.data || []).forEach(upsertResultInState);
+      const ties = Array.isArray(res.data?.ties) ? res.data.ties : [];
+      const unscored = Number(res.data?.unscored || 0);
+      const extra = [
+        ties.length > 0 ? `Tie on ${ties.map((t: any) => `${t.score} (${t.players.join(' & ')})`).join(', ')}: check the order.` : '',
+        unscored > 0 ? `${unscored} athlete(s) without a score were left unchanged.` : '',
+      ]
+        .filter(Boolean)
+        .join(' ');
+      showNotice(`${res.data?.message || 'Medals awarded.'} ${extra}`.trim(), ties.length > 0 ? 'info' : 'success');
+    } catch (err: any) {
+      showNotice(err.response?.data?.message || 'Could not award medals for this pool.', 'error');
+    } finally {
+      setPoolBusy(false);
+    }
   };
 
   const handleOpenEditEvent = (ev: any, e?: React.MouseEvent) => {
@@ -2250,6 +2346,10 @@ export default function AdminDashboardPage() {
               setSelectedVideoSubcategory={setSelectedVideoSubcategory}
               setActiveVideoPlayer={setActiveVideoPlayer}
               fetchAdminData={fetchAdminData}
+              results={results}
+              poolBusy={poolBusy}
+              onPoolSplit={runPoolSplit}
+              onPoolAssign={runPoolAssign}
             />
           )}
 
@@ -2612,59 +2712,67 @@ export default function AdminDashboardPage() {
                 </div>
               )}
 
-              {/* LEVEL 4: ROSTER TABLE */}
+              {/* LEVEL 4: ROSTER TABLE (one row per athlete category entry) */}
               {(() => {
                 if (!selectedResultEvent || !selectedResultCategory || !selectedResultSubcategory) return null;
                 const targetEvId = String(selectedResultEvent._id || selectedResultEvent.id);
-                const eventCatsCount = categories.filter((c) => getEntityEventId(c) === targetEvId).length;
                 const rawSubList: any[] = Array.isArray(selectedResultCategory.subcategories)
                   ? selectedResultCategory.subcategories
                   : (selectedResultCategory.subcategories || '').split(',').map((s: string) => s.trim()).filter(Boolean);
-                const allSubs = rawSubList.map((s) => (typeof s === 'string' ? s : s.name || s.title || '').trim());
+                const isAllAthletes = selectedResultSubcategory === ALL_ATHLETES;
+                // Pools belong to one division; "All Athletes" is a division only when the category has none.
+                const poolsAllowed = !isAllAthletes || rawSubList.length === 0;
 
-                const eventRegs = registrations.filter((r) => getEntityEventId(r) === targetEvId);
-                const categoryAthletes = eventRegs.flatMap((r) =>
-                  getAthletes(r)
-                    .filter((p: any) => doesAthleteMatchCategory(p, selectedResultCategory._id, selectedResultCategory.name, eventCatsCount))
-                    .map((p: any) => ({ ...p, teamName: r.teamName || r.teamId?.teamName || 'Registered Team' }))
+                const divisionRows = buildDivisionSlotRows(
+                  registrations,
+                  categories,
+                  targetEvId,
+                  selectedResultCategory,
+                  selectedResultSubcategory
                 );
-
-                const isAllAthletes = selectedResultSubcategory === 'All Athletes';
-                const playersToDisplay = isAllAthletes
-                  ? categoryAthletes
-                  : categoryAthletes.filter((p: any) =>
-                      doesAthleteMatchSubcategory(
-                        p,
-                        selectedResultSubcategory,
-                        allSubs,
-                        selectedResultCategory._id,
-                        selectedResultCategory.name
-                      )
-                    );
+                const activePoolFilter = poolsAllowed ? effectivePoolFilter(resultPoolFilter, divisionRows) : 'all';
+                const visibleRows = filterRowsByPool(divisionRows, activePoolFilter).map((row) => ({ row, result: getSlotResult(targetEvId, row) }));
+                const rowsToDisplay =
+                  resultSortMode === 'score' ? sortByScoreDesc(visibleRows, (x) => x.result?.score) : visibleRows;
+                const maxPool = divisionRows.reduce((max, r) => Math.max(max, r.pool || 0), 0);
+                const filterLabel =
+                  typeof activePoolFilter === 'number' ? `Pool ${activePoolFilter}` : 'this division';
 
                 return (
                   <div className="space-y-4">
                     <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 shadow-2xs">
                       <div>
                         <span className="text-[11px] font-black uppercase text-slate-400 tracking-wider block">
-                          Scope: Category &quot;{selectedResultCategory.name}&quot; ({categoryAthletes.length} Athletes) | Tournament Total: {eventRegs.flatMap((r) => getAthletes(r)).length} Athletes
+                          Division roster &middot; {divisionRows.length} entries
+                          {typeof activePoolFilter === 'number' ? ` · showing Pool ${activePoolFilter}` : ''}
                         </span>
                         <h3 className="text-base font-black text-slate-900">
                           {selectedResultCategory.name} &mdash; <span className="text-[#E63946] capitalize">{selectedResultSubcategory}</span>
-                          <span className="text-xs font-bold text-slate-500 ml-2">({playersToDisplay.length} Displayed)</span>
+                          <span className="text-xs font-bold text-slate-500 ml-2">({rowsToDisplay.length} Displayed)</span>
                         </h3>
                       </div>
                       <div className="flex flex-wrap items-center gap-2">
+                        <label className="flex items-center gap-1.5 text-[11px] font-bold text-slate-600">
+                          <span>Sort:</span>
+                          <select
+                            value={resultSortMode}
+                            onChange={(e) => setResultSortMode(e.target.value as 'score' | 'roster')}
+                            className="px-2.5 py-1.5 border border-slate-300 rounded-xl bg-white font-bold text-slate-800 outline-none"
+                          >
+                            <option value="score">Score (High → Low)</option>
+                            <option value="roster">Registration order</option>
+                          </select>
+                        </label>
                         <button
                           type="button"
-                          onClick={() => handleBulkPublishSubcategoryResults(false, playersToDisplay)}
+                          onClick={() => handleBulkPublishSubcategoryResults(false, rowsToDisplay.map((x) => x.row))}
                           className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition cursor-pointer border border-slate-200"
                         >
                           🔒 Keep All Private (Draft)
                         </button>
                         <button
                           type="button"
-                          onClick={() => handleBulkPublishSubcategoryResults(true, playersToDisplay)}
+                          onClick={() => handleBulkPublishSubcategoryResults(true, rowsToDisplay.map((x) => x.row))}
                           className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition cursor-pointer shadow-xs"
                         >
                           🌐 Publish All Results Live
@@ -2672,99 +2780,153 @@ export default function AdminDashboardPage() {
                       </div>
                     </div>
 
+                    <PoolControls
+                      key={`${targetEvId}_${selectedResultCategory._id}_${selectedResultSubcategory}`}
+                      rows={divisionRows}
+                      poolFilter={activePoolFilter}
+                      setPoolFilter={setResultPoolFilter}
+                      busy={poolBusy}
+                      disabledReason={
+                        poolsAllowed ? undefined : 'Open a sub-category folder to create pools for that division.'
+                      }
+                      onAutoSplit={(count) =>
+                        runPoolSplit(selectedResultEvent, selectedResultCategory, selectedResultSubcategory, count)
+                      }
+                      onClearPools={() =>
+                        runPoolSplit(selectedResultEvent, selectedResultCategory, selectedResultSubcategory, 0)
+                      }
+                      onRankPool={() =>
+                        runRankPool(
+                          targetEvId,
+                          filterRowsByPool(divisionRows, activePoolFilter),
+                          filterLabel
+                        )
+                      }
+                    />
+
                     <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-x-auto">
-                      <table className="w-full text-left border-collapse text-xs">
+                      <table className="w-full text-left border-collapse text-xs min-w-[860px]">
                         <thead>
                           <tr className="border-b bg-slate-50 text-[11px] font-black uppercase text-slate-400">
-                            <th className="py-3.5 px-5">#</th>
-                            <th className="py-3.5 px-5">ATHLETE</th>
-                            <th className="py-3.5 px-5">GENDER / AGE</th>
-                            <th className="py-3.5 px-5">TEAM</th>
-                            <th className="py-3.5 px-5">ASSIGNED POSITION</th>
-                            <th className="py-3.5 px-5">VISIBILITY</th>
-                            <th className="py-3.5 px-5 text-right">ACTION</th>
+                            <th className="py-3.5 px-4">#</th>
+                            <th className="py-3.5 px-4">ATHLETE</th>
+                            <th className="py-3.5 px-4">TEAM</th>
+                            {isAllAthletes && <th className="py-3.5 px-4">DIVISION</th>}
+                            <th className="py-3.5 px-4">POOL</th>
+                            <th className="py-3.5 px-4">SCORE</th>
+                            <th className="py-3.5 px-4">POSITION</th>
+                            <th className="py-3.5 px-4">VISIBILITY</th>
+                            <th className="py-3.5 px-4 text-right">ACTION</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y text-slate-700">
-                          {playersToDisplay.length === 0 ? (
+                          {rowsToDisplay.length === 0 ? (
                             <tr>
-                              <td colSpan={7} className="py-12 text-center text-slate-400 font-semibold space-y-1">
-                                <p className="font-bold text-slate-600">No athletes match this sub-division ({selectedResultSubcategory}) yet.</p>
-                                <p className="text-[11px] text-slate-400">
-                                  Go back to the <strong className="text-blue-600 cursor-pointer" onClick={() => setSelectedResultSubcategory('All Athletes')}>&quot;All Athletes&quot;</strong> folder to assign a medal to any player in this division.
+                              <td colSpan={isAllAthletes ? 9 : 8} className="py-12 text-center text-slate-400 font-semibold space-y-1">
+                                <p className="font-bold text-slate-600">
+                                  {divisionRows.length === 0
+                                    ? `No athletes match this sub-division (${selectedResultSubcategory}) yet.`
+                                    : 'No athletes in this pool view.'}
                                 </p>
+                                {divisionRows.length === 0 && !isAllAthletes && (
+                                  <p className="text-[11px] text-slate-400">
+                                    Go back to the <strong className="text-blue-600 cursor-pointer" onClick={() => setSelectedResultSubcategory(ALL_ATHLETES)}>&quot;All Athletes&quot;</strong> folder to see every athlete in this category.
+                                  </p>
+                                )}
                               </td>
                             </tr>
                           ) : (
-                            playersToDisplay.map((player: any, idx: number) => {
-                              const resMatch = results.find(
-                                (rs) =>
-                                  getEntityEventId(rs) === String(selectedResultEvent._id || selectedResultEvent.id) &&
-                                  rs.playerName === player.name
-                              );
-    
-                              return (
-                                <tr key={idx} className="hover:bg-slate-50 transition">
-                                  <td className="py-3.5 px-5 font-bold text-slate-400">{idx + 1}</td>
-                                  <td className="py-3.5 px-5 font-black text-slate-900">{player.name}</td>
-                                  <td className="py-3.5 px-5 text-slate-500">
-                                    {player.gender || 'Male'} {player.age ? `(${player.age} Yrs)` : ''}
-                                  </td>
-                                  <td className="py-3.5 px-5 font-bold text-slate-700">{player.teamName}</td>
-                                  <td className="py-3.5 px-5">
-                                    {resMatch ? (
-                                      <div className="inline-flex items-center gap-1.5">
-                                        <span className="px-3 py-1 bg-amber-400 text-slate-900 font-black text-xs rounded-full shadow-2xs">
-                                          {resMatch.position}
-                                        </span>
-                                        {resMatch.score && (
-                                          <span className="font-mono text-[11px] font-bold text-slate-500">
-                                            ({resMatch.score} pts)
-                                          </span>
-                                        )}
-                                      </div>
-                                    ) : (
-                                      <span className="text-slate-400 italic">Unassigned</span>
-                                    )}
-                                  </td>
-                                  <td className="py-3.5 px-5">
-                                    {resMatch ? (
+                            rowsToDisplay.map(({ row, result: resMatch }, idx) => (
+                              <tr key={row.key} className="hover:bg-slate-50 transition">
+                                <td className="py-3 px-4 font-bold text-slate-400">{idx + 1}</td>
+                                <td className="py-3 px-4">
+                                  <div className="font-black text-slate-900">{row.playerName}</div>
+                                  <div className="text-[11px] text-slate-400">
+                                    {row.gender || 'Male'} {row.age ? `· ${row.age} Yrs` : ''}
+                                  </div>
+                                </td>
+                                <td className="py-3 px-4 font-bold text-slate-700">{row.teamName}</td>
+                                {isAllAthletes && (
+                                  <td className="py-3 px-4 font-bold uppercase text-[11px] text-[#1E3A8A]">{row.subCategory}</td>
+                                )}
+                                <td className="py-3 px-4">
+                                  {poolsAllowed ? (
+                                    <select
+                                      value={row.pool ?? ''}
+                                      disabled={poolBusy}
+                                      onChange={(e) =>
+                                        runPoolAssign(targetEvId, row, e.target.value === '' ? null : Number(e.target.value))
+                                      }
+                                      aria-label={`Pool for ${row.playerName}`}
+                                      className="px-2 py-1 border border-slate-200 rounded-lg bg-white font-bold text-slate-700 text-[11px] outline-none disabled:opacity-60"
+                                    >
+                                      <option value="">Unassigned</option>
+                                      {Array.from({ length: Math.max(maxPool, row.pool || 0, 2) }, (_, i) => i + 1).map((p) => (
+                                        <option key={p} value={p}>
+                                          Pool {p}
+                                        </option>
+                                      ))}
+                                      {maxPool > 0 && <option value={maxPool + 1}>+ New Pool {maxPool + 1}</option>}
+                                    </select>
+                                  ) : (
+                                    <span className="text-[11px] font-bold text-slate-500">{poolLabel(row.pool)}</span>
+                                  )}
+                                </td>
+                                <td className="py-3 px-4 font-mono font-black text-slate-900">
+                                  {formatScore(resMatch?.score) || <span className="text-slate-300">—</span>}
+                                </td>
+                                <td className="py-3 px-4">
+                                  {resMatch?.position ? (
+                                    <ResultBadge position={resMatch.position} />
+                                  ) : (
+                                    <span className="text-slate-400 italic">{resMatch ? 'Pending' : 'Unassigned'}</span>
+                                  )}
+                                </td>
+                                <td className="py-3 px-4">
+                                  {resMatch ? (
+                                    <button
+                                      type="button"
+                                      onClick={async () => {
+                                        if (await handleToggleResult(String(resMatch._id))) {
+                                          showNotice('Result visibility updated.', 'success');
+                                        }
+                                      }}
+                                      className={`px-3 py-1 rounded-full text-[11px] font-black uppercase cursor-pointer transition border ${
+                                        resMatch.isPublished ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-800 border-amber-200'
+                                      }`}
+                                    >
+                                      {resMatch.isPublished ? '🌐 Published' : '🔒 Draft'}
+                                    </button>
+                                  ) : (
+                                    <span className="text-slate-400">—</span>
+                                  )}
+                                </td>
+                                <td className="py-3 px-4 text-right whitespace-nowrap">
+                                  <div className="inline-flex items-center gap-1.5">
+                                    {resMatch && (
                                       <button
                                         type="button"
-                                        onClick={() => handleToggleResult(resMatch._id)}
-                                        className={`px-3 py-1 rounded-full text-[11px] font-black uppercase cursor-pointer transition border ${
-                                          resMatch.isPublished ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-800 border-amber-200'
-                                        }`}
+                                        onClick={() => openResultCard(selectedResultEvent, resMatch)}
+                                        title="View / print result card"
+                                        className="px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 rounded-xl font-bold text-xs cursor-pointer transition inline-flex items-center gap-1"
                                       >
-                                        {resMatch.isPublished ? '🌐 Published (Live)' : '🔒 Private (Draft)'}
+                                        <FileText className="w-3.5 h-3.5" />
+                                        <span>Card</span>
                                       </button>
-                                    ) : (
-                                      <span className="text-slate-400">—</span>
                                     )}
-                                  </td>
-                                  <td className="py-3.5 px-5 text-right">
                                     <button
                                       type="button"
                                       onClick={() =>
-                                        setAssigningPlayer({
-                                          teamName: player.teamName,
-                                          playerName: player.name,
-                                          categoryId: selectedResultCategory._id,
-                                          categoryName: selectedResultCategory.name,
-                                          subCategory: isAllAthletes ? (resMatch?.subCategory || allSubs[0] || 'Open') : selectedResultSubcategory,
-                                          position: resMatch?.position || '1st (Gold 🥇)',
-                                          score: resMatch?.score || '9.85',
-                                          isPublished: resMatch ? Boolean(resMatch.isPublished) : false,
-                                        })
+                                        setAssigningPlayer({ slot: rowToScoringSlot(targetEvId, row), existing: resMatch || null })
                                       }
                                       className="px-3.5 py-1.5 bg-[#1E3A8A] hover:bg-blue-900 text-white rounded-xl font-bold text-xs cursor-pointer shadow-xs transition"
                                     >
-                                      {resMatch ? 'Edit Result' : 'Assign Medal'}
+                                      {resMatch ? 'Edit Result' : 'Score / Medal'}
                                     </button>
-                                  </td>
-                                </tr>
-                              );
-                            })
+                                  </div>
+                                </td>
+                              </tr>
+                            ))
                           )}
                         </tbody>
                       </table>
@@ -4225,11 +4387,11 @@ export default function AdminDashboardPage() {
       {/* MODAL: VIDEO PLAYER */}
       {activeVideoPlayer && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-sm animate-in fade-in"
+          className="fixed inset-0 z-50 flex items-start lg:items-center justify-center p-4 bg-slate-900/80 backdrop-blur-sm animate-in fade-in overflow-y-auto"
           onClick={() => setActiveVideoPlayer(null)}
         >
           <div
-            className="bg-white rounded-3xl max-w-4xl w-full p-6 shadow-2xl relative border border-slate-100 space-y-4 my-8"
+            className={`bg-white rounded-3xl ${activeVideoPlayer.registrationId ? 'max-w-6xl' : 'max-w-4xl'} w-full p-6 shadow-2xl relative border border-slate-100 space-y-4 my-8`}
             onClick={(e) => e.stopPropagation()}
           >
             {(() => {
@@ -4281,14 +4443,53 @@ export default function AdminDashboardPage() {
                     </div>
                   </div>
 
-                  <UniversalAthletePlayer
-                    videoUrl={activeVideoPlayer.url}
-                    videoProvider={activeVideoPlayer.videoProvider}
-                    youtubeId={activeVideoPlayer.youtubeId}
-                    title={`${activeVideoPlayer.playerName} - Routine Video`}
-                    autoPlay={true}
-                    className="w-full"
-                  />
+                  {(() => {
+                    const player = (
+                      <UniversalAthletePlayer
+                        videoUrl={activeVideoPlayer.url}
+                        videoProvider={activeVideoPlayer.videoProvider}
+                        youtubeId={activeVideoPlayer.youtubeId}
+                        title={`${activeVideoPlayer.playerName} - Routine Video`}
+                        autoPlay={true}
+                        className="w-full"
+                      />
+                    );
+                    if (!activeVideoPlayer.registrationId || !activeVideoPlayer.eventId) return player;
+
+                    // In-player scoring: saves to this exact athlete + category + sub-category entry.
+                    const scoringSlot: ScoringSlot = {
+                      eventId: activeVideoPlayer.eventId,
+                      registrationId: activeVideoPlayer.registrationId,
+                      athleteId: activeVideoPlayer.athleteId,
+                      athleteIndex: activeVideoPlayer.athleteIndex,
+                      playerName: activeVideoPlayer.playerName,
+                      teamName: activeVideoPlayer.teamName,
+                      categoryId: activeVideoPlayer.categoryId,
+                      categoryName: activeVideoPlayer.categoryName,
+                      categoryIndex: activeVideoPlayer.categoryIndex,
+                      subCategory: activeVideoPlayer.subName,
+                      pool: activeVideoPlayer.pool ?? null,
+                    };
+                    const slotResult = findSlotResult(results, scoringSlot);
+                    const videoEvent =
+                      events.find((ev) => String(ev._id) === String(activeVideoPlayer.eventId)) || selectedVideoEvent;
+                    return (
+                      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-4 items-start">
+                        {player}
+                        <ResultScoringPanel
+                          key={`${scoringSlot.registrationId}_${scoringSlot.athleteIndex}_${scoringSlot.categoryIndex}`}
+                          compact
+                          slot={scoringSlot}
+                          existing={slotResult}
+                          onSaved={(saved) => {
+                            upsertResultInState(saved);
+                            showNotice(`Result for ${saved.playerName} saved.`, 'success');
+                          }}
+                          onShowCard={(saved) => openResultCard(videoEvent, saved)}
+                        />
+                      </div>
+                    );
+                  })()}
                 </>
               );
             })()}
@@ -4405,93 +4606,55 @@ export default function AdminDashboardPage() {
           </div>
         </div>
       )}
-      {/* MODAL: ASSIGN MEDAL / RESULT */}
+      {/* MODAL: SCORE / MEDAL FOR ONE ATHLETE CATEGORY ENTRY */}
       {assigningPlayer && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in"
           onClick={() => setAssigningPlayer(null)}
         >
           <div
-            className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl relative border border-slate-100 space-y-5"
+            className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl relative border border-slate-100 space-y-4"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex justify-between items-center pb-3 border-b">
+            <div className="flex justify-between items-start pb-3 border-b">
               <div>
                 <span className="text-[11px] font-black uppercase text-amber-600 tracking-wider block">
                   Podium Ranking &amp; Medals
                 </span>
-                <h3 className="text-lg font-black text-slate-900">
-                  Assign Medal to {assigningPlayer.playerName}
-                </h3>
-                <p className="text-xs text-slate-500 mt-0.5">Team: {assigningPlayer.teamName}</p>
+                <h3 className="text-lg font-black text-slate-900">{assigningPlayer.slot.playerName}</h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  {assigningPlayer.slot.teamName} &middot; {assigningPlayer.slot.categoryName}
+                </p>
               </div>
               <button
                 type="button"
                 onClick={() => setAssigningPlayer(null)}
+                aria-label="Close"
                 className="p-1.5 text-slate-400 hover:text-slate-700 rounded-xl cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
-
-            <form onSubmit={handleAssignResult} className="space-y-4 text-xs font-semibold">
-              <div>
-                <label className="block text-slate-700 uppercase mb-1">Medal / Position *</label>
-                <select
-                  value={assigningPlayer.position}
-                  onChange={(e) => setAssigningPlayer({ ...assigningPlayer, position: e.target.value })}
-                  className="w-full px-3.5 py-2.5 border rounded-xl bg-white outline-none font-bold text-slate-800"
-                >
-                  <option value="1st (Gold 🥇)">1st Place (Gold 🥇)</option>
-                  <option value="2nd (Silver 🥈)">2nd Place (Silver 🥈)</option>
-                  <option value="3rd (Bronze 🥉)">3rd Place (Bronze 🥉)</option>
-                  <option value="Participant">Participant / Finisher</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-slate-700 uppercase mb-1">Performance Score (Optional)</label>
-                <input
-                  type="text"
-                  placeholder="e.g. 9.85 or 3-0"
-                  value={assigningPlayer.score}
-                  onChange={(e) => setAssigningPlayer({ ...assigningPlayer, score: e.target.value })}
-                  className="w-full px-3.5 py-2.5 border rounded-xl outline-none font-mono"
-                />
-              </div>
-
-              <div className="flex items-center gap-2 pt-2">
-                <input
-                  type="checkbox"
-                  id="modalIsPublished"
-                  checked={assigningPlayer.isPublished}
-                  onChange={(e) => setAssigningPlayer({ ...assigningPlayer, isPublished: e.target.checked })}
-                  className="w-4 h-4 text-blue-600 rounded border-slate-300 focus:ring-blue-500 cursor-pointer"
-                />
-                <label htmlFor="modalIsPublished" className="text-xs font-bold text-slate-700 cursor-pointer">
-                  Publish Live Immediately (Coach &amp; Public can view)
-                </label>
-              </div>
-
-              <div className="flex justify-end gap-2.5 pt-3 border-t">
-                <button
-                  type="button"
-                  onClick={() => setAssigningPlayer(null)}
-                  className="px-4 py-2 bg-slate-100 text-slate-700 rounded-xl font-bold cursor-pointer hover:bg-slate-200 transition"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 bg-[#1E3A8A] hover:bg-blue-900 text-white rounded-xl font-bold cursor-pointer transition shadow-xs"
-                >
-                  Save &amp; Assign
-                </button>
-              </div>
-            </form>
+            <ResultScoringPanel
+              key={`${assigningPlayer.slot.registrationId}_${assigningPlayer.slot.athleteIndex}_${assigningPlayer.slot.categoryIndex}`}
+              slot={assigningPlayer.slot}
+              existing={assigningPlayer.existing}
+              onSaved={(saved) => {
+                upsertResultInState(saved);
+                setAssigningPlayer((prev) => (prev ? { ...prev, existing: saved } : prev));
+                showNotice(
+                  `Result for ${saved.playerName} saved (${saved.isPublished ? 'Published Live' : 'Private Draft'}).`,
+                  'success'
+                );
+              }}
+              onShowCard={(saved) => openResultCard(selectedResultEvent, saved)}
+            />
           </div>
         </div>
       )}
+
+      {/* MODAL: PRINTABLE ATHLETE RESULT CARD */}
+      {resultCardData && <ResultCard data={resultCardData} onClose={() => setResultCardData(null)} />}
     </div>
   );
 }

@@ -210,6 +210,7 @@ export const getMatchingCategoryVideoSlots = (
         videoUrl: legacyRootUrl,
         videoProvider: player.videoProvider || null,
         youtubeId: player.youtubeId || null,
+        pool: player.pool ?? null,
       },
     ];
   }
@@ -234,6 +235,7 @@ export const getMatchingCategoryVideoSlots = (
     videoUrl: string;
     videoProvider: string | null;
     youtubeId: string | null;
+    pool: number | string | null;
   }> = [];
 
   rawCats.forEach((catItem: any, catIdx: number) => {
@@ -297,6 +299,8 @@ export const getMatchingCategoryVideoSlots = (
       videoUrl: resolvedUrl,
       videoProvider: resolvedProvider,
       youtubeId: resolvedYoutubeId,
+      // Pool written by the admin pool tools on this category entry
+      pool: isObj ? catItem.pool ?? null : null,
     });
   });
 

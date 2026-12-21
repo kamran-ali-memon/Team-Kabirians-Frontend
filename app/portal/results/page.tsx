@@ -12,6 +12,9 @@ import {
   Search, Menu
 } from 'lucide-react';
 import PortalSidebar from '@/components/PortalSidebar';
+import ResultBadge from '@/components/ResultBadge';
+import ResultCard, { type ResultCardData } from '@/components/ResultCard';
+import { findSlotResult, formatScore, medalKind } from '@/lib/results';
 
 export default function PortalResultsPage() {
   const router = useRouter();
@@ -39,6 +42,9 @@ export default function PortalResultsPage() {
   });
 
   const [registrations, setRegistrations] = useState<any[]>([]);
+  // Published results of this team head's athletes (one per athlete + category + sub-category)
+  const [myResults, setMyResults] = useState<any[]>([]);
+  const [resultCardData, setResultCardData] = useState<ResultCardData | null>(null);
   const [eventsMap, setEventsMap] = useState<{ [key: string]: any }>({});
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -188,31 +194,13 @@ export default function PortalResultsPage() {
         } catch (e2) {}
       }
 
-      // 1. Backend API se published results fetch karein
+      // Published results of this team's own athletes
       let publishedResults: any[] = [];
       try {
-        const resPub = await api.get('/admin/results');
-        const pubData = resPub.data?.data || resPub.data?.results || resPub.data || [];
+        const resPub = await api.get('/portal/results');
+        const pubData = resPub.data?.data || [];
         if (Array.isArray(pubData)) publishedResults = pubData;
       } catch (e) {}
-
-      // 2. LocalStorage fallback se bhi published results merge karein
-      if (typeof window !== 'undefined') {
-        const savedLocal = localStorage.getItem('tlp_official_results');
-        if (savedLocal) {
-          try {
-            const parsedLocal = JSON.parse(savedLocal);
-            parsedLocal.forEach((locRes: any) => {
-              if (locRes.isPublished) {
-                const exists = publishedResults.some(
-                  (pr: any) => String(pr.playerName).trim().toLowerCase() === String(locRes.playerName).trim().toLowerCase()
-                );
-                if (!exists) publishedResults.push(locRes);
-              }
-            });
-          } catch (e) {}
-        }
-      }
 
       const evMap: { [key: string]: any } = {};
       allEvents.forEach((ev: any) => {
@@ -233,39 +221,8 @@ export default function PortalResultsPage() {
         };
       });
 
-      myRegs = myRegs.map((reg: any) => {
-        const rawEv = reg.eventId || reg.event;
-        const evId = String(typeof rawEv === 'object' ? rawEv._id || rawEv.id : rawEv);
-
-        const updatedAthletes = (reg.athletes || []).map((ath: any) => {
-          const match = publishedResults.find(
-            (pr: any) => {
-              const matchesName = (pr.playerName || '').trim().toLowerCase() === (ath.name || '').trim().toLowerCase();
-              return matchesName && Boolean(pr.isPublished) === true;
-            }
-          );
-
-          if (match) {
-            return {
-              ...ath,
-              medal: match.position,
-              position: match.position,
-              result: match.position,
-              score: match.score || '9.85',
-            };
-          }
-          return {
-            ...ath,
-            medal: '',
-            position: '',
-            result: '',
-          };
-        });
-
-        return { ...reg, athletes: updatedAthletes };
-      });
-
       setEventsMap(evMap);
+      setMyResults(publishedResults);
       setRegistrations(myRegs);
     } catch (err) {
       console.error('Error fetching registered results:', err);
@@ -360,41 +317,78 @@ export default function PortalResultsPage() {
       map[evId].regs.push(reg);
       const teamAthletes = getAthletes(reg);
 
-      teamAthletes.forEach((ath: any) => {
-        const categoryKey =
-          ath.categoryName ||
-          ath.division ||
-          ath.subCategory ||
-          ath.weightCategory ||
-          'Standard Open Category';
+      teamAthletes.forEach((ath: any, athIdx: number) => {
+        const entries: any[] = (
+          Array.isArray(ath.selectedCategories) && ath.selectedCategories.length > 0
+            ? ath.selectedCategories
+            : Array.isArray(ath.categories)
+            ? ath.categories
+            : []
+        ).filter((c: any) => c && typeof c === 'object');
+        const slots =
+          entries.length > 0
+            ? entries.map((entry: any, catIdx: number) => ({
+                categoryIndex: catIdx,
+                categoryId: String(entry.categoryId || entry._id || ''),
+                categoryKey: entry.categoryName || entry.name || ath.categoryName || 'Standard Open Category',
+                subCategory: entry.subCategory || entry.division || ath.subCategory || '',
+                pool: entry.pool ?? null,
+              }))
+            : [
+                {
+                  categoryIndex: 0,
+                  categoryId: String(ath.categoryId || ''),
+                  categoryKey:
+                    ath.categoryName || ath.division || ath.subCategory || ath.weightCategory || 'Standard Open Category',
+                  subCategory: ath.subCategory || ath.division || ath.belt || '',
+                  pool: ath.pool ?? null,
+                },
+              ];
 
-        if (!map[evId].categoriesMap[categoryKey]) {
-          map[evId].categoriesMap[categoryKey] = [];
-        }
-
-        const athleteItem = {
-          ...ath,
-          teamName: reg.teamName || `${userProfile.name}'s Team`,
-          regId: reg._id,
-          categoryTitle: categoryKey,
-        };
-
-        map[evId].athletes.push(athleteItem);
-        map[evId].categoriesMap[categoryKey].push(athleteItem);
-
-        if (ev.isResultsPublished) {
-          const medal = (ath.medal || ath.position || ath.result || '').toLowerCase();
-          if (medal.includes('gold') || medal === '1' || medal === '1st') {
-            map[evId].goldCount += 1;
-            map[evId].totalMedals += 1;
-          } else if (medal.includes('silver') || medal === '2' || medal === '2nd') {
-            map[evId].silverCount += 1;
-            map[evId].totalMedals += 1;
-          } else if (medal.includes('bronze') || medal === '3' || medal === '3rd') {
-            map[evId].bronzeCount += 1;
-            map[evId].totalMedals += 1;
+        slots.forEach((slot) => {
+          const categoryKey = slot.categoryKey;
+          if (!map[evId].categoriesMap[categoryKey]) {
+            map[evId].categoriesMap[categoryKey] = [];
           }
-        }
+
+          const result = findSlotResult(myResults, {
+            eventId: evId,
+            registrationId: String(reg._id || ''),
+            athleteId: ath._id ? String(ath._id) : '',
+            playerName: ath.name,
+            teamName: reg.teamName,
+            categoryId: slot.categoryId,
+            categoryName: categoryKey,
+            categoryIndex: slot.categoryIndex,
+            subCategory: slot.subCategory,
+          });
+
+          const athleteItem = {
+            ...ath,
+            _rowKey: `${reg._id}_${athIdx}_${slot.categoryIndex}`,
+            subCategory: slot.subCategory || ath.subCategory,
+            teamName: reg.teamName || `${userProfile.name}'s Team`,
+            regId: reg._id,
+            categoryTitle: categoryKey,
+            medal: result?.position || '',
+            position: result?.position || '',
+            result: result?.position || '',
+            score: result ? result.score : '',
+            pool: result?.pool ?? slot.pool ?? null,
+            resultId: result?._id || '',
+          };
+
+          map[evId].athletes.push(athleteItem);
+          map[evId].categoriesMap[categoryKey].push(athleteItem);
+
+          if (ev.isResultsPublished) {
+            const kind = medalKind(athleteItem.medal);
+            if (kind === 'gold') map[evId].goldCount += 1;
+            if (kind === 'silver') map[evId].silverCount += 1;
+            if (kind === 'bronze') map[evId].bronzeCount += 1;
+            if (kind === 'gold' || kind === 'silver' || kind === 'bronze') map[evId].totalMedals += 1;
+          }
+        });
       });
     });
 
@@ -444,43 +438,19 @@ export default function PortalResultsPage() {
   });
 
   const renderMedalBadge = (ath: any) => {
-    const rawMedal = (ath.medal || ath.position || ath.result || '').toLowerCase();
-
-    if (rawMedal.includes('gold') || rawMedal === '1' || rawMedal === '1st') {
-      return (
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black uppercase bg-amber-50 text-amber-800 border border-amber-300">
-          <Medal className="w-3.5 h-3.5 text-amber-600 fill-amber-400" />
-          <span>1st Place (Gold 🥇)</span>
-        </span>
-      );
-    }
-    if (rawMedal.includes('silver') || rawMedal === '2' || rawMedal === '2nd') {
-      return (
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black uppercase bg-slate-100 text-slate-800 border border-slate-300">
-          <Medal className="w-3.5 h-3.5 text-slate-500 fill-slate-300" />
-          <span>2nd Place (Silver 🥈)</span>
-        </span>
-      );
-    }
-    if (rawMedal.includes('bronze') || rawMedal === '3' || rawMedal === '3rd') {
-      return (
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black uppercase bg-orange-50 text-orange-900 border border-orange-300">
-          <Medal className="w-3.5 h-3.5 text-amber-700 fill-orange-400" />
-          <span>3rd Place (Bronze 🥉)</span>
-        </span>
-      );
-    }
-    if (ath.score || ath.points) {
+    const position = ath.medal || ath.position || ath.result || '';
+    if (position) return <ResultBadge position={position} />;
+    if (formatScore(ath.score) || ath.points) {
       return (
         <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black uppercase bg-blue-50 text-blue-800 border border-blue-200">
           <Star className="w-3 h-3 text-blue-600" />
-          <span>Score: {ath.score || ath.points} Pts</span>
+          <span>Score: {formatScore(ath.score) || ath.points} Pts</span>
         </span>
       );
     }
     return (
       <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-black uppercase bg-slate-100 text-slate-600 border border-slate-200">
-        <span>Participant</span>
+        <span>Awaiting Result</span>
       </span>
     );
   };
@@ -964,7 +934,7 @@ export default function PortalResultsPage() {
                                 </thead>
                                 <tbody className="divide-y divide-slate-100 text-slate-700">
                                   {athleteList.map((ath: any, athIdx: number) => (
-                                    <tr key={ath._id || athIdx} className="hover:bg-slate-50/70 transition">
+                                    <tr key={ath._rowKey || ath._id || athIdx} className="hover:bg-slate-50/70 transition">
                                       <td className="py-3.5 px-3 font-bold text-slate-400">{athIdx + 1}</td>
                                       <td className="py-3.5 px-4 font-black text-slate-900">
                                         <div>{ath.name}</div>
@@ -976,9 +946,43 @@ export default function PortalResultsPage() {
                                         {ath.subCategory || ath.division || ath.belt || 'Standard'}
                                       </td>
                                       <td className="py-3.5 px-4">
-                                        {renderMedalBadge(ath)}
+                                        <div className="flex flex-col items-start gap-1">
+                                          {renderMedalBadge(ath)}
+                                          {ath.resultId && (formatScore(ath.score) || ath.pool) && (
+                                            <span className="text-[11px] font-bold text-slate-500">
+                                              {formatScore(ath.score) ? `${formatScore(ath.score)} pts` : ''}
+                                              {formatScore(ath.score) && ath.pool ? ' · ' : ''}
+                                              {ath.pool ? `Pool ${ath.pool}` : ''}
+                                            </span>
+                                          )}
+                                        </div>
                                       </td>
                                       <td className="py-3.5 px-4 text-right pr-6">
+                                        <div className="inline-flex flex-wrap justify-end items-center gap-1.5">
+                                        {ath.resultId && (
+                                          <button
+                                            type="button"
+                                            onClick={() =>
+                                              setResultCardData({
+                                                resultId: ath.resultId,
+                                                eventTitle: activeEventGroup.event.title,
+                                                eventDate: activeEventGroup.event.eventDate,
+                                                athleteName: ath.name,
+                                                teamName: ath.teamName,
+                                                categoryName: categoryName,
+                                                subCategory: ath.subCategory,
+                                                pool: ath.pool,
+                                                score: ath.score,
+                                                position: ath.position,
+                                                isPublished: true,
+                                              })
+                                            }
+                                            className="px-3.5 py-1.5 bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 rounded-xl font-bold text-xs transition cursor-pointer inline-flex items-center gap-1.5"
+                                          >
+                                            <FileText className="w-3.5 h-3.5" />
+                                            <span>Result Card</span>
+                                          </button>
+                                        )}
                                         <button
                                           type="button"
                                           onClick={() =>
@@ -994,6 +998,7 @@ export default function PortalResultsPage() {
                                           <Award className="w-3.5 h-3.5 text-amber-400" />
                                           <span>Print Certificate</span>
                                         </button>
+                                        </div>
                                       </td>
                                     </tr>
                                   ))}
@@ -1011,6 +1016,8 @@ export default function PortalResultsPage() {
           )}
         </main>
       </div>
+
+      {resultCardData && <ResultCard data={resultCardData} onClose={() => setResultCardData(null)} />}
 
       {/* PRINTABLE DIPLOMA MODAL */}
       {selectedCertificateAthlete && (

@@ -107,7 +107,7 @@ export const TERMS_SECTIONS: TermsSection[] = [
       {
         list: [
           'Videos can be submitted only for online events, and only while the organisers have opened video submissions for that event or for your team. Outside that period the portal does not accept submissions.',
-          'For each registered athlete you may either upload a video file (common formats such as MP4, MOV, WEBM or MKV, up to 500 MB) or provide a link to a video that you host yourself, such as a YouTube or Google Drive link.',
+          'For each registered athlete you may either upload a video file (common formats such as MP4, MOV, WEBM or MKV, up to 850 MB) or provide a link to a video that you host yourself, such as a YouTube or Google Drive link.',
           'The video must show the registered athlete performing for the category entered, and must meet any recording requirements set out in the event rule book.',
           'If you submit a link, make sure the organisers can open it (for example, it must not be set to Private) and that it stays available until results are published.',
           'Submitting a new video for the same athlete while submissions are open replaces the earlier submission in the portal. A video that was already uploaded to our YouTube channel is **not** deleted automatically when you replace it; contact us if you want the earlier upload removed.',

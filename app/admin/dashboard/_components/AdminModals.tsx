@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import api from '@/lib/api';
 import UniversalAthletePlayer, { getSafeExternalVideoUrl } from '@/components/UniversalAthletePlayer';
+import { RESULT_POSITIONS } from '@/lib/results';
 import {
   getAthletes,
   getRegId,
@@ -2086,10 +2087,11 @@ export default function AdminModals({
                   }
                   className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl bg-white outline-none font-bold text-slate-800 cursor-pointer"
                 >
-                  <option value="1st (Gold 🥇)">1st (Gold 🥇)</option>
-                  <option value="2nd (Silver 🥈)">2nd (Silver 🥈)</option>
-                  <option value="3rd (Bronze 🥉)">3rd (Bronze 🥉)</option>
-                  <option value="Special Award 🎖️">Special Award 🎖️</option>
+                  {RESULT_POSITIONS.map((p) => (
+                    <option key={p} value={p}>
+                      {p}
+                    </option>
+                  ))}
                 </select>
               </div>
 

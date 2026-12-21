@@ -6,9 +6,10 @@ import Image from 'next/image';
 import { ArrowRight, CalendarDays, Medal, Shield, Heart, Target } from 'lucide-react';
 import PublicFrame from '@/components/PublicFrame';
 import publicApi from '@/lib/publicApi';
+import { displayPosition } from '@/lib/results';
 
 type EventItem = { _id?: string; title: string; description?: string; eventDate?: string; status?: string; coverImageUrl?: string };
-type ResultItem = { _id?: string; playerName?: string; position?: string; score?: string; categoryName?: string; teamName?: string; eventId?: { title?: string; eventDate?: string } };
+type ResultItem = { _id?: string; playerName?: string; position?: string; score?: string | number | null; categoryName?: string; teamName?: string; eventId?: { title?: string; eventDate?: string } };
 
 export default function HomePage() {
   const [events, setEvents] = useState<EventItem[]>([]);
@@ -114,7 +115,7 @@ export default function HomePage() {
           {loading ? <div role="status" className="mt-5 h-56 animate-pulse rounded-2xl border border-black/10 bg-white"><span className="sr-only">Loading events…</span></div> : failed ? <p className="mt-6 rounded-xl bg-white p-5 text-sm text-black/60">Events are temporarily unavailable. Please try again shortly.</p> : eventPreview.length ? <ul className="mt-5 divide-y divide-black/10 rounded-2xl border border-black/10 bg-white px-5">{eventPreview.map((item, i) => <li key={item._id || `${item.title}-${i}`} className="flex gap-4 py-4"><CalendarDays className="mt-1 h-5 w-5 shrink-0 text-[#d51e2b]" /><div><h3 className="font-bold">{item.title}</h3><p className="mt-1 text-xs text-black/65">{item.eventDate ? new Date(item.eventDate).toLocaleDateString() : 'Date to be announced'} · {item.status || 'Event'}</p></div></li>)}</ul> : <p className="mt-6 rounded-xl bg-white p-5 text-sm text-black/60">No public events are listed yet.</p>}
         </div>
         <div><div className="flex items-end justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-[.2em] text-[#d51e2b]">Published standings</p><h2 className="mt-2 text-3xl font-black">Latest results</h2></div><Link href="/results" className="text-sm font-bold">All results →</Link></div>
-          {loading ? <div role="status" className="mt-5 h-56 animate-pulse rounded-2xl border border-black/10 bg-white"><span className="sr-only">Loading results…</span></div> : failed ? <p className="mt-6 rounded-xl bg-white p-5 text-sm text-black/60">Results are temporarily unavailable. Please try again shortly.</p> : resultPreview.length ? <ul className="mt-5 divide-y divide-black/10 rounded-2xl border border-black/10 bg-white px-5">{resultPreview.map((item, i) => <li key={item._id || `${item.playerName}-${i}`} className="flex gap-4 py-4"><Medal className="mt-1 h-5 w-5 shrink-0 text-[#d51e2b]" /><div><h3 className="font-bold">{item.playerName || 'Published result'}</h3><p className="mt-1 text-xs text-black/65">{[item.position, item.categoryName, item.eventId?.title].filter(Boolean).join(' · ')}</p></div></li>)}</ul> : <p className="mt-6 rounded-xl bg-white p-5 text-sm text-black/60">No published results are available yet.</p>}
+          {loading ? <div role="status" className="mt-5 h-56 animate-pulse rounded-2xl border border-black/10 bg-white"><span className="sr-only">Loading results…</span></div> : failed ? <p className="mt-6 rounded-xl bg-white p-5 text-sm text-black/60">Results are temporarily unavailable. Please try again shortly.</p> : resultPreview.length ? <ul className="mt-5 divide-y divide-black/10 rounded-2xl border border-black/10 bg-white px-5">{resultPreview.map((item, i) => <li key={item._id || `${item.playerName}-${i}`} className="flex gap-4 py-4"><Medal className="mt-1 h-5 w-5 shrink-0 text-[#d51e2b]" /><div><h3 className="font-bold">{item.playerName || 'Published result'}</h3><p className="mt-1 text-xs text-black/65">{[displayPosition(item.position), item.categoryName, item.eventId?.title].filter(Boolean).join(' · ')}</p></div></li>)}</ul> : <p className="mt-6 rounded-xl bg-white p-5 text-sm text-black/60">No published results are available yet.</p>}
         </div>
       </section>
 
