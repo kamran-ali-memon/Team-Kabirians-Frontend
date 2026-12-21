@@ -47,6 +47,7 @@ import ResultScoringPanel, { type ScoringSlot } from './_components/ResultScorin
 import PoolControls from './_components/PoolControls';
 import ResultCard, { type ResultCardData } from '@/components/ResultCard';
 import ResultBadge from '@/components/ResultBadge';
+import { collectResultRows, exportResultsSheet, exportTeamMedalTally } from './_utils/resultExports';
 import { findSlotResult, formatScore, poolLabel, sortByScoreDesc } from '@/lib/results';
 
 export default function AdminDashboardPage() {
@@ -2548,6 +2549,65 @@ export default function AdminDashboardPage() {
                       </div>
                     );
                   })}
+                </div>
+              )}
+
+              {/* EXCEL (CSV) EXPORTS */}
+              {selectedResultEvent && (
+                <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <FileSpreadsheet className="w-5 h-5 text-emerald-600" />
+                    <div>
+                      <span className="text-[11px] font-black uppercase text-slate-400 tracking-wider block">Excel Export</span>
+                      <span className="text-xs font-bold text-slate-700">Download results as a sheet that opens in Excel</span>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {selectedResultCategory && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          exportResultsSheet(
+                            selectedResultEvent,
+                            collectResultRows(registrations, categories, results, selectedResultEvent, selectedResultCategory),
+                            selectedResultCategory.name
+                          )
+                        }
+                        className="px-3.5 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        <span>This Category</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        exportResultsSheet(
+                          selectedResultEvent,
+                          collectResultRows(registrations, categories, results, selectedResultEvent),
+                          'All Categories'
+                        )
+                      }
+                      className="px-3.5 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>All Categories (Overall)</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        exportTeamMedalTally(
+                          selectedResultEvent,
+                          collectResultRows(registrations, categories, results, selectedResultEvent),
+                          false
+                        )
+                      }
+                      className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition shadow-xs"
+                    >
+                      <Trophy className="w-3.5 h-3.5" />
+                      <span>Team-wise Medal Tally</span>
+                    </button>
+                  </div>
                 </div>
               )}
 
