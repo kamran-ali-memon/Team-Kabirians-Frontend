@@ -46,6 +46,7 @@ import {
 import ResultScoringPanel, { type ScoringSlot } from './_components/ResultScoringPanel';
 import PoolControls from './_components/PoolControls';
 import ResultCard, { type ResultCardData } from '@/components/ResultCard';
+import PoolResultCard, { type PoolResultCardData } from '@/components/PoolResultCard';
 import ResultBadge from '@/components/ResultBadge';
 import { collectResultRows, exportResultsSheet, exportTeamMedalTally } from './_utils/resultExports';
 import { findSlotResult, formatScore, poolLabel, sortByScoreDesc } from '@/lib/results';
@@ -188,6 +189,7 @@ export default function AdminDashboardPage() {
     existing: any | null;
   } | null>(null);
   const [resultCardData, setResultCardData] = useState<ResultCardData | null>(null);
+  const [poolCardData, setPoolCardData] = useState<PoolResultCardData | null>(null);
   // Pool tab per division (event + category + sub-category); each division starts on "All".
   const [resultPoolFilters, setResultPoolFilters] = useState<Record<string, PoolFilter>>({});
   const resultDivisionKey = `${selectedResultEvent?._id || ''}|${selectedResultCategory?._id || ''}|${selectedResultSubcategory || ''}`;
@@ -298,7 +300,7 @@ export default function AdminDashboardPage() {
   const fetchAdminData = async (silent = false) => {
     try {
       if (!silent) setLoading(true);
-      const res = await api.get('/admin/dashboard');
+      const res = await api.get('/admin/dashboard', { skipCache: silent });
       if (res.data?.success) {
         const d = res.data.data;
         setRegistrations(d.registrations || []);
@@ -1033,6 +1035,42 @@ export default function AdminDashboardPage() {
       score: result?.score,
       position: result?.position,
       isPublished: Boolean(result?.isPublished),
+    });
+  };
+
+  const openPoolResultCard = (
+    event: any,
+    category: any,
+    subCategory: string,
+    divisionRows: DivisionSlotRow[],
+    targetPool: PoolFilter
+  ) => {
+    const eventId = String(event?._id || event?.id || '');
+    const poolRows = filterRowsByPool(divisionRows, targetPool);
+    const label =
+      typeof targetPool === 'number'
+        ? `POOL ${targetPool}`
+        : targetPool === 'unassigned'
+        ? 'UNASSIGNED'
+        : 'DIVISION RESULT';
+
+    setPoolCardData({
+      eventTitle: event?.title || 'Tournament',
+      eventDate: event?.eventDate || null,
+      categoryName: category?.name || '',
+      subCategory,
+      poolLabel: label,
+      entries: poolRows.map((row) => {
+        const resMatch = getSlotResult(eventId, row);
+        return {
+          key: row.key,
+          playerName: row.playerName,
+          teamName: row.teamName,
+          score: resMatch?.score ?? null,
+          position: resMatch?.position || '',
+          isPublished: Boolean(resMatch?.isPublished),
+        };
+      }),
     });
   };
 
@@ -2860,6 +2898,15 @@ export default function AdminDashboardPage() {
                           targetEvId,
                           filterRowsByPool(divisionRows, activePoolFilter),
                           filterLabel
+                        )
+                      }
+                      onGeneratePoolCard={(pool) =>
+                        openPoolResultCard(
+                          selectedResultEvent,
+                          selectedResultCategory,
+                          selectedResultSubcategory,
+                          divisionRows,
+                          pool
                         )
                       }
                     />
@@ -4715,6 +4762,9 @@ export default function AdminDashboardPage() {
 
       {/* MODAL: PRINTABLE ATHLETE RESULT CARD */}
       {resultCardData && <ResultCard data={resultCardData} onClose={() => setResultCardData(null)} />}
+
+      {/* MODAL: PRINTABLE POOL RESULT ANNOUNCEMENT CARD */}
+      {poolCardData && <PoolResultCard data={poolCardData} onClose={() => setPoolCardData(null)} />}
     </div>
   );
 }

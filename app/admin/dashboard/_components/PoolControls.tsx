@@ -1,13 +1,13 @@
 'use client';
 
 import { useState } from 'react';
-import { Layers, Shuffle, Trophy, XCircle } from 'lucide-react';
+import { Layers, Printer, Shuffle, Trophy, XCircle } from 'lucide-react';
 import { POOL_COUNT_OPTIONS } from '@/lib/results';
 import type { PoolFilter } from '../_utils/resultRows';
 
 /**
- * Pool bar for one division: choose a pool count and auto-split, clear pools, filter by pool and
- * (optionally) award medals inside the selected pool by score.
+ * Pool bar for one division: choose a pool count and auto-split, clear pools, filter by pool,
+ * award medals inside the selected pool by score, and generate a pool-wise result card.
  */
 export default function PoolControls({
   rows,
@@ -16,6 +16,7 @@ export default function PoolControls({
   onAutoSplit,
   onClearPools,
   onRankPool,
+  onGeneratePoolCard,
   busy = false,
   disabledReason,
 }: {
@@ -25,6 +26,7 @@ export default function PoolControls({
   onAutoSplit: (poolCount: number) => void;
   onClearPools: () => void;
   onRankPool?: () => void;
+  onGeneratePoolCard?: (pool: PoolFilter) => void;
   busy?: boolean;
   disabledReason?: string;
 }) {
@@ -125,10 +127,50 @@ export default function PoolControls({
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100">
-        {tab('all', 'All', rows.length)}
-        {poolNumbers.map((p) => tab(p, `Pool ${p}`, countFor(p)))}
-        {maxPool > 0 && tab('unassigned', 'Unassigned', unassigned)}
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {tab('all', 'All', rows.length)}
+          {poolNumbers.map((p) => tab(p, `Pool ${p}`, countFor(p)))}
+          {maxPool > 0 && tab('unassigned', 'Unassigned', unassigned)}
+        </div>
+
+        {onGeneratePoolCard && rows.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            {typeof poolFilter === 'number' ? (
+              <button
+                type="button"
+                onClick={() => onGeneratePoolCard(poolFilter)}
+                className="px-3.5 py-1.5 bg-[#0B132B] hover:bg-slate-800 text-white rounded-xl text-[11px] font-black inline-flex items-center gap-1.5 cursor-pointer transition shadow-xs"
+              >
+                <Printer className="w-3.5 h-3.5" />
+                <span>Generate Pool {poolFilter} Result Card</span>
+              </button>
+            ) : maxPool === 0 ? (
+              <button
+                type="button"
+                onClick={() => onGeneratePoolCard('all')}
+                className="px-3.5 py-1.5 bg-[#0B132B] hover:bg-slate-800 text-white rounded-xl text-[11px] font-black inline-flex items-center gap-1.5 cursor-pointer transition shadow-xs"
+              >
+                <Printer className="w-3.5 h-3.5" />
+                <span>Generate Pool Result Card</span>
+              </button>
+            ) : (
+              <div className="inline-flex flex-wrap items-center gap-1.5">
+                {poolNumbers.map((p) => (
+                  <button
+                    key={`card-${p}`}
+                    type="button"
+                    onClick={() => onGeneratePoolCard(p)}
+                    className="px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer transition"
+                  >
+                    <Printer className="w-3 h-3" />
+                    <span>Pool {p} Card</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );
