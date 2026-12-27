@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useMemo, Fragment } from 'react';
+import { useEffect, useRef, useState, useMemo, Fragment } from 'react';
 import { useRouter } from 'next/navigation';
 import api from '@/lib/api';
 import { matchesSearch, normalizeQuery } from '@/lib/search';
@@ -54,6 +54,9 @@ import { findSlotResult, formatScore, poolLabel, sortByScoreDesc } from '@/lib/r
 export default function AdminDashboardPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
+  const [hasLoaded, setHasLoaded] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const fetchInFlight = useRef(false);
 
   // Active Navigation Tab
   const [activeNav, setActiveNav] = useState<
@@ -292,17 +295,22 @@ export default function AdminDashboardPage() {
   useEffect(() => {
     fetchAdminData();
     const interval = setInterval(() => {
+      // Skip hidden tabs and never stack a poll on top of a slow one.
+      if (document.hidden || fetchInFlight.current) return;
       fetchAdminData(true);
     }, 15000);
     return () => clearInterval(interval);
   }, []);
 
   const fetchAdminData = async (silent = false) => {
+    fetchInFlight.current = true;
     try {
       if (!silent) setLoading(true);
       const res = await api.get('/admin/dashboard', { skipCache: silent });
       if (res.data?.success) {
         const d = res.data.data;
+        setHasLoaded(true);
+        setLoadFailed(false);
         setRegistrations(d.registrations || []);
         setEvents(d.events || []);
         setCategories(d.categories || []);
@@ -367,7 +375,9 @@ export default function AdminDashboardPage() {
       }
     } catch (err: any) {
       if (err.response?.status === 401) router.replace('/admin/login');
+      else setLoadFailed(true);
     } finally {
+      fetchInFlight.current = false;
       if (!silent) setLoading(false);
     }
   };
@@ -1870,6 +1880,19 @@ export default function AdminDashboardPage() {
         </header>
 
         <main className="p-8 space-y-6 flex-1 overflow-y-auto print:hidden">
+          {loadFailed && (
+            <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-5 py-4 text-sm text-amber-900">
+              <span className="flex items-center gap-2 font-semibold">
+                <AlertTriangle className="w-5 h-5 shrink-0" />
+                {hasLoaded
+                  ? 'Could not refresh. You are seeing the last data that loaded.'
+                  : 'Could not load data from the server. Your records are not deleted. Retrying automatically.'}
+              </span>
+              <button type="button" onClick={() => fetchAdminData()} disabled={loading} className="px-4 py-2 rounded-xl bg-amber-900 text-white text-xs font-bold cursor-pointer disabled:opacity-60">
+                {loading ? 'Loading...' : 'Try again'}
+              </button>
+            </div>
+          )}
           {inlineConfirmation && (
             <div 
               className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in"
@@ -1951,7 +1974,7 @@ export default function AdminDashboardPage() {
                   <div key={idx} className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs">
                     <div className={`w-10 h-10 rounded-xl ${k.bg} text-white flex items-center justify-center mb-3`}><k.icon className="w-5 h-5" /></div>
                     <div className="text-[11px] font-bold text-slate-500 uppercase">{k.label}</div>
-                    <div className="text-2xl font-black text-slate-900 mt-1">{k.val}</div>
+                    <div className="text-2xl font-black text-slate-900 mt-1">{hasLoaded ? k.val : '–'}</div>
                     <div className="text-[11px] text-emerald-600 font-bold mt-1">{k.trend}</div>
                   </div>
                 ))}
