@@ -32,6 +32,7 @@ import {
   getEntityEventId,
   getPlayerVideoUrl,
   groupRegistrationsByTeam,
+  isInternationalReg,
   downloadReceiptImage,
 } from './_utils/adminHelpers';
 import {
@@ -46,7 +47,8 @@ import {
 import ResultScoringPanel, { type ScoringSlot } from './_components/ResultScoringPanel';
 import PoolControls from './_components/PoolControls';
 import ResultCard, { type ResultCardData } from '@/components/ResultCard';
-import PoolResultCard, { type PoolResultCardData } from '@/components/PoolResultCard';
+import ResultCardEditor from './_components/ResultCardEditor';
+import { pickWinners, type ResultCardSeed } from './_utils/resultCardSeed';
 import ResultBadge from '@/components/ResultBadge';
 import { collectResultRows, exportResultsSheet, exportTeamMedalTally } from './_utils/resultExports';
 import { findSlotResult, formatScore, poolLabel, sortByScoreDesc } from '@/lib/results';
@@ -192,7 +194,7 @@ export default function AdminDashboardPage() {
     existing: any | null;
   } | null>(null);
   const [resultCardData, setResultCardData] = useState<ResultCardData | null>(null);
-  const [poolCardData, setPoolCardData] = useState<PoolResultCardData | null>(null);
+  const [poolCardSeed, setPoolCardSeed] = useState<ResultCardSeed | null>(null);
   // Pool tab per division (event + category + sub-category); each division starts on "All".
   const [resultPoolFilters, setResultPoolFilters] = useState<Record<string, PoolFilter>>({});
   const resultDivisionKey = `${selectedResultEvent?._id || ''}|${selectedResultCategory?._id || ''}|${selectedResultSubcategory || ''}`;
@@ -1056,31 +1058,30 @@ export default function AdminDashboardPage() {
     targetPool: PoolFilter
   ) => {
     const eventId = String(event?._id || event?.id || '');
-    const poolRows = filterRowsByPool(divisionRows, targetPool);
-    const label =
-      typeof targetPool === 'number'
-        ? `POOL ${targetPool}`
-        : targetPool === 'unassigned'
-        ? 'UNASSIGNED'
-        : 'DIVISION RESULT';
+    const entries = filterRowsByPool(divisionRows, targetPool).map((row) => {
+      const result = getSlotResult(eventId, row);
+      const reg = registrations.find((r) => getRegId(r) === row.registrationId);
+      const athlete = getAthletes(reg)[row.athleteIndex];
+      return {
+        athleteId: row.athleteId,
+        playerName: row.playerName,
+        teamName: row.teamName,
+        country: athlete?.country || reg?.country || reg?.teamCountry || '',
+        city: athlete?.city || reg?.city || '',
+        isInternational: isInternationalReg(reg),
+        position: result?.position,
+        score: result?.score,
+      };
+    });
 
-    setPoolCardData({
+    setPoolCardSeed({
+      eventId,
       eventTitle: event?.title || 'Tournament',
-      eventDate: event?.eventDate || null,
+      categoryId: String(category?._id || ''),
       categoryName: category?.name || '',
       subCategory,
-      poolLabel: label,
-      entries: poolRows.map((row) => {
-        const resMatch = getSlotResult(eventId, row);
-        return {
-          key: row.key,
-          playerName: row.playerName,
-          teamName: row.teamName,
-          score: resMatch?.score ?? null,
-          position: resMatch?.position || '',
-          isPublished: Boolean(resMatch?.isPublished),
-        };
-      }),
+      pool: typeof targetPool === 'number' ? targetPool : null,
+      ...pickWinners(entries),
     });
   };
 
@@ -4786,8 +4787,10 @@ export default function AdminDashboardPage() {
       {/* MODAL: PRINTABLE ATHLETE RESULT CARD */}
       {resultCardData && <ResultCard data={resultCardData} onClose={() => setResultCardData(null)} />}
 
-      {/* MODAL: PRINTABLE POOL RESULT ANNOUNCEMENT CARD */}
-      {poolCardData && <PoolResultCard data={poolCardData} onClose={() => setPoolCardData(null)} />}
+      {/* MODAL: OFFICIAL RESULT CARD OF A DIVISION / POOL (edit, publish, download, print) */}
+      {poolCardSeed && (
+        <ResultCardEditor seed={poolCardSeed} onClose={() => setPoolCardSeed(null)} onNotice={showNotice} />
+      )}
     </div>
   );
 }

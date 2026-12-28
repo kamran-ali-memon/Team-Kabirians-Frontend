@@ -7,7 +7,7 @@ import type { PoolFilter } from '../_utils/resultRows';
 
 /**
  * Pool bar for one division: choose a pool count and auto-split, clear pools, filter by pool,
- * award medals inside the selected pool by score, and generate a pool-wise result card.
+ * award medals inside the selected pool by score, and open the pool's official result card.
  */
 export default function PoolControls({
   rows,

@@ -1,0 +1,48 @@
+// Shared shape of a finalised result card (admin editor, public pages, backend ResultCard model).
+
+export const CARD_POSITIONS = ['Gold', 'Silver', '1st Bronze', '2nd Bronze'] as const;
+export type CardPosition = (typeof CARD_POSITIONS)[number];
+
+export interface ResultCardRow {
+  position: CardPosition;
+  name: string;
+  team: string;
+  city: string;
+  countryCode: string;
+  athleteId?: string;
+}
+
+export interface ResultCardContent {
+  categoryName: string;
+  subCategory: string;
+  pool: number | null;
+  declaredBy: string;
+  rows: ResultCardRow[];
+}
+
+/** A card as the admin API returns it. */
+export interface SavedResultCard extends ResultCardContent {
+  _id: string;
+  categoryId: string;
+  published: boolean;
+}
+
+export interface PublicResultCard extends ResultCardContent {
+  _id: string;
+  event: { _id: string; title: string; eventDate?: string };
+  categoryId: string;
+  updatedAt?: string;
+}
+
+const ALL_ATHLETES = 'all athletes';
+
+/** Division name for display; '' when the card covers the whole category. */
+export const cardDivision = (subCategory: string): string =>
+  subCategory.trim().toLowerCase() === ALL_ATHLETES ? '' : subCategory.trim();
+
+/** e.g. "SPEED PUNCHING MALE • UNDER 7 • POOL 1" */
+export const cardTitle = (card: Pick<ResultCardContent, 'categoryName' | 'subCategory' | 'pool'>): string =>
+  [card.categoryName.replace(/[()]/g, ''), cardDivision(card.subCategory), card.pool ? `Pool ${card.pool}` : '']
+    .filter(Boolean)
+    .join(' • ')
+    .toUpperCase();

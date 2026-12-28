@@ -7,6 +7,7 @@ import { CalendarDays, Layers3, Medal } from 'lucide-react';
 import PublicFrame from '@/components/PublicFrame';
 import publicApi from '@/lib/publicApi';
 import PublicPageHero from '@/components/PublicPageHero';
+import PublishedResultCards, { usePublishedResultCards } from '@/components/PublishedResultCards';
 
 type ResultEvent = {
   _id: string;
@@ -38,6 +39,7 @@ export default function ResultsPage() {
   const [events, setEvents] = useState<ResultEvent[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const { cards, status: cardsStatus } = usePublishedResultCards();
   const load = useCallback(async () => {
     try {
       const response = await publicApi.get('/public/results/events');
@@ -57,7 +59,12 @@ export default function ResultsPage() {
 
   return <PublicFrame>
     <PublicPageHero eyebrow="Competition record" title="Results & achievements" description="Explore published standings and celebrate the athletes who have represented Team Kabirians." image="/assets/Welcome Ceremony after winning Three Golds Medal from United States Of America/WhatsApp Image 2026-10-25 at 2.24.18 PM.jpeg" imageAlt="Team celebrating an international Taekwondo achievement" />
+    <section className="mx-auto w-full max-w-7xl px-4 pt-8 sm:px-8 sm:pt-10 lg:pt-14">
+      <h2 className="mb-5 text-2xl font-black">Medal winners</h2>
+      <PublishedResultCards cards={cards} status={cardsStatus} />
+    </section>
     <section className="mx-auto min-h-[32rem] w-full max-w-7xl px-4 py-8 sm:px-8 sm:py-10 lg:py-14">
+      <h2 className="mb-5 text-2xl font-black">Results by event</h2>
       {loading ? <div role="status" aria-label="Loading results" className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">{[0, 1, 2].map((i) => <div key={i} className="h-64 animate-pulse rounded-2xl border border-black/10 bg-white" />)}<span className="sr-only">Loading results…</span></div>
         : error ? <div role="alert" className="rounded-xl border border-red-200 bg-white p-6 text-sm">Results couldn’t be loaded. Please refresh to try again.</div>
         : events.length === 0 ? <div className="rounded-2xl border border-black/10 bg-white p-10 text-center"><Medal className="mx-auto h-9 w-9 text-red-600" /><h2 className="mt-4 text-xl font-bold">No results to display yet</h2><p className="mt-2 text-sm text-black/60">Completed events will appear here when the results list is available.</p></div>
