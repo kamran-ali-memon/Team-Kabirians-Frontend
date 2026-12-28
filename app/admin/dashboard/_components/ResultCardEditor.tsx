@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { isAxiosError } from 'axios';
 import { AlertTriangle, Download, Globe, Lock, Printer, RefreshCw, X } from 'lucide-react';
 import api from '@/lib/api';
-import ResultCardCanvas, { CARD_HEIGHT, CARD_WIDTH } from '@/components/ResultCardCanvas';
+import ResultCardCanvas, { CARD_SIZE } from '@/components/ResultCardCanvas';
 import {
   CARD_POSITIONS,
   cardTitle,
@@ -17,7 +17,9 @@ import { COUNTRIES, countryName, detectCountry } from '@/utils/countryFlag';
 import type { ResultCardSeed } from '../_utils/resultCardSeed';
 
 const ROOT_ID = 'result-card-editor-root';
-const EXPORT_SCALE = 3;
+// The PNG is rendered at half the design size, times 4 = 3176 x 3176 px (the high-res template 1:1).
+const EXPORT_NODE_SIZE = CARD_SIZE / 2;
+const EXPORT_SCALE = 4;
 
 interface EditorRow {
   name: string;
@@ -188,7 +190,7 @@ export default function ResultCardEditor({
     setBusy('download');
     try {
       const { toBlob } = await import('html-to-image');
-      const options = { pixelRatio: EXPORT_SCALE, width: CARD_WIDTH, height: CARD_HEIGHT };
+      const options = { pixelRatio: EXPORT_SCALE, width: EXPORT_NODE_SIZE, height: EXPORT_NODE_SIZE };
       // Safari paints embedded images only from the second render on.
       if (/^((?!chrome|android).)*safari/i.test(navigator.userAgent)) await toBlob(exportRef.current, options);
       const blob = await toBlob(exportRef.current, options);
@@ -288,7 +290,7 @@ export default function ResultCardEditor({
         <div className="print-plain grid items-start gap-6 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
           <div className="print-plain lg:sticky lg:top-0">
             <div className="print-plain overflow-hidden rounded-xl border border-slate-200">
-              <ResultCardCanvas card={card} />
+              <ResultCardCanvas card={card} highRes />
             </div>
             <div className="no-print mt-3 flex flex-wrap gap-2">
               <button
@@ -481,8 +483,8 @@ export default function ResultCardEditor({
 
       {/* Fixed-size copy used for the PNG, so the image is identical whatever the screen size. */}
       <div aria-hidden="true" className="no-print pointer-events-none fixed top-0 left-[-9999px]">
-        <div ref={exportRef} style={{ width: CARD_WIDTH, height: CARD_HEIGHT }}>
-          <ResultCardCanvas card={card} />
+        <div ref={exportRef} style={{ width: EXPORT_NODE_SIZE, height: EXPORT_NODE_SIZE }}>
+          <ResultCardCanvas card={card} highRes />
         </div>
       </div>
     </div>,

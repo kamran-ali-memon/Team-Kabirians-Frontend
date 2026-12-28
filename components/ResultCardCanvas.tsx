@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useId } from 'react';
+import { GLYPHS, KERNS } from '@/lib/cardFont';
 import { CARD_POSITIONS, cardTitle, type ResultCardContent } from '@/lib/resultCards';
 import { flagUrl } from '@/utils/countryFlag';
 
@@ -9,53 +10,79 @@ import { flagUrl } from '@/utils/countryFlag';
  * It is one SVG in the template's own pixel coordinates, so every overlay keeps its exact place at any
  * size (phone, desktop, print, PNG export).
  */
-export const CARD_WIDTH = 589;
-export const CARD_HEIGHT = 595;
-const TEMPLATE_HEIGHT = 598;
-// The template file has a grey sliver above the artwork; the card starts just below it.
-const TOP_TRIM = TEMPLATE_HEIGHT - CARD_HEIGHT;
+export const CARD_SIZE = 1588;
 
-const FONT_NAME = 'Archivo Card';
-const FONT_STACK = `"${FONT_NAME}", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif`;
-const FONT_WEIGHT = 800;
-const WORD_SPACING = 0.1; // em, added to the font's narrow space
+// Text is drawn as letter outlines, not with a web font: browsers distort small bold text, and outlines look
+// the same on every device and in the PNG. This font is used only for scripts the outlines lack (e.g. Urdu).
+const FALLBACK_FONT = { family: '"Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif', weight: 700 };
+const OUTLINE = 18; // 1/1000 em; the lettering in the Canva design is slightly heavier than Syne Bold
 
 // Measured on the template: vertical centre of each bar, and the columns under NAME / TEAM / CITY.
-const ROW_CENTERS = [239, 292, 345, 398];
-const FLAG_BOX = { x: 44, width: 36, height: 30 };
+const ROW_CENTERS = [628.5, 770, 911.5, 1053];
+const FLAG = { centerX: 174.5, radius: 40 };
 const COLUMNS = {
-  name: { x: 98, width: 138, size: 14, fill: '#ffffff' },
-  team: { x: 243, width: 109, size: 11, fill: '#f3efe2' },
-  city: { x: 359, width: 109, size: 11, fill: '#f3efe2' },
+  name: { x: 271, width: 362, size: 36 },
+  team: { x: 655, width: 292, size: 32 },
+  city: { x: 967, width: 288, size: 32 },
 };
-const DECLARED = { x: 280, width: 178, centerY: 437.5, size: 13 };
-const BADGE = { centerX: CARD_WIDTH / 2, centerY: 187.5, height: 14.5, width: 470, size: 8.5 };
+const DECLARED = { x: 750, width: 480, centerY: 1158, size: 40 };
+const BADGE = { centerX: CARD_SIZE / 2, centerY: 491, height: 44, width: 1300, size: 25, padding: 28 };
+
+const canDraw = (text: string) => [...text].every((char) => char in GLYPHS);
+
+const baseLetter = (char: string) => char.normalize('NFD')[0];
+
+/** Letters of a line with their x positions, in 1/1000 em. */
+const layOut = (text: string) => {
+  let x = 0;
+  let previous = '';
+  const letters = [...text].map((char) => {
+    x += KERNS[previous + baseLetter(char)] || 0;
+    const letter = { x, path: GLYPHS[char][1] };
+    x += GLYPHS[char][0];
+    previous = baseLetter(char);
+    return letter;
+  });
+  return { letters, width: x };
+};
 
 let measureContext: CanvasRenderingContext2D | null = null;
 
 /** Width of the text at font size 1. */
 const unitWidth = (text: string): number => {
+  if (canDraw(text)) return layOut(text).width / 1000;
   if (typeof document !== 'undefined') measureContext ??= document.createElement('canvas').getContext('2d');
   if (!measureContext) return text.length * 0.65;
-  measureContext.font = `${FONT_WEIGHT} 100px ${FONT_STACK}`;
-  const spaces = text.split(' ').length - 1;
-  return measureContext.measureText(text).width / 100 + spaces * WORD_SPACING;
+  measureContext.font = `${FALLBACK_FONT.weight} 100px ${FALLBACK_FONT.family}`;
+  return measureContext.measureText(text).width / 100;
 };
 
-/** Largest size at which the text fits the width: on one line, or two when that is clearly bigger. */
-const fitText = (text: string, width: number, maxSize: number, allowTwoLines: boolean) => {
-  const single = Math.min(maxSize, width / Math.max(unitWidth(text), 0.01));
-  const words = text.split(' ');
-  if (!allowTwoLines || single >= maxSize * 0.8 || words.length < 2) return { lines: [text], size: single };
-
-  let best = { lines: [text], width: Infinity };
+/** Splits the words into at most `count` lines so that the widest line is as narrow as possible. */
+const splitLines = (words: string[], count: number): { lines: string[]; width: number } => {
+  const whole = words.join(' ');
+  let best = { lines: [whole], width: unitWidth(whole) };
+  if (count === 1) return best;
   for (let i = 1; i < words.length; i++) {
-    const lines = [words.slice(0, i).join(' '), words.slice(i).join(' ')];
-    const widest = Math.max(...lines.map(unitWidth));
-    if (widest < best.width) best = { lines, width: widest };
+    const first = words.slice(0, i).join(' ');
+    const rest = splitLines(words.slice(i), count - 1);
+    const width = Math.max(unitWidth(first), rest.width);
+    if (width < best.width) best = { lines: [first, ...rest.lines], width };
   }
-  const double = Math.min(maxSize * 0.9, width / best.width);
-  return double > single ? { lines: best.lines, size: double } : { lines: [text], size: single };
+  return best;
+};
+
+// Largest share of the column's font size allowed for one, two and three lines (three must fit a bar).
+const LINE_SCALE = [1, 0.95, 0.76];
+
+/** Largest size at which the text fits the width; another line is added only when that is clearly bigger. */
+const fitText = (text: string, width: number, maxSize: number, maxLines: number) => {
+  let best = { lines: [text], size: 0 };
+  for (let count = 1; count <= maxLines; count++) {
+    const split = splitLines(text.split(' '), count);
+    const size = Math.min(maxSize * LINE_SCALE[count - 1], width / Math.max(split.width, 0.01));
+    if (size > best.size * 1.12) best = { lines: split.lines, size };
+  }
+  return best;
 };
 
 function FittedText({
@@ -64,65 +91,76 @@ function FittedText({
   centerY,
   width,
   size: maxSize,
-  fill,
+  fill = '#ffffff',
   anchor = 'start',
-  twoLines = true,
+  maxLines = 3,
 }: {
   text: string;
   x: number;
   centerY: number;
   width: number;
   size: number;
-  fill: string;
+  fill?: string;
   anchor?: 'start' | 'middle';
-  twoLines?: boolean;
+  maxLines?: number;
 }) {
-  const clean = text.replace(/\s+/g, ' ').trim();
+  const clean = text.normalize('NFC').replace(/\s+/g, ' ').trim().toUpperCase();
   if (!clean) return null;
-  const { lines, size } = fitText(clean, width, maxSize, twoLines);
+  const { lines, size } = fitText(clean, width, maxSize, maxLines);
   const lineHeight = size * 1.15;
-  // 0.345em is half the font's capital height, which centres capitals on centerY.
-  const firstBaseline = centerY + size * 0.345 - ((lines.length - 1) * lineHeight) / 2;
+  // 0.325em is half the font's capital height, which centres capitals on centerY.
+  const firstBaseline = centerY + size * 0.325 - ((lines.length - 1) * lineHeight) / 2;
   return (
     <>
-      {lines.map((line, i) => (
-        <text
-          key={i}
-          x={x}
-          y={firstBaseline + i * lineHeight}
-          fill={fill}
-          fontSize={size}
-          fontWeight={FONT_WEIGHT}
-          fontFamily={FONT_STACK}
-          textAnchor={anchor}
-          wordSpacing={size * WORD_SPACING}
-        >
-          {line}
-        </text>
-      ))}
+      {lines.map((line, i) => {
+        const y = firstBaseline + i * lineHeight;
+        if (!canDraw(line)) {
+          return (
+            <text
+              key={i}
+              x={x}
+              y={y}
+              fill={fill}
+              fontSize={size}
+              fontWeight={FALLBACK_FONT.weight}
+              fontFamily={FALLBACK_FONT.family}
+              textAnchor={anchor}
+            >
+              {line}
+            </text>
+          );
+        }
+        const { letters, width: lineWidth } = layOut(line);
+        const scale = size / 1000;
+        const left = anchor === 'middle' ? x - (lineWidth * scale) / 2 : x;
+        return (
+          <g
+            key={i}
+            transform={`translate(${left} ${y}) scale(${scale} ${-scale})`}
+            fill={fill}
+            stroke={fill}
+            strokeWidth={OUTLINE}
+            strokeLinejoin="round"
+          >
+            {letters.map((letter, n) => (letter.path ? <path key={n} transform={`translate(${letter.x} 0)`} d={letter.path} /> : null))}
+          </g>
+        );
+      })}
     </>
   );
 }
 
-export default function ResultCardCanvas({ card, className = '' }: { card: ResultCardContent; className?: string }) {
+export default function ResultCardCanvas({
+  card,
+  highRes = false,
+}: {
+  card: ResultCardContent;
+  /** Use the 3176px template (PNG export and print) instead of the 1588px one. */
+  highRes?: boolean;
+}) {
+  const clipId = useId();
   const title = cardTitle(card);
   const rows = CARD_POSITIONS.map((position) => card.rows.find((r) => r.position === position && r.name.trim()));
-  const glyphs = [title, card.declaredBy, ...rows.flatMap((r) => (r ? [r.name, r.team, r.city] : []))]
-    .join('')
-    .toUpperCase();
-
-  // Text is measured to fit its column, so measure again once the card font has arrived.
-  const [, setFontVersion] = useState(0);
-  useEffect(() => {
-    let active = true;
-    document.fonts
-      .load(`${FONT_WEIGHT} 20px "${FONT_NAME}"`, glyphs)
-      .then(() => active && setFontVersion((v) => v + 1))
-      .catch(() => {}); // the fallback font stays in use
-    return () => {
-      active = false;
-    };
-  }, [glyphs]);
 
   const label = [
     `Official result card: ${title}`,
@@ -132,17 +170,21 @@ export default function ResultCardCanvas({ card, className = '' }: { card: Resul
     .filter(Boolean)
     .join('. ');
 
-  const badgeSize = Math.min(BADGE.size, (BADGE.width - 20) / Math.max(unitWidth(title), 0.01));
-  const badgeWidth = unitWidth(title) * badgeSize + 20;
+  const badgeSize = Math.min(BADGE.size, (BADGE.width - BADGE.padding * 2) / Math.max(unitWidth(title), 0.01));
+  const badgeWidth = unitWidth(title) * badgeSize + BADGE.padding * 2;
 
   return (
     <svg
-      viewBox={`0 ${TOP_TRIM} ${CARD_WIDTH} ${CARD_HEIGHT}`}
+      viewBox={`0 0 ${CARD_SIZE} ${CARD_SIZE}`}
       role="img"
       aria-label={label}
-      className={`block h-auto w-full select-none ${className}`}
+      className="block h-auto w-full select-none"
     >
-      <image href="/images/result-card-template.jpg" width={CARD_WIDTH} height={TEMPLATE_HEIGHT} />
+      <image
+        href={`/images/result-card-template${highRes ? '-2x' : ''}.jpg`}
+        width={CARD_SIZE}
+        height={CARD_SIZE}
+      />
 
       {title && (
         <>
@@ -158,11 +200,11 @@ export default function ResultCardCanvas({ card, className = '' }: { card: Resul
             text={title}
             x={BADGE.centerX}
             centerY={BADGE.centerY}
-            width={badgeWidth - 20}
+            width={badgeWidth - BADGE.padding * 2 + 1}
             size={badgeSize}
             fill="#f3efc0"
             anchor="middle"
-            twoLines={false}
+            maxLines={1}
           />
         </>
       )}
@@ -170,22 +212,28 @@ export default function ResultCardCanvas({ card, className = '' }: { card: Resul
       {rows.map((row, i) =>
         row ? (
           <g key={row.position}>
+            <clipPath id={`${clipId}-${i}`}>
+              <circle cx={FLAG.centerX} cy={ROW_CENTERS[i]} r={FLAG.radius} />
+            </clipPath>
+            <circle cx={FLAG.centerX} cy={ROW_CENTERS[i]} r={FLAG.radius} fill="#ffffff" />
             <image
               href={flagUrl(row.countryCode)}
-              x={FLAG_BOX.x}
-              y={ROW_CENTERS[i] - FLAG_BOX.height / 2}
-              width={FLAG_BOX.width}
-              height={FLAG_BOX.height}
-              preserveAspectRatio="xMidYMid meet"
+              x={FLAG.centerX - FLAG.radius}
+              y={ROW_CENTERS[i] - FLAG.radius}
+              width={FLAG.radius * 2}
+              height={FLAG.radius * 2}
+              // Nepal's flag is not a rectangle: show it whole on the white disc.
+              preserveAspectRatio={`xMidYMid ${row.countryCode === 'np' ? 'meet' : 'slice'}`}
+              clipPath={`url(#${clipId}-${i})`}
             />
-            <FittedText text={row.name.toUpperCase()} centerY={ROW_CENTERS[i]} {...COLUMNS.name} />
+            <FittedText text={row.name} centerY={ROW_CENTERS[i]} {...COLUMNS.name} />
             <FittedText text={row.team} centerY={ROW_CENTERS[i]} {...COLUMNS.team} />
             <FittedText text={row.city} centerY={ROW_CENTERS[i]} {...COLUMNS.city} />
           </g>
         ) : null
       )}
 
-      <FittedText text={card.declaredBy.toUpperCase()} fill="#ffffff" twoLines={false} {...DECLARED} />
+      <FittedText text={card.declaredBy} maxLines={1} {...DECLARED} />
     </svg>
   );
 }

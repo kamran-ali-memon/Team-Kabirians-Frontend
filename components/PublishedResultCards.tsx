@@ -129,7 +129,7 @@ export default function PublishedResultCards({
     return (
       <div role="status" className="grid gap-6 md:grid-cols-2">
         {[0, 1].map((i) => (
-          <div key={i} className="aspect-[589/595] animate-pulse rounded-2xl border border-black/10 bg-white" />
+          <div key={i} className="aspect-square animate-pulse rounded-2xl border border-black/10 bg-white" />
         ))}
         <span className="sr-only">Loading result cards…</span>
       </div>

@@ -1,4 +1,4 @@
-// Country / city detection for result cards. Flags are served from public/images/flags (160px PNGs
+// Country / city detection for result cards. Flags are served from public/images/flags (320px PNGs
 // from flagcdn.com) so they pass the site's CSP and export to PNG without cross-origin problems.
 
 export const DEFAULT_COUNTRY = 'pk';
