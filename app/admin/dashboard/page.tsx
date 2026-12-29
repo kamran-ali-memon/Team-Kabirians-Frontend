@@ -46,10 +46,12 @@ import {
 } from './_utils/resultRows';
 import ResultScoringPanel, { type ScoringSlot } from './_components/ResultScoringPanel';
 import PoolControls from './_components/PoolControls';
-import SavedResultCards from './_components/SavedResultCards';
+import SavedResultCards, { SavedCardBadges, SavedCardsError } from './_components/SavedResultCards';
+import { cardsInCategory, cardsInDivision, useSavedResultCards } from './_utils/savedCards';
 import ResultCard, { type ResultCardData } from '@/components/ResultCard';
 import ResultCardEditor from './_components/ResultCardEditor';
 import { pickWinners, type ResultCardSeed } from './_utils/resultCardSeed';
+import type { SavedResultCard } from '@/lib/resultCards';
 import ResultBadge from '@/components/ResultBadge';
 import { collectResultRows, exportResultsSheet, exportTeamMedalTally } from './_utils/resultExports';
 import { findSlotResult, formatScore, poolLabel, sortByScoreDesc } from '@/lib/results';
@@ -196,6 +198,10 @@ export default function AdminDashboardPage() {
   } | null>(null);
   const [resultCardData, setResultCardData] = useState<ResultCardData | null>(null);
   const [poolCardSeed, setPoolCardSeed] = useState<ResultCardSeed | null>(null);
+  const savedCards = useSavedResultCards(
+    activeNav === 'Results' && selectedResultEvent ? String(selectedResultEvent._id || selectedResultEvent.id) : null,
+    poolCardSeed !== null
+  );
   // Pool tab per division (event + category + sub-category); each division starts on "All".
   const [resultPoolFilters, setResultPoolFilters] = useState<Record<string, PoolFilter>>({});
   const resultDivisionKey = `${selectedResultEvent?._id || ''}|${selectedResultCategory?._id || ''}|${selectedResultSubcategory || ''}`;
@@ -1085,6 +1091,27 @@ export default function AdminDashboardPage() {
       ...pickWinners(entries),
     });
   };
+
+  /** Saved cards of the open tournament that belong to one category folder. */
+  const savedCardsOf = (category: any) =>
+    cardsInCategory(
+      savedCards.cards,
+      category,
+      categories.filter((c) => getEntityEventId(c) === String(selectedResultEvent?._id || selectedResultEvent?.id))
+    );
+
+  const openSavedCard = (card: SavedResultCard) =>
+    setPoolCardSeed({
+      eventId: String(selectedResultEvent?._id || selectedResultEvent?.id),
+      eventTitle: selectedResultEvent?.title || 'Tournament',
+      categoryId: card.categoryId || '',
+      categoryName: card.categoryName,
+      subCategory: card.subCategory,
+      pool: card.pool ?? null,
+      // The editor loads the winners from the saved card itself.
+      winners: {},
+      leftOut: [],
+    });
 
   const handleToggleResult = async (id: string, explicitState?: boolean) => {
     try {
@@ -2674,6 +2701,8 @@ export default function AdminDashboardPage() {
                 </div>
               )}
 
+              {savedCards.failed && <SavedCardsError hasCards={savedCards.cards.length > 0} onRetry={savedCards.retry} />}
+
               {/* LEVEL 2: CATEGORIES OF SELECTED TOURNAMENT */}
               {selectedResultEvent && !selectedResultCategory && (
                 <div className="space-y-4">
@@ -2711,14 +2740,6 @@ export default function AdminDashboardPage() {
                     </button>
                   </div>
 
-                  <SavedResultCards
-                    key={String(selectedResultEvent._id || selectedResultEvent.id)}
-                    eventId={String(selectedResultEvent._id || selectedResultEvent.id)}
-                    eventTitle={selectedResultEvent.title || 'Tournament'}
-                    editorOpen={poolCardSeed !== null}
-                    onOpen={setPoolCardSeed}
-                  />
-
                   <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
                   {categories
                     .filter((c) => getEntityEventId(c) === String(selectedResultEvent._id || selectedResultEvent.id))
@@ -2748,9 +2769,12 @@ export default function AdminDashboardPage() {
                             <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center font-bold group-hover:scale-105 transition-transform">
                               <Folder className="w-6 h-6" />
                             </div>
-                            <span className="px-3 py-1 rounded-full text-[11px] font-black bg-emerald-50 text-emerald-700 border border-emerald-200">
-                              {enrolledCount} Athletes
-                            </span>
+                            <div className="flex flex-col items-end gap-1.5">
+                              <span className="px-3 py-1 rounded-full text-[11px] font-black bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                {enrolledCount} Athletes
+                              </span>
+                              <SavedCardBadges cards={savedCardsOf(cat)} />
+                            </div>
                           </div>
 
                           <div>
@@ -2796,9 +2820,14 @@ export default function AdminDashboardPage() {
                           <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#1E3A8A] flex items-center justify-center font-bold">
                             <Users className="w-5 h-5" />
                           </div>
-                          <span className="px-2.5 py-0.5 rounded-lg text-[11px] font-black bg-blue-100 text-[#1E3A8A]">
-                            {totalInCat} Players
-                          </span>
+                          <div className="flex flex-col items-end gap-1.5">
+                            <span className="px-2.5 py-0.5 rounded-lg text-[11px] font-black bg-blue-100 text-[#1E3A8A]">
+                              {totalInCat} Players
+                            </span>
+                            <SavedCardBadges
+                              cards={cardsInDivision(savedCardsOf(selectedResultCategory), selectedResultCategory, ALL_ATHLETES)}
+                            />
+                          </div>
                         </div>
                         <div>
                           <h4 className="font-black text-slate-900 text-sm">All Athletes</h4>
@@ -2830,11 +2859,16 @@ export default function AdminDashboardPage() {
                           <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center font-bold">
                             <FolderOpen className="w-5 h-5" />
                           </div>
-                          <span className={`px-2.5 py-0.5 rounded-lg text-[11px] font-black font-mono ${
-                            subAthleteCount > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'
-                          }`}>
-                            {subAthleteCount} Players
-                          </span>
+                          <div className="flex flex-col items-end gap-1.5">
+                            <span className={`px-2.5 py-0.5 rounded-lg text-[11px] font-black font-mono ${
+                              subAthleteCount > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'
+                            }`}>
+                              {subAthleteCount} Players
+                            </span>
+                            <SavedCardBadges
+                              cards={cardsInDivision(savedCardsOf(selectedResultCategory), selectedResultCategory, subName)}
+                            />
+                          </div>
                         </div>
                         <h4 className="font-black text-slate-900 text-sm truncate capitalize">{subName}</h4>
                       </div>
@@ -2910,6 +2944,14 @@ export default function AdminDashboardPage() {
                         </button>
                       </div>
                     </div>
+
+                    <SavedResultCards
+                      key={`saved_${targetEvId}_${selectedResultCategory._id}_${selectedResultSubcategory}`}
+                      division={selectedResultSubcategory}
+                      cards={cardsInDivision(savedCardsOf(selectedResultCategory), selectedResultCategory, selectedResultSubcategory)}
+                      loading={savedCards.loading}
+                      onOpen={openSavedCard}
+                    />
 
                     <PoolControls
                       key={`${targetEvId}_${selectedResultCategory._id}_${selectedResultSubcategory}`}
