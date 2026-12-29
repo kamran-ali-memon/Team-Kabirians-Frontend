@@ -46,6 +46,7 @@ import {
 } from './_utils/resultRows';
 import ResultScoringPanel, { type ScoringSlot } from './_components/ResultScoringPanel';
 import PoolControls from './_components/PoolControls';
+import SavedResultCards from './_components/SavedResultCards';
 import ResultCard, { type ResultCardData } from '@/components/ResultCard';
 import ResultCardEditor from './_components/ResultCardEditor';
 import { pickWinners, type ResultCardSeed } from './_utils/resultCardSeed';
@@ -2709,6 +2710,14 @@ export default function AdminDashboardPage() {
                       </span>
                     </button>
                   </div>
+
+                  <SavedResultCards
+                    key={String(selectedResultEvent._id || selectedResultEvent.id)}
+                    eventId={String(selectedResultEvent._id || selectedResultEvent.id)}
+                    eventTitle={selectedResultEvent.title || 'Tournament'}
+                    editorOpen={poolCardSeed !== null}
+                    onOpen={setPoolCardSeed}
+                  />
 
                   <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
                   {categories

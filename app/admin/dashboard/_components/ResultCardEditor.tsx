@@ -347,7 +347,8 @@ export default function ResultCardEditor({
               <button
                 type="button"
                 onClick={reloadWinners}
-                disabled={locked}
+                // Without awarded medals a refill would only empty the card.
+                disabled={locked || Object.keys(seed.winners).length === 0}
                 className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-bold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
               >
                 <RefreshCw className="h-3.5 w-3.5" />
