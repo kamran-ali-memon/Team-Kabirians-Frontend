@@ -18,4 +18,6 @@ export const metadata: Metadata = {
   },
 };
 
+export const revalidate = 60;
+
 export { default } from '../gallery/page';

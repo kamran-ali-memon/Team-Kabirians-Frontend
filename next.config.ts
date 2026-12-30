@@ -76,6 +76,8 @@ const nextConfig: NextConfig = {
     const noindex = [{ key: "X-Robots-Tag", value: "noindex, nofollow" }];
     return [
       { source: "/:path*", headers: securityHeaders },
+      // Pictures, film and 3D figures of the public pages. Give a changed file a new name.
+      { source: "/assets/tk/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=2592000" }] },
       ...[
         "/admin/:path*",
         "/portal/:path*",

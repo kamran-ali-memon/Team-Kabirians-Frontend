@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { Medal } from 'lucide-react';
 import ResultCardCanvas from '@/components/ResultCardCanvas';
 import publicApi from '@/lib/publicApi';
 import { cardDivision, type PublicResultCard } from '@/lib/resultCards';
@@ -59,13 +58,9 @@ function Filter({
   onChange: (value: string) => void;
 }) {
   return (
-    <label className="block min-w-0">
-      <span className="mb-1.5 block text-xs font-bold text-black/65">{label}</span>
-      <select
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="min-h-11 w-full rounded-xl border border-black/15 bg-white px-3 text-sm font-semibold"
-      >
+    <label>
+      {label}
+      <select value={value} onChange={(e) => onChange(e.target.value)}>
         <option value="">All</option>
         {options.map((o) => (
           <option key={o.value} value={o.value}>
@@ -125,38 +120,18 @@ export default function PublishedResultCards({
     setVisible(PAGE_SIZE);
   };
 
-  if (status === 'loading') {
+  if (status === 'loading') return <p role="status">Loading result cards…</p>;
+  if (status === 'error')
     return (
-      <div role="status" className="grid gap-6 md:grid-cols-2">
-        {[0, 1].map((i) => (
-          <div key={i} className="aspect-square animate-pulse rounded-2xl border border-black/10 bg-white" />
-        ))}
-        <span className="sr-only">Loading result cards…</span>
-      </div>
-    );
-  }
-
-  if (status === 'error') {
-    return (
-      <div role="alert" className="rounded-xl border border-red-200 bg-white p-6 text-sm">
+      <p role="alert" className="msg bad">
         Result cards couldn’t be loaded. Please refresh to try again.
-      </div>
+      </p>
     );
-  }
-
-  if (cards.length === 0) {
-    return (
-      <div className="rounded-2xl border border-black/10 bg-white p-10 text-center">
-        <Medal className="mx-auto h-9 w-9 text-red-600" />
-        <h3 className="mt-4 text-xl font-bold">No result cards published yet</h3>
-        <p className="mt-2 text-sm text-black/60">Winners appear here as soon as the judges declare each category.</p>
-      </div>
-    );
-  }
+  if (cards.length === 0) return <p>Winners appear here as soon as the judges declare each category.</p>;
 
   return (
     <div>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="filters">
         {view.events.length > 1 && (
           <Filter label="Event" value={view.event} options={view.events} onChange={(event) => pick({ event })} />
         )}
@@ -164,27 +139,22 @@ export default function PublishedResultCards({
         <Filter label="Division" value={view.division} options={asOptions(view.divisions)} onChange={(division) => pick({ division })} />
         <Filter label="Pool" value={view.pool} options={asOptions(view.pools)} onChange={(pool) => pick({ pool })} />
       </div>
-
-      <p aria-live="polite" className="mt-4 text-sm text-black/60">
+      <p aria-live="polite" className="count">
         {view.shown.length} {view.shown.length === 1 ? 'card' : 'cards'}
       </p>
-
-      <ul className="mt-4 grid gap-6 md:grid-cols-2">
+      <ul className="cards">
         {view.shown.slice(0, visible).map((card) => (
-          <li key={card._id} className="min-w-0 overflow-hidden rounded-xl border border-black/10 bg-white shadow-sm">
+          <li key={card._id}>
             <ResultCardCanvas card={card} />
           </li>
         ))}
       </ul>
-
       {view.shown.length > visible && (
-        <button
-          type="button"
-          onClick={() => setVisible((n) => n + PAGE_SIZE)}
-          className="mx-auto mt-8 block min-h-11 cursor-pointer rounded-xl border border-black/20 bg-white px-6 text-sm font-bold transition hover:border-black/50"
-        >
-          Show more cards
-        </button>
+        <div className="more">
+          <button type="button" className="btn b" onClick={() => setVisible((n) => n + PAGE_SIZE)}>
+            Show more cards
+          </button>
+        </div>
       )}
     </div>
   );

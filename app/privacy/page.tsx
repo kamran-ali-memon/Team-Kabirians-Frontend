@@ -3,15 +3,15 @@ import Link from 'next/link';
 import LegalPage from '@/components/LegalPage';
 import { OG_IMAGE } from '@/lib/siteConfig';
 
-const linkClass = 'font-semibold text-[#1E3A8A] underline underline-offset-2';
-
 function ExternalLink({ href, children }: { href: string; children: React.ReactNode }) {
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer" className={linkClass}>
+    <a href={href} target="_blank" rel="noopener noreferrer">
       {children}
     </a>
   );
 }
+
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: 'Privacy Policy',
@@ -85,7 +85,7 @@ export default function PrivacyPage() {
           heading: 'Deleting your video data and revoking access',
           body: (
             <>
-              <p>To ask us to delete a submitted video, or the video data we hold about it, <Link href="/contact" className={linkClass}>contact us</Link> using the contact form and tell us the event, the team name and the athlete’s name. You can also reach us on WhatsApp using the button on this site. We will check that the request comes from the Team Head, athlete or parent/guardian concerned, and will handle it subject to any record we need to keep for a championship that is still being judged, for published results or for a dispute.</p>
+              <p>To ask us to delete a submitted video, or the video data we hold about it, <Link href="/contact">contact us</Link> using the contact form and tell us the event, the team name and the athlete’s name. You can also reach us on WhatsApp using the button on this site. We will check that the request comes from the Team Head, athlete or parent/guardian concerned, and will handle it subject to any record we need to keep for a championship that is still being judged, for published results or for a dispute.</p>
               <p>Deletion is handled by our administrators by hand, not automatically. There are two separate parts to it:</p>
               <ul>
                 <li><strong>Removing the record from TKD Lovers:</strong> we remove the stored video link, YouTube video ID, submission status and date from the athlete’s entry in our database (or remove the athlete entry altogether if you ask for that). After this the video no longer appears in the portal or the admin dashboard.</li>
@@ -106,7 +106,7 @@ export default function PrivacyPage() {
         {
           heading: 'Your choices and rights',
           body: (
-            <p>You can view and update your profile in the Team Head portal. To request a copy, correction or deletion of your data or your athletes’ data, <Link href="/contact" className="font-semibold text-[#1E3A8A] underline underline-offset-2">contact us</Link>.</p>
+            <p>You can view and update your profile in the Team Head portal. To request a copy, correction or deletion of your data or your athletes’ data, <Link href="/contact">contact us</Link>.</p>
           ),
         },
         {
