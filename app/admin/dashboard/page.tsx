@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState, useMemo, Fragment } from 'react';
 import { useRouter } from 'next/navigation';
 import api from '@/lib/api';
-import { matchesSearch, normalizeQuery } from '@/lib/search';
 import { uploadDirectToCloudinary } from '@/lib/upload';
 import {
   LayoutDashboard, Calendar, Users, CreditCard, Video,
@@ -44,10 +43,12 @@ import {
   type DivisionSlotRow,
   type PoolFilter,
 } from './_utils/resultRows';
+import { createAdminSearch, createFolderSearch, filterOrAll } from './_utils/adminSearch';
+import SearchEmpty from './_components/SearchEmpty';
 import ResultScoringPanel, { type ScoringSlot } from './_components/ResultScoringPanel';
 import PoolControls from './_components/PoolControls';
 import SavedResultCards, { SavedCardBadges, SavedCardsError } from './_components/SavedResultCards';
-import { cardsInCategory, cardsInDivision, useSavedResultCards } from './_utils/savedCards';
+import { cardsInCategory, cardsInDivision, divisionNames, useSavedResultCards } from './_utils/savedCards';
 import ResultCard, { type ResultCardData } from '@/components/ResultCard';
 import ResultCardEditor from './_components/ResultCardEditor';
 import { pickWinners, type ResultCardSeed } from './_utils/resultCardSeed';
@@ -160,6 +161,7 @@ export default function AdminDashboardPage() {
   const [paymentPageSize, setPaymentPageSize] = useState<number | 'all'>('all');
 
   // Online Videos States
+  const [videoView, setVideoView] = useState<'review' | 'tracker'>('review');
   const [selectedVideoEvent, setSelectedVideoEvent] = useState<any | null>(null);
   const [selectedVideoCategory, setSelectedVideoCategory] = useState<any | null>(null);
   const [selectedVideoSubcategory, setSelectedVideoSubcategory] = useState<string | null>(null);
@@ -458,51 +460,73 @@ export default function AdminDashboardPage() {
       .filter(Boolean)
   ).size || 0;
 
-  // ---- Global search (header search bar) ----
-  // An event matches on its own details or its categories; a registration matches on
-  // its own details (team, athletes, IDs, status) or when its event matches.
-  const searchTerms = useMemo(() => normalizeQuery(searchQuery), [searchQuery]);
-  const isSearching = searchTerms.length > 0;
+  // ---- Search (header search bar) ----
+  // One query for the whole portal: it stays on when switching tabs, and every tab filters with this object.
+  const search = useMemo(() => createAdminSearch(searchQuery, categories), [searchQuery, categories]);
+  const isSearching = search.active;
+  const changeSearch = (value: string) => {
+    setSearchQuery(value);
+    setPaymentPage(1);
+  };
+  const clearSearch = () => {
+    changeSearch('');
+    searchInputRef.current?.focus();
+  };
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
-  const matchedEventIds = useMemo(() => {
-    const ids = new Set<string>();
-    if (!isSearching) return ids;
-    for (const ev of events) {
-      const evId = String(ev._id || ev.id || '');
-      const evCategories = categories.filter((c) => getEntityEventId(c) === evId);
-      const searchable = {
-        title: ev.title, name: ev.name, venue: ev.venue, city: ev.city, location: ev.location,
-        status: ev.status, eventType: ev.eventType, categories: evCategories,
-      };
-      if (matchesSearch(searchable, searchTerms)) ids.add(evId);
-    }
-    return ids;
-  }, [events, categories, searchTerms, isSearching]);
-
-  const searchedRegistrations = useMemo(() => {
-    if (!isSearching) return registrations;
-    return registrations.filter(
-      (r) => matchedEventIds.has(getEntityEventId(r)) || matchesSearch(r, searchTerms)
-    );
-  }, [registrations, matchedEventIds, searchTerms, isSearching]);
-
+  // A tournament is listed when its own details, a category, a team or an athlete in it matches.
   const searchedEvents = useMemo(() => {
-    if (!isSearching) return events;
-    const regEventIds = new Set(searchedRegistrations.map((r) => getEntityEventId(r)));
-    return events.filter((ev) => {
-      const evId = String(ev._id || ev.id || '');
-      return matchedEventIds.has(evId) || regEventIds.has(evId);
-    });
-  }, [events, searchedRegistrations, matchedEventIds, isSearching]);
+    if (!search.active) return events;
+    const ids = new Set<string>([
+      ...categories.filter(search.category).map((c) => getEntityEventId(c)),
+      ...registrations.filter(search.registration).map((r) => getEntityEventId(r)),
+    ]);
+    return events.filter((ev) => ids.has(String(ev._id || ev.id || '')) || search.event(ev));
+  }, [events, categories, registrations, search]);
 
-  const searchedUsers = useMemo(
-    () => (isSearching ? usersList.filter((u) => matchesSearch(u, searchTerms, 2)) : usersList),
-    [usersList, searchTerms, isSearching]
+  // Folders and rows of the tournament that is open on the current tab.
+  const openFolderEvent =
+    activeNav === 'Online Videos' ? selectedVideoEvent
+    : activeNav === 'Results' ? selectedResultEvent
+    : activeNav === 'Categories' ? selectedCatEvent
+    : null;
+  const folderSearch = useMemo(
+    () => createFolderSearch(search, openFolderEvent, registrations, categories),
+    [search, openFolderEvent, registrations, categories]
   );
+
+  const registrationEmail = (r: any) =>
+    String(r.userEmail || r.email || r.teamHeadEmail || r.coachEmail || r.user?.email || '').trim().toLowerCase();
+  // A user also matches through the teams and athletes they registered.
+  const searchedUsers = useMemo(() => {
+    if (!search.active) return usersList;
+    const emails = new Set(registrations.filter(search.registration).map(registrationEmail).filter(Boolean));
+    return usersList.filter(
+      (u) =>
+        search.fields([u.name, u.email, u.role, u.teamName], [u.phone, u.phoneNumber, u.cnic]) ||
+        emails.has(String(u.email || '').trim().toLowerCase())
+    );
+  }, [usersList, registrations, search]);
+
   const searchedLogs = useMemo(
-    () => (isSearching ? logs.filter((l) => matchesSearch(l, searchTerms, 3)) : logs),
-    [logs, searchTerms, isSearching]
+    () => logs.filter((l) => search.fields([l.action, l.details, l.description, l.user?.name || l.user || 'Admin', l.user?.email, l.ipAddress])),
+    [logs, search]
   );
+
+  // Dashboard has no list of its own, so it links to the tabs that have matches.
+  const searchMatches = useMemo(() => {
+    if (!search.active || activeNav !== 'Dashboard') return [];
+    return [
+      { nav: 'Events' as const, label: 'Events', count: searchedEvents.length },
+      {
+        nav: 'Team Registrations' as const,
+        label: 'Teams',
+        count: groupRegistrationsByTeam(registrations.filter(search.registration)).length,
+      },
+      { nav: 'Categories' as const, label: 'Categories', count: categories.filter(search.category).length },
+      { nav: 'Users' as const, label: 'Users', count: searchedUsers.length },
+    ].filter((m) => m.count > 0);
+  }, [search, activeNav, searchedEvents, registrations, categories, searchedUsers]);
 
   // Filtered Events
   const filteredEventsByTab = searchedEvents.filter((ev) => {
@@ -515,6 +539,13 @@ export default function AdminDashboardPage() {
 
   const onlineEvents = searchedEvents.filter((e) => e.eventType === 'online');
   const offlineEvents = searchedEvents.filter((e) => e.eventType === 'physical');
+  const offlineRegistrations = selectedOfflineEvent
+    ? filterOrAll(
+        registrations.filter((r) => getEntityEventId(r) === String(selectedOfflineEvent._id || selectedOfflineEvent.id)),
+        search.registration,
+        search.event(selectedOfflineEvent)
+      )
+    : [];
 
   // Payments filtering for Selected Event
   const currentEventRegistrations = selectedPaymentEvent
@@ -528,7 +559,13 @@ export default function AdminDashboardPage() {
     return groupRegistrationsByTeam(currentEventRegistrations);
   }, [currentEventRegistrations]);
 
-  const filteredPayments = consolidatedPaymentTeams.filter((team: any) => {
+  const searchedPaymentTeams = filterOrAll(
+    consolidatedPaymentTeams,
+    (team) => team.batches.some(search.registration),
+    selectedPaymentEvent ? search.event(selectedPaymentEvent) : false
+  );
+
+  const filteredPayments = searchedPaymentTeams.filter((team: any) => {
     const st = (team.registrationStatus || team.status || '').toLowerCase();
     if (paymentFilterTab === 'pending') return isRegPending(st);
     if (paymentFilterTab === 'full') return isRegApproved(st);
@@ -1093,12 +1130,26 @@ export default function AdminDashboardPage() {
   };
 
   /** Saved cards of the open tournament that belong to one category folder. */
-  const savedCardsOf = (category: any) =>
-    cardsInCategory(
-      savedCards.cards,
-      category,
-      categories.filter((c) => getEntityEventId(c) === String(selectedResultEvent?._id || selectedResultEvent?.id))
-    );
+  const savedCardsOf = (category: any) => cardsInCategory(savedCards.cards, category, resultEventCategories);
+  const resultEventCategories = categories.filter(
+    (c) => getEntityEventId(c) === String(selectedResultEvent?._id || selectedResultEvent?.id)
+  );
+
+  // Result folders also match through their saved cards, whose winners may not be registered athletes.
+  const visibleResultCategories = resultEventCategories.filter(
+    (cat) => folderSearch.category(cat) || savedCardsOf(cat).some(search.card)
+  );
+  const resultDivisionMatches = (division: string) =>
+    folderSearch.division(selectedResultCategory, division) ||
+    cardsInDivision(savedCardsOf(selectedResultCategory), selectedResultCategory, division).some(search.card);
+  const resultCategoryHasMatches =
+    selectedResultCategory &&
+    (folderSearch.category(selectedResultCategory) || savedCardsOf(selectedResultCategory).some(search.card));
+  const leaveResultFolder = () => {
+    setSelectedResultEvent(null);
+    setSelectedResultCategory(null);
+    setSelectedResultSubcategory(null);
+  };
 
   const openSavedCard = (card: SavedResultCard) =>
     setPoolCardSeed({
@@ -1871,14 +1922,26 @@ export default function AdminDashboardPage() {
             <div className="relative w-32 sm:w-64 md:w-80 max-w-sm">
               <Search className="w-4 h-4 absolute left-3.5 top-3 text-slate-400" />
               <input
-                type="search" aria-label="Search events, teams and athletes" placeholder="Search events, teams, athletes..." value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                ref={searchInputRef}
+                type="search" aria-label="Search teams, athletes, categories, phone or CNIC" placeholder="Team, athlete, category, phone, CNIC..." value={searchQuery}
+                onChange={(e) => changeSearch(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === 'Escape') setSearchQuery('');
+                  if (e.key === 'Escape') changeSearch('');
                   if (e.key === 'Enter' && searchQuery.trim() && activeNav === 'Dashboard') setActiveNav('Team Registrations');
                 }}
-                className="w-full pl-10 pr-9 py-2 text-xs border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-[#1E3A8A] bg-slate-50/50"
+                className="w-full pl-10 pr-9 py-2 text-xs border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-[#1E3A8A] bg-slate-50/50 [&::-webkit-search-cancel-button]:hidden"
               />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={clearSearch}
+                  aria-label="Clear search"
+                  title="Clear search"
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
           </div>
 
@@ -1966,11 +2029,30 @@ export default function AdminDashboardPage() {
 
           {isSearching && (
             <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-200 bg-blue-50 px-4 py-3 text-xs text-blue-900 print:hidden">
-              <span role="status">
-                Showing results for &ldquo;<strong>{searchQuery.trim()}</strong>&rdquo;: {searchedEvents.length} event{searchedEvents.length === 1 ? '' : 's'}, {searchedRegistrations.length} registration{searchedRegistrations.length === 1 ? '' : 's'}, {searchedUsers.length} user{searchedUsers.length === 1 ? '' : 's'}.
-                {activeNav === 'Dashboard' && ' Open Events, Team Registrations, Payments, Results or Users to see the matches.'}
-              </span>
-              <button type="button" onClick={() => setSearchQuery('')} className="min-h-9 rounded-lg px-3 font-bold text-blue-800 hover:bg-blue-100 cursor-pointer">
+              <div className="flex flex-wrap items-center gap-2">
+                <span role="status">
+                  {activeNav === 'Settings' || activeNav === 'Profile' ? (
+                    <>There is no list to search on this page. &ldquo;<strong>{search.query}</strong>&rdquo; stays on for the other tabs.</>
+                  ) : activeNav === 'Dashboard' ? (
+                    searchMatches.length > 0
+                      ? <>Matches for &ldquo;<strong>{search.query}</strong>&rdquo;:</>
+                      : <>No matches found for &lsquo;<strong>{search.query}</strong>&rsquo;</>
+                  ) : (
+                    <>Showing only matches for &ldquo;<strong>{search.query}</strong>&rdquo;.</>
+                  )}
+                </span>
+                {searchMatches.map((m) => (
+                  <button
+                    key={m.nav}
+                    type="button"
+                    onClick={() => setActiveNav(m.nav)}
+                    className="min-h-9 rounded-lg border border-blue-200 bg-white px-3 font-bold text-blue-800 hover:bg-blue-100 cursor-pointer"
+                  >
+                    {m.label} ({m.count})
+                  </button>
+                ))}
+              </div>
+              <button type="button" onClick={clearSearch} className="min-h-9 rounded-lg px-3 font-bold text-blue-800 hover:bg-blue-100 cursor-pointer">
                 Clear search
               </button>
             </div>
@@ -2037,7 +2119,14 @@ export default function AdminDashboardPage() {
                 ))}
               </div>
 
-              {filteredEventsByTab.length === 0 ? (
+              {isSearching && filteredEventsByTab.length === 0 ? (
+                <SearchEmpty
+                  query={search.query}
+                  onClear={clearSearch}
+                  onWiden={eventTabFilter !== 'all' ? () => setEventTabFilter('all') : undefined}
+                  widenLabel="Look in all events"
+                />
+              ) : filteredEventsByTab.length === 0 ? (
                 <div className="bg-white rounded-3xl p-16 text-center text-slate-400 border">
                   No events found. Click &quot;Add New Event&quot; to create a tournament.
                 </div>
@@ -2190,6 +2279,8 @@ export default function AdminDashboardPage() {
                     </button>
                   </div>
 
+                  {isSearching && searchedEvents.length === 0 && <SearchEmpty query={search.query} onClear={clearSearch} />}
+
                   <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
                     {searchedEvents.map((ev) => {
                       const evId = String(ev._id || ev.id);
@@ -2260,10 +2351,17 @@ export default function AdminDashboardPage() {
                     const unassignedEventAthletes = allEvAthletes.filter((a: any) => {
                       return !eventCats.some((cat: any) => doesAthleteMatchCategory(a, cat._id, cat.name, eventCats.length));
                     });
+                    const visibleCats = eventCats.filter(folderSearch.category);
+                    const showUnassigned =
+                      unassignedEventAthletes.length > 0 && (!isSearching || unassignedEventAthletes.some(search.athlete));
+
+                    if (isSearching && visibleCats.length === 0 && !showUnassigned) {
+                      return <SearchEmpty query={search.query} onClear={clearSearch} onWiden={() => setSelectedCatEvent(null)} />;
+                    }
 
                     return (
                       <div className="space-y-4">
-                        {unassignedEventAthletes.length > 0 && (
+                        {showUnassigned && (
                           <div
                             onClick={() => {
                               setSelectedCategoryRoster({
@@ -2291,20 +2389,20 @@ export default function AdminDashboardPage() {
                           </div>
                         )}
 
-                        {eventCats.map((cat, idx) => {
+                        {visibleCats.map((cat) => {
                           const registeredCount = getCategoryAthletesCount(selectedCatEvent._id, cat._id, cat.name);
-                          const subList = Array.isArray(cat.subcategories) ? cat.subcategories : (cat.subcategories || '').split(',').map((s: string) => s.trim()).filter(Boolean);
+                          const subList = divisionNames(cat).filter((name) => folderSearch.division(cat, name));
 
                           return (
 
 
-                            <div key={cat._id || idx} className="bg-white rounded-3xl p-6 border border-slate-200 shadow-2xs space-y-4">
+                            <div key={cat._id || cat.name} className="bg-white rounded-3xl p-6 border border-slate-200 shadow-2xs space-y-4">
                               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-3 border-b border-slate-100">
                                 <div className="flex items-center gap-3">
                                   <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#1E3A8A] flex items-center justify-center font-bold"><Layers className="w-5 h-5" /></div>
                                   <div>
                                     <h3 className="text-base font-black text-slate-900">{cat.name}</h3>
-                                    <span className="text-[11px] font-bold uppercase text-slate-400">Division #{idx + 1}</span>
+                                    <span className="text-[11px] font-bold uppercase text-slate-400">Division #{eventCats.indexOf(cat) + 1}</span>
                                   </div>
                                 </div>
                                 <div className="flex flex-wrap items-center gap-3">
@@ -2344,8 +2442,7 @@ export default function AdminDashboardPage() {
                               <div>
                                 <div className="text-[11px] font-black uppercase text-slate-500 mb-2.5">Sub-Divisions Breakdown (Click to view roster):</div>
                                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2.5">
-                                  {subList.map((subItem: any, sIdx: number) => {
-                                    const subTitle = typeof subItem === 'string' ? subItem : subItem.name || subItem.title || 'Division';
+                                  {subList.map((subTitle, sIdx) => {
                                     const subCount = getSubcategoryAthletesCount(selectedCatEvent._id, cat._id, cat.name, subTitle);
                                     return (
           
@@ -2385,7 +2482,9 @@ export default function AdminDashboardPage() {
           {activeNav === 'Team Registrations' && (
             <RegistrationsTab
               events={searchedEvents}
-              registrations={searchedRegistrations}
+              registrations={registrations}
+              search={search}
+              onClearSearch={clearSearch}
               categories={categories}
               selectedRegEvent={selectedRegEvent}
               setSelectedRegEvent={setSelectedRegEvent}
@@ -2404,7 +2503,9 @@ export default function AdminDashboardPage() {
           {activeNav === 'Payments' && (
             <PaymentsTab
               events={searchedEvents}
-              registrations={searchedRegistrations}
+              registrations={registrations}
+              search={search}
+              onClearSearch={clearSearch}
               selectedPaymentEvent={selectedPaymentEvent}
               setSelectedPaymentEvent={setSelectedPaymentEvent}
               paymentFilterTab={paymentFilterTab}
@@ -2416,6 +2517,7 @@ export default function AdminDashboardPage() {
               itemsPerPage={effectiveItemsPerPage}
               currentEventRegistrations={currentEventRegistrations}
               consolidatedPaymentTeams={consolidatedPaymentTeams}
+              searchedPaymentTeams={searchedPaymentTeams}
               filteredPayments={filteredPayments}
               totalPaymentPages={totalPaymentPages}
               paginatedPayments={paginatedPayments}
@@ -2427,8 +2529,14 @@ export default function AdminDashboardPage() {
           {activeNav === 'Online Videos' && (
             <VideosTab
               onlineEvents={onlineEvents}
+              allOnlineEvents={events.filter((e) => e.eventType === 'online')}
+              videoView={videoView}
+              setVideoView={setVideoView}
+              search={search}
+              folderSearch={folderSearch}
+              onClearSearch={clearSearch}
               categories={categories}
-              registrations={searchedRegistrations}
+              registrations={registrations}
               selectedVideoEvent={selectedVideoEvent}
               setSelectedVideoEvent={setSelectedVideoEvent}
               selectedVideoCategory={selectedVideoCategory}
@@ -2459,7 +2567,13 @@ export default function AdminDashboardPage() {
                 )}
               </div>
 
-              {!selectedOfflineEvent ? (
+              {isSearching && (selectedOfflineEvent ? offlineRegistrations : offlineEvents).length === 0 ? (
+                <SearchEmpty
+                  query={search.query}
+                  onClear={clearSearch}
+                  onWiden={selectedOfflineEvent ? () => setSelectedOfflineEvent(null) : undefined}
+                />
+              ) : !selectedOfflineEvent ? (
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
                   {offlineEvents.map((ev) => (
                     <div key={ev._id} onClick={() => setSelectedOfflineEvent(ev)} className="bg-white p-6 rounded-3xl border border-slate-200 shadow-2xs hover:border-emerald-600 transition cursor-pointer space-y-3">
@@ -2485,7 +2599,7 @@ export default function AdminDashboardPage() {
                       </tr>
                     </thead>
                     <tbody className="divide-y text-xs">
-                      {searchedRegistrations.filter((r) => getEntityEventId(r) === String(selectedOfflineEvent._id || selectedOfflineEvent.id)).map((reg, idx) => (
+                      {offlineRegistrations.map((reg, idx) => (
                         <tr key={getRegId(reg) || idx} className="hover:bg-slate-50">
                           <td className="py-3.5 px-5 font-bold text-slate-400">{idx + 1}</td>
                           <td className="py-3.5 px-5 font-black text-slate-900">{reg.teamName || reg.teamId?.teamName}</td>
@@ -2592,6 +2706,10 @@ export default function AdminDashboardPage() {
               </div>
 
               {/* LEVEL 1: ALL TOURNAMENTS */}
+              {!selectedResultEvent && isSearching && searchedEvents.length === 0 && (
+                <SearchEmpty query={search.query} onClear={clearSearch} />
+              )}
+
               {!selectedResultEvent && (
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
                   {searchedEvents.map((ev) => {
@@ -2740,10 +2858,12 @@ export default function AdminDashboardPage() {
                     </button>
                   </div>
 
+                  {isSearching && visibleResultCategories.length === 0 && (
+                    <SearchEmpty query={search.query} onClear={clearSearch} onWiden={leaveResultFolder} />
+                  )}
+
                   <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-                  {categories
-                    .filter((c) => getEntityEventId(c) === String(selectedResultEvent._id || selectedResultEvent.id))
-                    .map((cat, idx) => {
+                  {visibleResultCategories.map((cat, idx) => {
                       const subList = Array.isArray(cat.subcategories)
                         ? cat.subcategories
                         : (cat.subcategories || '')
@@ -2799,9 +2919,13 @@ export default function AdminDashboardPage() {
 
               {/* LEVEL 3: FOLDERS VIEW */}
               {selectedResultEvent && selectedResultCategory && !selectedResultSubcategory && (
+                <div className="space-y-4">
+                {isSearching && !resultCategoryHasMatches && (
+                  <SearchEmpty query={search.query} onClear={clearSearch} onWiden={leaveResultFolder} />
+                )}
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
                   {/* MASTER FOLDER */}
-                  {(() => {
+                  {resultCategoryHasMatches && (() => {
                     const targetEvId = String(selectedResultEvent._id || selectedResultEvent.id);
                     const eventRegs = registrations.filter((r) => getEntityEventId(r) === targetEvId);
                     const eventCatsCount = categories.filter((c) => getEntityEventId(c) === targetEvId).length;
@@ -2838,11 +2962,7 @@ export default function AdminDashboardPage() {
                   })()}
 
                   {/* SPECIFIC SUB-DIVISIONS */}
-                  {(Array.isArray(selectedResultCategory.subcategories)
-                    ? selectedResultCategory.subcategories
-                    : (selectedResultCategory.subcategories || '').split(',').map((s: string) => s.trim()).filter(Boolean)
-                  ).map((subItem: any, sIdx: number) => {
-                    const subName = typeof subItem === 'string' ? subItem : subItem.name || subItem.title || 'Division';
+                  {divisionNames(selectedResultCategory).filter((name) => resultDivisionMatches(name)).map((subName, sIdx) => {
                     const subAthleteCount = getSubcategoryAthletesCount(
                       selectedResultEvent._id,
                       selectedResultCategory._id,
@@ -2875,6 +2995,7 @@ export default function AdminDashboardPage() {
                     );
                   })}
                 </div>
+                </div>
               )}
 
               {/* LEVEL 4: ROSTER TABLE (one row per athlete category entry) */}
@@ -2897,8 +3018,18 @@ export default function AdminDashboardPage() {
                 );
                 const activePoolFilter = poolsAllowed ? effectivePoolFilter(resultPoolFilter, divisionRows) : 'all';
                 const visibleRows = filterRowsByPool(divisionRows, activePoolFilter).map((row) => ({ row, result: getSlotResult(targetEvId, row) }));
-                const rowsToDisplay =
-                  resultSortMode === 'score' ? sortByScoreDesc(visibleRows, (x) => x.result?.score) : visibleRows;
+                // Numbered before searching, so a found athlete keeps their place in the ranking.
+                const rowsToDisplay = (
+                  resultSortMode === 'score' ? sortByScoreDesc(visibleRows, (x) => x.result?.score) : visibleRows
+                )
+                  .map((x, i) => ({ ...x, place: i + 1 }))
+                  .filter((x) => folderSearch.row(x.row.key));
+                const divisionCards = cardsInDivision(
+                  savedCardsOf(selectedResultCategory),
+                  selectedResultCategory,
+                  selectedResultSubcategory
+                );
+                const foundCards = folderSearch.showsAll ? divisionCards : divisionCards.filter(search.card);
                 const maxPool = divisionRows.reduce((max, r) => Math.max(max, r.pool || 0), 0);
                 const filterLabel =
                   typeof activePoolFilter === 'number' ? `Pool ${activePoolFilter}` : 'this division';
@@ -2933,14 +3064,14 @@ export default function AdminDashboardPage() {
                           onClick={() => handleBulkPublishSubcategoryResults(false, rowsToDisplay.map((x) => x.row))}
                           className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition cursor-pointer border border-slate-200"
                         >
-                          🔒 Keep All Private (Draft)
+                          🔒 {isSearching ? `Keep Shown (${rowsToDisplay.length}) Private (Draft)` : 'Keep All Private (Draft)'}
                         </button>
                         <button
                           type="button"
                           onClick={() => handleBulkPublishSubcategoryResults(true, rowsToDisplay.map((x) => x.row))}
                           className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition cursor-pointer shadow-xs"
                         >
-                          🌐 Publish All Results Live
+                          🌐 {isSearching ? `Publish Shown (${rowsToDisplay.length}) Live` : 'Publish All Results Live'}
                         </button>
                       </div>
                     </div>
@@ -2948,7 +3079,7 @@ export default function AdminDashboardPage() {
                     <SavedResultCards
                       key={`saved_${targetEvId}_${selectedResultCategory._id}_${selectedResultSubcategory}`}
                       division={selectedResultSubcategory}
-                      cards={cardsInDivision(savedCardsOf(selectedResultCategory), selectedResultCategory, selectedResultSubcategory)}
+                      cards={foundCards}
                       loading={savedCards.loading}
                       onOpen={openSavedCard}
                     />
@@ -2986,6 +3117,11 @@ export default function AdminDashboardPage() {
                       }
                     />
 
+                    {isSearching && rowsToDisplay.length === 0 ? (
+                      foundCards.length === 0 && (
+                        <SearchEmpty query={search.query} onClear={clearSearch} onWiden={leaveResultFolder} />
+                      )
+                    ) : (
                     <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-x-auto">
                       <table className="w-full text-left border-collapse text-xs min-w-[860px]">
                         <thead>
@@ -3018,9 +3154,9 @@ export default function AdminDashboardPage() {
                               </td>
                             </tr>
                           ) : (
-                            rowsToDisplay.map(({ row, result: resMatch }, idx) => (
+                            rowsToDisplay.map(({ row, result: resMatch, place }) => (
                               <tr key={row.key} className="hover:bg-slate-50 transition">
-                                <td className="py-3 px-4 font-bold text-slate-400">{idx + 1}</td>
+                                <td className="py-3 px-4 font-bold text-slate-400">{place}</td>
                                 <td className="py-3 px-4">
                                   <div className="font-black text-slate-900">{row.playerName}</div>
                                   <div className="text-[11px] text-slate-400">
@@ -3113,6 +3249,7 @@ export default function AdminDashboardPage() {
                         </tbody>
                       </table>
                     </div>
+                    )}
                   </div>
                 );
               })()}
@@ -3143,7 +3280,7 @@ export default function AdminDashboardPage() {
                     {searchedUsers.length === 0 ? (
                       <tr>
                         <td colSpan={7} className="py-8 text-center text-slate-500 font-medium">
-                          {isSearching ? 'No users match your search.' : 'No users found.'}
+                          {isSearching ? <>No matches found for &lsquo;{search.query}&rsquo;</> : 'No users found.'}
                         </td>
                       </tr>
                     ) : (
@@ -3273,7 +3410,7 @@ export default function AdminDashboardPage() {
                     {searchedLogs.length === 0 && (
                       <tr>
                         <td colSpan={5} className="py-8 text-center text-slate-500 font-medium">
-                          {isSearching ? 'No log entries match your search.' : 'No activity recorded yet.'}
+                          {isSearching ? <>No matches found for &lsquo;{search.query}&rsquo;</> : 'No activity recorded yet.'}
                         </td>
                       </tr>
                     )}
@@ -3328,7 +3465,12 @@ export default function AdminDashboardPage() {
                 }
 
                 if (isSearching) {
-                  displayList = displayList.filter((n: any) => matchesSearch(n, searchTerms, 3));
+                  // Generated notifications carry the id of their registration.
+                  const foundIds = new Set(registrations.filter(search.registration).map((r) => getRegId(r)));
+                  displayList = displayList.filter(
+                    (n: any) => search.fields([n.title, n.message, n.type]) || foundIds.has(String(n._id || ''))
+                  );
+                  if (displayList.length === 0) return <SearchEmpty query={search.query} onClear={clearSearch} />;
                 }
 
                 if (displayList.length === 0) {

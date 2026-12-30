@@ -5,12 +5,16 @@ import api from '@/lib/api';
 import ResultBadge from '@/components/ResultBadge';
 import { findSlotResult, formatScore, poolNumber } from '@/lib/results';
 import PoolControls from './PoolControls';
+import SearchEmpty from './SearchEmpty';
+import TeamVideoTracker from './TeamVideoTracker';
+import type { AdminSearch, FolderSearch } from '../_utils/adminSearch';
 import { effectivePoolFilter, filterRowsByPool, type PoolFilter } from '../_utils/resultRows';
+import { divisionNames } from '../_utils/savedCards';
 import {
   ArrowRight, ArrowLeft, FileSpreadsheet, CheckCircle2,
   CreditCard, Clock, AlertCircle, Filter, ChevronLeft,
   ChevronRight, Video, Folder, FolderOpen, Play, ExternalLink, Users,
-  Lock, Unlock, Check, X
+  Lock, Unlock, Check, X, ListChecks
 } from 'lucide-react';
 import { getSafeExternalVideoUrl } from '@/components/UniversalAthletePlayer';
 import {
@@ -47,12 +51,17 @@ export function PaymentsTab({
   itemsPerPage,
   currentEventRegistrations,
   consolidatedPaymentTeams,
+  searchedPaymentTeams,
   filteredPayments,
   totalPaymentPages,
   paginatedPayments,
   setSelectedPaymentProof,
+  search,
+  onClearSearch,
 }: any) {
+  // Money totals always cover the whole tournament; the filter counts and rows follow the search.
   const teamsList = consolidatedPaymentTeams || groupRegistrationsByTeam(currentEventRegistrations || []);
+  const searchedTeams = searchedPaymentTeams || teamsList;
 
   return (
     <div className="space-y-6 animate-in fade-in">
@@ -64,6 +73,8 @@ export function PaymentsTab({
               Select a championship tournament below to inspect PKR and International USD payment receipts.
             </p>
           </div>
+
+          {search.active && events.length === 0 && <SearchEmpty query={search.query} onClear={onClearSearch} />}
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {events.map((ev: any) => {
@@ -262,11 +273,11 @@ export function PaymentsTab({
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <div className="flex flex-wrap items-center gap-2.5">
               {[
-                { id: 'all', label: `All (${teamsList.length})` },
+                { id: 'all', label: `All (${searchedTeams.length})` },
                 {
                   id: 'pending',
                   label: `Pending (${
-                    teamsList.filter((r: any) =>
+                    searchedTeams.filter((r: any) =>
                       isRegPending(r.registrationStatus || r.status)
                     ).length
                   })`,
@@ -274,7 +285,7 @@ export function PaymentsTab({
                 {
                   id: 'full',
                   label: `Approved (Full) (${
-                    teamsList.filter((r: any) =>
+                    searchedTeams.filter((r: any) =>
                       isRegApproved(r.registrationStatus || r.status)
                     ).length
                   })`,
@@ -282,7 +293,7 @@ export function PaymentsTab({
                 {
                   id: 'rejected',
                   label: `Rejected (${
-                    teamsList.filter((r: any) =>
+                    searchedTeams.filter((r: any) =>
                       isRegRejected(r.registrationStatus || r.status)
                     ).length
                   })`,
@@ -306,6 +317,17 @@ export function PaymentsTab({
             </div>
           </div>
 
+          {search.active && paginatedPayments.length === 0 ? (
+            <SearchEmpty
+              query={search.query}
+              onClear={onClearSearch}
+              onWiden={() => {
+                setPaymentFilterTab('all');
+                if (searchedTeams.length === 0) setSelectedPaymentEvent(null);
+              }}
+              widenLabel={searchedTeams.length === 0 ? 'Look in all tournaments' : 'Look in all statuses'}
+            />
+          ) : (
           <div className="bg-white rounded-3xl border border-slate-200 shadow-2xs overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs min-w-[700px]">
               <thead>
@@ -406,6 +428,7 @@ export function PaymentsTab({
               </tbody>
             </table>
           </div>
+          )}
 
           {/* Pagination & Display Controls */}
           {filteredPayments.length > 0 && (
@@ -506,6 +529,12 @@ export function PaymentsTab({
 
 export function VideosTab({
   onlineEvents,
+  allOnlineEvents,
+  videoView,
+  setVideoView,
+  search,
+  folderSearch,
+  onClearSearch,
   categories,
   registrations,
   selectedVideoEvent,
@@ -521,6 +550,13 @@ export function VideosTab({
   onPoolSplit,
   onPoolAssign,
 }: any) {
+  const { active: isSearching, query: searchQuery } = search as AdminSearch;
+  const folders = folderSearch as FolderSearch;
+  const showAllEvents = () => {
+    setSelectedVideoEvent(null);
+    setSelectedVideoCategory(null);
+    setSelectedVideoSubcategory(null);
+  };
   const [togglingEventId, setTogglingEventId] = useState<string | null>(null);
   // Pool tab per division; each division starts on "All".
   const [videoPoolFilters, setVideoPoolFilters] = useState<Record<string, PoolFilter>>({});
@@ -601,8 +637,48 @@ export function VideosTab({
 
   const allRegs = getUnifiedRegistrations();
 
+  const viewTabs = (
+    <div role="group" aria-label="Video views" className="flex w-fit max-w-full flex-wrap gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-2xs">
+      {[
+        { id: 'review', label: 'Review Videos', icon: Video },
+        { id: 'tracker', label: 'Team Video Tracker', icon: ListChecks },
+      ].map(({ id, label, icon: Icon }) => (
+        <button
+          key={id}
+          type="button"
+          aria-pressed={videoView === id}
+          onClick={() => setVideoView(id)}
+          className={`inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition ${
+            videoView === id ? 'bg-[#E63946] text-white' : 'text-slate-600 hover:bg-slate-100'
+          }`}
+        >
+          <Icon className="h-4 w-4" />
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+
+  if (videoView === 'tracker') {
+    return (
+      <div className="space-y-6 animate-in fade-in">
+        {viewTabs}
+        <TeamVideoTracker
+          events={allOnlineEvents}
+          registrations={registrations}
+          categories={categories}
+          initialEventId={selectedVideoEvent ? String(selectedVideoEvent._id || selectedVideoEvent.id) : undefined}
+          search={search}
+          onClearSearch={onClearSearch}
+          onWatch={setActiveVideoPlayer}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6 animate-in fade-in">
+      {viewTabs}
       <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-2xs space-y-3">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
           <div>
@@ -795,6 +871,10 @@ export function VideosTab({
         );
       })()}
 
+      {!selectedVideoEvent && isSearching && onlineEvents.length === 0 && (
+        <SearchEmpty query={searchQuery} onClear={onClearSearch} />
+      )}
+
       {!selectedVideoEvent && (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {onlineEvents.map((ev: any) => {
@@ -895,11 +975,16 @@ export function VideosTab({
         </div>
       )}
 
-      {selectedVideoEvent && !selectedVideoCategory && (
+      {selectedVideoEvent && !selectedVideoCategory && (() => {
+        const visibleCategories = categories
+          .filter((c: any) => getEntityEventId(c) === String(selectedVideoEvent._id || selectedVideoEvent.id))
+          .filter(folders.category);
+        if (isSearching && visibleCategories.length === 0) {
+          return <SearchEmpty query={searchQuery} onClear={onClearSearch} onWiden={showAllEvents} />;
+        }
+        return (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {categories
-            .filter((c: any) => getEntityEventId(c) === String(selectedVideoEvent._id || selectedVideoEvent.id))
-            .map((cat: any, idx: number) => {
+          {visibleCategories.map((cat: any, idx: number) => {
               const enrolledCount = getCategoryAthletesCount(
                 allRegs,
                 categories,
@@ -954,15 +1039,19 @@ export function VideosTab({
               );
             })}
         </div>
-      )}
+        );
+      })()}
 
-      {selectedVideoEvent && selectedVideoCategory && !selectedVideoSubcategory && (
+      {selectedVideoEvent && selectedVideoCategory && !selectedVideoSubcategory && (() => {
+        const visibleDivisions = divisionNames(selectedVideoCategory).filter((name) =>
+          folders.division(selectedVideoCategory, name)
+        );
+        if (isSearching && visibleDivisions.length === 0) {
+          return <SearchEmpty query={searchQuery} onClear={onClearSearch} onWiden={showAllEvents} />;
+        }
+        return (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
-          {(Array.isArray(selectedVideoCategory.subcategories)
-            ? selectedVideoCategory.subcategories
-            : (selectedVideoCategory.subcategories || '').split(',').map((s: string) => s.trim()).filter(Boolean)
-          ).map((subItem: any, sIdx: number) => {
-            const subName = typeof subItem === 'string' ? subItem : subItem.name || subItem.title || 'Division';
+          {visibleDivisions.map((subName: string, sIdx: number) => {
             const subCount = getSubcategoryAthletesCount(
               allRegs,
               categories,
@@ -1013,7 +1102,8 @@ export function VideosTab({
             );
           })}
         </div>
-      )}
+        );
+      })()}
 
       {/* LEVEL 4: VIDEOS TABLE */}
       {selectedVideoEvent && selectedVideoCategory && selectedVideoSubcategory && (() => {
@@ -1057,7 +1147,10 @@ export function VideosTab({
         });
 
         const activePoolFilter = effectivePoolFilter(videoPoolFilter, divisionList);
-        const filteredList = filterRowsByPool(divisionList, activePoolFilter);
+        const poolList = filterRowsByPool(divisionList, activePoolFilter);
+        const filteredList = poolList.filter((a: any) =>
+          folders.row(`${getRegId(a.parentReg)}_${a.athIndex}_${a.matchedCategoryIndex}`)
+        );
         const slotRowFor = (athlete: any) => ({
           registrationId: getRegId(athlete.parentReg),
           athleteId: athlete._id ? String(athlete._id) : '',
@@ -1088,6 +1181,9 @@ export function VideosTab({
               />
             )}
 
+            {isSearching && filteredList.length === 0 ? (
+              <SearchEmpty query={searchQuery} onClear={onClearSearch} onWiden={showAllEvents} />
+            ) : (
             <div className="bg-white rounded-3xl border border-slate-200 shadow-2xs overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs min-w-[820px]">
                 <thead>
@@ -1222,6 +1318,7 @@ export function VideosTab({
                 </tbody>
               </table>
             </div>
+            )}
           </div>
         );
       })()}

@@ -1,9 +1,4 @@
-// Helper: Normalizer to avoid casing, spaces, punctuation and typo differences
-const cleanStr = (val: any): string =>
-  String(val || '')
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]/g, '');
+import { cleanStr, getCategoryEntries, resolveSlotVideo } from '@/lib/slotVideo';
 
 export const getAthletes = (reg: any): any[] => {
   if (!reg) return [];
@@ -173,19 +168,7 @@ export const getMatchingCategoryVideoSlots = (
   const cleanTargetSub = cleanStr(targetSubName);
   const isAllSubs = !targetSubName || targetSubName === 'All Athletes' || !cleanTargetSub;
 
-  const rawCats = Array.isArray(player.selectedCategories) && player.selectedCategories.length > 0
-    ? player.selectedCategories
-    : Array.isArray(player.categories) && player.categories.length > 0
-    ? player.categories
-    : [];
-
-  const legacyRootUrl =
-    player.videoUrl ||
-    player.submissionVideoUrl ||
-    player.videoSubmissionUrl ||
-    player.youtubeUrl ||
-    (player.youtubeId ? `https://www.youtube.com/watch?v=${String(player.youtubeId).trim()}` : '') ||
-    readLocalVideoSubmission(regId, player._id, athIdx, 0);
+  const rawCats = getCategoryEntries(player);
 
   if (rawCats.length === 0) {
     const catMatches = doesAthleteMatchCategory(player, categoryId, categoryName, totalEventCatsCount);
@@ -201,21 +184,21 @@ export const getMatchingCategoryVideoSlots = (
       targetSubName ||
       'Standard Open';
 
+    const video = resolveSlotVideo(player, 0, categoryName);
     return [
       {
         categoryIndex: 0,
         categoryId: String(categoryId || player.categoryId || ''),
         categoryName: categoryName || player.categoryName || '',
         subName: fallbackSub,
-        videoUrl: legacyRootUrl,
-        videoProvider: player.videoProvider || null,
-        youtubeId: player.youtubeId || null,
+        videoUrl: video.videoUrl || readLocalVideoSubmission(regId, player._id, athIdx, 0),
+        videoProvider: video.videoProvider,
+        youtubeId: video.youtubeId,
         pool: player.pool ?? null,
       },
     ];
   }
 
-  const categoryVideos = Array.isArray(player.categoryVideos) ? player.categoryVideos : [];
   const fallbackPlayerSub = cleanStr(
     player.subCategory ||
       player.selectedSubcategory ||
@@ -257,48 +240,16 @@ export const getMatchingCategoryVideoSlots = (
     ).trim();
     const displaySub = String(itemSubRaw || targetSubName || player.subCategory || player.division || 'Standard Open').trim();
 
-    const cvMatch = categoryVideos.find(
-      (cv: any) =>
-        (cv.categoryIndex !== undefined && cv.categoryIndex === catIdx) ||
-        (itemCatId && cv.categoryId && String(cv.categoryId) === itemCatId) ||
-        (itemCatName && cv.categoryName && cleanStr(cv.categoryName) === cleanStr(itemCatName))
-    );
-
-    const catEntryUrl = isObj
-      ? catItem.videoUrl ||
-        catItem.submissionVideoUrl ||
-        catItem.youtubeUrl ||
-        (catItem.youtubeId ? `https://www.youtube.com/watch?v=${String(catItem.youtubeId).trim()}` : '')
-      : '';
-
-    const cvUrl =
-      cvMatch?.videoUrl ||
-      (cvMatch?.youtubeId ? `https://www.youtube.com/watch?v=${String(cvMatch.youtubeId).trim()}` : '') ||
-      '';
-
-    const localSlotUrl = readLocalVideoSubmission(regId, player._id, athIdx, catIdx);
-    const allowRootFallback = catIdx === 0 || rawCats.length <= 1;
-
-    const resolvedUrl = catEntryUrl || cvUrl || localSlotUrl || (allowRootFallback ? legacyRootUrl : '') || '';
-    const resolvedProvider =
-      (isObj && catEntryUrl ? catItem.videoProvider : null) ||
-      (cvUrl ? cvMatch?.videoProvider : null) ||
-      (allowRootFallback ? player.videoProvider : null) ||
-      null;
-    const resolvedYoutubeId =
-      (isObj && catEntryUrl ? catItem.youtubeId : null) ||
-      (cvUrl ? cvMatch?.youtubeId : null) ||
-      (allowRootFallback ? player.youtubeId : null) ||
-      null;
+    const video = resolveSlotVideo(player, catIdx, categoryName);
 
     slots.push({
       categoryIndex: catIdx,
       categoryId: itemCatId,
       categoryName: itemCatName,
       subName: displaySub,
-      videoUrl: resolvedUrl,
-      videoProvider: resolvedProvider,
-      youtubeId: resolvedYoutubeId,
+      videoUrl: video.videoUrl || readLocalVideoSubmission(regId, player._id, athIdx, catIdx),
+      videoProvider: video.videoProvider,
+      youtubeId: video.youtubeId,
       // Pool written by the admin pool tools on this category entry
       pool: isObj ? catItem.pool ?? null : null,
     });
@@ -358,7 +309,7 @@ export const getPlayerVideoUrl = (
 };
 const isHexObjectId = (val: string): boolean => /^[0-9a-f]{24}$/i.test(val);
 
-const doesCategoryEntryMatch = (
+export const doesCategoryEntryMatch = (
   entry: any,
   targetId: string,
   targetName: string

@@ -11,7 +11,8 @@ interface CategoryLike {
 
 const key = (value: unknown) => String(value ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
 
-const divisionNames = (category: CategoryLike): string[] => {
+/** Sub-category names of a category, stored either as a list or as comma-separated text. */
+export const divisionNames = (category: CategoryLike): string[] => {
   const list = category.subcategories;
   const items: unknown[] = Array.isArray(list) ? list : String(list || '').split(',');
   return items

@@ -7,6 +7,8 @@ import {
   Trash2, Download, CreditCard, CheckCircle2, X, ChevronDown, ChevronUp, Eye,
   Edit, AlertTriangle, AlertCircle, Check
 } from 'lucide-react';
+import SearchEmpty from './SearchEmpty';
+import { filterOrAll, type AdminSearch } from '../_utils/adminSearch';
 import {
   getAthletes,
   getRegId,
@@ -384,6 +386,19 @@ const getAthleteDetailedCategories = (
   return list;
 };
 
+/**
+ * Athletes of the open team that match the search; all of them when the query is the team itself.
+ * Each keeps its position in the unsearched list, which the edit and delete actions use.
+ */
+const findAthletes = (reg: any, batch: number | 'all', search: AdminSearch): Array<{ p: any; idx: number }> =>
+  filterOrAll(
+    getAthletes(reg)
+      .filter((p: any) => batch === 'all' || p._batchNumber === batch)
+      .map((p: any, idx: number) => ({ p, idx })),
+    ({ p }) => search.athlete(p),
+    (reg.batches || [reg]).some(search.team)
+  );
+
 export function RegistrationsTab({
   events,
   registrations,
@@ -398,6 +413,8 @@ export function RegistrationsTab({
   showNotice,
   fetchAdminData,
   setRegistrations,
+  search,
+  onClearSearch,
 }: any) {
   const [expandedBatchIdx, setExpandedBatchIdx] = useState<number | null>(null);
   const [batchFilter, setBatchFilter] = useState<number | 'all'>('all');
@@ -1073,7 +1090,14 @@ export function RegistrationsTab({
   const evRegs = selectedRegEvent
     ? registrations.filter((r: any) => getEntityEventId(r) === targetEvId)
     : [];
-  const consolidatedTeams = selectedRegEvent ? groupRegistrationsByTeam(evRegs) : [];
+  // Grouped first, so a team found through one athlete still opens with all of its batches.
+  const consolidatedTeams: ConsolidatedTeamGroup[] = selectedRegEvent
+    ? filterOrAll(
+        groupRegistrationsByTeam(evRegs),
+        (team) => team.batches.some(search.registration),
+        search.event(selectedRegEvent)
+      )
+    : [];
 
   return (
     <div className="space-y-6 animate-in fade-in">
@@ -1085,6 +1109,8 @@ export function RegistrationsTab({
               Select an event below to view registered teams and export rosters.
             </p>
           </div>
+
+          {search.active && events.length === 0 && <SearchEmpty query={search.query} onClear={onClearSearch} />}
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {events.map((ev: any) => {
@@ -1150,6 +1176,9 @@ export function RegistrationsTab({
             </button>
           </div>
 
+          {search.active && consolidatedTeams.length === 0 ? (
+            <SearchEmpty query={search.query} onClear={onClearSearch} onWiden={() => setSelectedRegEvent(null)} />
+          ) : (
           <div className="bg-white rounded-2xl border shadow-2xs overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs min-w-[650px]">
               <thead>
@@ -1228,6 +1257,7 @@ export function RegistrationsTab({
               </tbody>
             </table>
           </div>
+          )}
         </div>
       )}
 
@@ -1239,6 +1269,15 @@ export function RegistrationsTab({
           >
             <ArrowLeft className="w-3.5 h-3.5" /> Back to Teams List
           </button>
+
+          {search.active && findAthletes(inspectReg, detailActiveTab === 'team_members' ? batchFilter : 'all', search).length === 0 && (
+            <SearchEmpty
+              query={search.query}
+              onClear={onClearSearch}
+              onWiden={() => setInspectReg(null)}
+              widenLabel="Look in all teams"
+            />
+          )}
 
           <div className="bg-white rounded-3xl p-5 sm:p-8 border shadow-2xs flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <div className="flex items-center gap-4 sm:gap-5">
@@ -1629,12 +1668,7 @@ export function RegistrationsTab({
                 </div>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {getAthletes(inspectReg)
-                    .filter((p: any) => {
-                      if (batchFilter === 'all') return true;
-                      return p._batchNumber === batchFilter;
-                    })
-                    .map((p: any, idx: number) => {
+                  {findAthletes(inspectReg, batchFilter, search).map(({ p, idx }) => {
                     const detailedCats = getAthleteDetailedCategories(p, categories);
 
                     const cnicDisplay = p.cnic || p.cnicOrBForm || p.bForm || 'N/A';

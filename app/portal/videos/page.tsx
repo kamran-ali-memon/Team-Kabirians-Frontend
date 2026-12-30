@@ -14,6 +14,7 @@ import {
   ExternalLink
 } from 'lucide-react';
 import PortalSidebar from '@/components/PortalSidebar';
+import { resolveSlotVideo } from '@/lib/slotVideo';
 import { MAX_VIDEO_BYTES, MAX_VIDEO_MB } from '@/lib/uploadLimits';
 
 // MAX_VIDEO_BYTES / MAX_VIDEO_MB come from lib/uploadLimits (850 MB, same as the backend).
@@ -336,8 +337,6 @@ export default function PortalVideosPage() {
       ];
     }
 
-    const categoryVideos = Array.isArray(ath.categoryVideos) ? ath.categoryVideos : [];
-
     return rawCats.map((catItem: any, catIdx: number) => {
       const isObj = typeof catItem === 'object' && catItem !== null;
       const categoryId = isObj
@@ -359,48 +358,14 @@ export default function PortalVideosPage() {
           'Standard Open'
       ).trim();
 
-      const cvMatch = categoryVideos.find(
-        (cv: any) =>
-          (cv.categoryIndex !== undefined && cv.categoryIndex === catIdx) ||
-          (categoryId && cv.categoryId && String(cv.categoryId) === categoryId) ||
-          (categoryName && cv.categoryName && String(cv.categoryName).trim().toLowerCase() === categoryName.toLowerCase())
-      );
+      const video = resolveSlotVideo(ath, catIdx, categoryName);
 
       const perCatLocalUrl =
         localVideos[`${regId}_${athIdx}_${catIdx}`] ||
         (ath._id ? localVideos[`${regId}_${ath._id}_${catIdx}`] : '') ||
         '';
 
-      const catEntryUrl = isObj
-        ? catItem.videoUrl ||
-          catItem.submissionVideoUrl ||
-          catItem.youtubeUrl ||
-          (catItem.youtubeId ? `https://www.youtube.com/watch?v=${catItem.youtubeId}` : '')
-        : '';
-
-      const cvUrl =
-        cvMatch?.videoUrl ||
-        (cvMatch?.youtubeId ? `https://www.youtube.com/watch?v=${cvMatch.youtubeId}` : '') ||
-        '';
-
-      const resolvedUrl =
-        catEntryUrl ||
-        cvUrl ||
-        perCatLocalUrl ||
-        (catIdx === 0 ? legacyRootUrl : '') ||
-        '';
-
-      const resolvedProvider =
-        (isObj && catEntryUrl ? catItem.videoProvider : null) ||
-        (cvUrl ? cvMatch?.videoProvider : null) ||
-        (catIdx === 0 ? ath.videoProvider : null) ||
-        null;
-
-      const resolvedYoutubeId =
-        (isObj && catEntryUrl ? catItem.youtubeId : null) ||
-        (cvUrl ? cvMatch?.youtubeId : null) ||
-        (catIdx === 0 ? ath.youtubeId : null) ||
-        null;
+      const resolvedUrl = video.videoUrl || perCatLocalUrl || (catIdx === 0 ? legacyRootUrl : '') || '';
 
       return {
         categoryIndex: catIdx,
@@ -409,8 +374,8 @@ export default function PortalVideosPage() {
         categoryName,
         subCategory,
         videoUrl: resolvedUrl,
-        videoProvider: resolvedProvider,
-        youtubeId: resolvedYoutubeId,
+        videoProvider: video.videoProvider,
+        youtubeId: video.youtubeId,
       };
     });
   };
