@@ -21,6 +21,7 @@ export default function Moments() {
   useEffect(() => {
     const flow = wall.current!;
     const cards = [...flow.children] as HTMLElement[];
+    const shown: boolean[] = [];
     const calm = isCalm();
     let pos = 0;
     let want = 0;
@@ -43,13 +44,19 @@ export default function Moments() {
         const m = Math.max(0, a - 1);
         const img = card.firstElementChild as HTMLImageElement;
         if (near && a < 4.2 && !img.getAttribute('src')) img.src = pic(MOMENTS[i].image);
-        card.style.visibility = a < 3.2 ? 'visible' : 'hidden';
-        if (a >= 3.2) return;
+        const on = a < 3.2;
+        if (on !== shown[i]) {
+          shown[i] = on;
+          card.style.visibility = on ? 'visible' : 'hidden';
+          card.style.willChange = on ? 'transform' : '';
+        }
+        if (!on) return;
         card.style.transform = `translate(-50%,0) translate3d(${(s * w * (0.75 * n + 0.44 * m)).toFixed(1)}px,0,${(-w * (0.12 * n + 0.2 * m)).toFixed(1)}px) rotateY(${(-s * (44 * n + 7 * Math.min(2, m))).toFixed(2)}deg)`;
-        card.style.filter = `brightness(${(1 - 0.45 * n - 0.14 * m).toFixed(3)})`;
+        img.style.opacity = (1 - 0.45 * n - 0.14 * m).toFixed(3); // over black: darker, and cheaper than a filter
         card.style.opacity = clamp((3.2 - a) * 2).toFixed(2);
         card.style.zIndex = String(20 - Math.round(a * 4));
-        card.tabIndex = a < 0.5 ? 0 : -1;
+        const tab = a < 0.5 ? 0 : -1;
+        if (card.tabIndex !== tab) card.tabIndex = tab;
       });
     };
     const glide = (now: number) => {

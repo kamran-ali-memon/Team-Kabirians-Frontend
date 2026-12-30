@@ -57,6 +57,6 @@ const start = (s: Stage | null) => (s ? s.cue() : showTitle());
 export function cueIntro() {
   cued = true;
   if (stage || document.documentElement.classList.contains('nogl')) start(stage);
-  // on a very slow line the words do not wait for the 3D scene
-  window.setTimeout(showTitle, 9_000);
+  // on a slow line or phone the words do not wait for the 3D scene
+  window.setTimeout(showTitle, 3_500);
 }

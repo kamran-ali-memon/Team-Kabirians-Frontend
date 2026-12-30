@@ -40,9 +40,9 @@ const dismissed = () => {
 };
 
 /** Lets the pass drop in on its lanyard. It hangs, so it swings and spins when pulled. */
-function hangPass(pass: HTMLDialogElement, hang: HTMLElement, card: HTMLElement, onGone: () => void) {
+function hangPass(pass: HTMLDialogElement, hang: HTMLElement, card: HTMLElement, onLeave: () => void) {
   const calm = isCalm();
-  const b = { y: -1.3, vy: 0, s: 0.3, vs: 0, w: Math.PI * 4.6, vw: 0, x: 0, px: 0, py: 0 };
+  const b = { y: -1.3, vy: 0, s: 0.3, vs: 0, w: Math.PI * 2, vw: 0, x: 0, px: 0, py: 0 };
   let leaving = false;
   let gone = false;
   let over = false;
@@ -56,13 +56,14 @@ function hangPass(pass: HTMLDialogElement, hang: HTMLElement, card: HTMLElement,
     gone = true;
     cancelAnimationFrame(raf);
     if (pass.open) pass.close();
-    onGone();
+    if (!leaving) onLeave();
   };
   const lift = () => {
     if (gone || leaving) return;
     if (calm) return done();
     leaving = true;
-    b.vy = 0.5;
+    onLeave(); // the opening scene starts while the pass is still on its way up
+    b.vy = 0.3;
     grab = null;
     pass.classList.add('up');
   };
@@ -74,7 +75,7 @@ function hangPass(pass: HTMLDialogElement, hang: HTMLElement, card: HTMLElement,
       const dt = Math.min(0.016, left);
       left -= dt;
       if (leaving) {
-        b.vy -= 9 * dt;
+        b.vy -= 12 * dt;
         b.vs += b.s * 6 * dt;
       } else b.vy += (-b.y * 62 - b.vy * 11.5) * dt;
       b.y += b.vy * dt;
@@ -87,7 +88,7 @@ function hangPass(pass: HTMLDialogElement, hang: HTMLElement, card: HTMLElement,
         b.vw *= 0.95;
       } else {
         b.vs += (-b.s * 15 - b.vs * 2.5) * dt;
-        b.vw += ((b.px * 0.16 - b.w) * 9 - b.vw * 4.2) * dt;
+        b.vw += ((b.px * 0.16 - b.w) * 13 - b.vw * 5.4) * dt;
       }
       b.s += b.vs * dt;
       b.w += b.vw * dt;
@@ -198,16 +199,18 @@ export default function EventPass() {
     let gone = false;
     const skip = QUIET.test(pathname) || dismissed();
     void (async () => {
-      // after the 3D stage is built, or after 1.5 s on a slow line, whichever comes first
-      await Promise.race([pathname === '/' ? whenStaged().then(() => wait(120)) : wait(400), wait(1500)]);
-      const deadline = Date.now() + 1500;
-      while (!skip && !gone && !known.current && Date.now() < deadline) await wait(100);
-      const next = skip ? undefined : sortEvents(known.current ?? []).find(isOpen);
-      if (next && !gone) {
-        const poster = new Image();
-        poster.src = coverOf(next);
-        await Promise.race([poster.decode().catch(() => {}), wait(1200)]);
-      }
+      const find = () => (skip ? undefined : sortEvents(known.current ?? []).find(isOpen));
+      // the poster loads while the 3D stage is being built; neither holds the page up for long
+      const poster = new Image();
+      const first = find();
+      if (first) poster.src = coverOf(first);
+      await Promise.race([
+        Promise.all([pathname === '/' ? whenStaged() : wait(250), first && poster.decode().catch(() => {})]),
+        wait(900),
+      ]);
+      const deadline = Date.now() + 1000;
+      while (!skip && !gone && !known.current && Date.now() < deadline) await wait(50);
+      const next = find();
       if (gone) return;
       opened = true;
       if (next) setEvent(next);

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { preload } from 'react-dom';
 import Link from 'next/link';
 import { withStage } from '@/lib/site/crew';
 
@@ -12,8 +13,13 @@ const CAST = [
   [38, 'Muhammad ', 'Asif Ali Nadir', 'Founder and master'],
 ] as const;
 
+// fetched together with the page, not after its scripts have run
+if (typeof window !== 'undefined') void import('@/lib/site/stage').catch(() => {});
+
 /** Opening of the home page: four coaches line up under stadium lights and step aside for the founder. */
 export default function HomeStage() {
+  for (const [i] of CAST)
+    for (const kind of ['p', 's']) preload(`/assets/tk/${kind}${i}.webp`, { as: 'fetch', crossOrigin: 'anonymous' });
   const stage = useRef<HTMLDivElement>(null);
   const arena = useRef<HTMLDivElement>(null);
 

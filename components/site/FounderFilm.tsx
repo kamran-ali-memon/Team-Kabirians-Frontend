@@ -43,17 +43,22 @@ export default function FounderFilm() {
     const enter = async () => {
       here = true;
       try {
-        await Promise.race([load(), new Promise((_, no) => window.setTimeout(() => no(new Error('slow film')), 6000))]);
+        await Promise.race([load(), new Promise((_, no) => window.setTimeout(() => no(new Error('slow film')), 2500))]);
         if (!here || gone) return;
         video.currentTime = 0;
+        video.playbackRate = 1.4;
         await video.play();
         show('act');
+        watch();
       } catch {
         if (here && !gone) show('hit', 'pose');
       }
     };
-    video.ontimeupdate = () => {
-      if (here && video.currentTime >= HIT) el.classList.add('hit');
+    // every frame, so that the words land exactly with the kick
+    const watch = () => {
+      if (!here || gone) return;
+      if (video.currentTime >= HIT) el.classList.add('hit');
+      else requestAnimationFrame(watch);
     };
     video.onended = () => {
       if (here) show('hit', 'pose');
@@ -81,7 +86,7 @@ export default function FounderFilm() {
       gone = true;
       near.disconnect();
       seen.disconnect();
-      video.ontimeupdate = video.onended = video.oncanplay = video.onerror = null;
+      video.onended = video.oncanplay = video.onerror = null;
       video.pause();
       if (url) URL.revokeObjectURL(url);
     };
