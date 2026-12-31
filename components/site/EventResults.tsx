@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import publicApi from '@/lib/publicApi';
+import Championship from '@/components/site/Championship';
 import PublishedResultCards, { usePublishedResultCards } from '@/components/PublishedResultCards';
 import { displayPosition, formatScore, poolNumber } from '@/lib/results';
 
@@ -80,6 +81,7 @@ export default function EventResults({ eventId }: { eventId: string }) {
           )}
         </div>
       </div>
+      <Championship eventId={eventId} />
       {cards.length > 0 && (
         <section className="band floor">
           <div className="in">

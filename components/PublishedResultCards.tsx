@@ -3,12 +3,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import ResultCardCanvas from '@/components/ResultCardCanvas';
 import publicApi from '@/lib/publicApi';
-import { cardDivision, type PublicResultCard } from '@/lib/resultCards';
+import { cardDivision, cardPoll, type PublicResultCard } from '@/lib/resultCards';
 
 const REFRESH_MS = 60_000;
 const PAGE_SIZE = 12;
 const WHOLE_CATEGORY = 'Whole category';
-const NO_POOL = 'No pool';
+const NO_POOL = 'No poll';
 
 /** Published result cards (of one event when eventId is given), refreshed every minute. */
 export function usePublishedResultCards(eventId?: string) {
@@ -42,7 +42,7 @@ export function usePublishedResultCards(eventId?: string) {
 }
 
 const divisionOf = (card: PublicResultCard) => cardDivision(card.subCategory) || WHOLE_CATEGORY;
-const poolOf = (card: PublicResultCard) => (card.pool ? `Pool ${card.pool}` : NO_POOL);
+const poolOf = (card: PublicResultCard) => cardPoll(card.pool) || NO_POOL;
 const unique = (values: string[]) =>
   [...new Set(values)].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
 
@@ -137,7 +137,7 @@ export default function PublishedResultCards({
         )}
         <Filter label="Category" value={view.category} options={asOptions(view.categories)} onChange={(category) => pick({ category })} />
         <Filter label="Division" value={view.division} options={asOptions(view.divisions)} onChange={(division) => pick({ division })} />
-        <Filter label="Pool" value={view.pool} options={asOptions(view.pools)} onChange={(pool) => pick({ pool })} />
+        <Filter label="Poll" value={view.pool} options={asOptions(view.pools)} onChange={(pool) => pick({ pool })} />
       </div>
       <p aria-live="polite" className="count">
         {view.shown.length} {view.shown.length === 1 ? 'card' : 'cards'}

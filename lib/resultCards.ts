@@ -36,23 +36,26 @@ export interface PublicResultCard extends ResultCardContent {
 
 const ALL_ATHLETES = 'all athletes';
 
+/** "Poll 1", as the organisers write it on their sheets and cards; '' for a card without one. */
+export const cardPoll = (pool: number | null): string => (pool ? `Poll ${pool}` : '');
+
 /** Division name for display; '' when the card covers the whole category. */
 export const cardDivision = (subCategory: string): string =>
   subCategory.trim().toLowerCase() === ALL_ATHLETES ? '' : subCategory.trim();
 
-/** e.g. "SPEED PUNCHING MALE • UNDER 7 • POOL 1" */
+/** e.g. "SPEED PUNCHING MALE • UNDER 7 • POLL 1" */
 export const cardTitle = (card: Pick<ResultCardContent, 'categoryName' | 'subCategory' | 'pool'>): string =>
-  [card.categoryName.replace(/[()]/g, ''), cardDivision(card.subCategory), card.pool ? `Pool ${card.pool}` : '']
+  [card.categoryName.replace(/[()]/g, ''), cardDivision(card.subCategory), cardPoll(card.pool)]
     .filter(Boolean)
     .join(' • ')
     .toUpperCase();
 
-/** The line printed on the card, worded as in the design: "MALE SPEED PUNCHING UNDER 7 POOL 1" */
+/** The line printed on the card, worded as in the design: "MALE SPEED PUNCHING UNDER 7 POLL 1" */
 export const cardHeading = (card: Pick<ResultCardContent, 'categoryName' | 'subCategory' | 'pool'>): string =>
   [
     card.categoryName.trim().replace(/^(.*?)\s*\((male|female)\)$/i, '$2 $1').replace(/[()]/g, ''),
     cardDivision(card.subCategory),
-    card.pool ? `Pool ${card.pool}` : '',
+    cardPoll(card.pool),
   ]
     .filter(Boolean)
     .join(' ')

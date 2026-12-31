@@ -120,7 +120,7 @@ export const createAdminSearch = (rawQuery: string, categories: any[]): AdminSea
     card: (card) =>
       matches(() =>
         searchEntry([
-          card.categoryName, card.subCategory, card.pool ? `Pool ${card.pool}` : '',
+          card.categoryName, card.subCategory, card.pool ? `Poll ${card.pool} Pool ${card.pool}` : '',
           ...card.rows.flatMap((row) => [row.name, row.team, row.city]),
         ])
       ),

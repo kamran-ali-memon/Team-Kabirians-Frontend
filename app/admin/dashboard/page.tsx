@@ -12,7 +12,7 @@ import {
   Layers, Folder, FolderOpen, Download, FileSpreadsheet,
   MapPin, BookOpen, Image as ImageIcon, User as UserIcon,
   ArrowLeft, Activity, AlertTriangle, Filter, ChevronLeft,
-  Play, Edit, Menu, XCircle, Lock, Unlock
+  Play, Edit, Menu, XCircle, Lock, Unlock, Medal
 } from 'lucide-react';
 import { VideosTab, PaymentsTab } from './_components/PaymentsAndVideosTabs';
 import { RegistrationsTab } from './_components/CategoriesAndRegsTabs';
@@ -50,6 +50,7 @@ import PoolControls from './_components/PoolControls';
 import SavedResultCards, { SavedCardBadges, SavedCardsError } from './_components/SavedResultCards';
 import { cardsInCategory, cardsInDivision, divisionNames, useSavedResultCards } from './_utils/savedCards';
 import ResultCard, { type ResultCardData } from '@/components/ResultCard';
+import OverallStandingsTab from './_components/OverallStandingsTab';
 import ResultCardEditor from './_components/ResultCardEditor';
 import { pickWinners, type ResultCardSeed } from './_utils/resultCardSeed';
 import type { SavedResultCard } from '@/lib/resultCards';
@@ -66,7 +67,7 @@ export default function AdminDashboardPage() {
 
   // Active Navigation Tab
   const [activeNav, setActiveNav] = useState<
-    'Dashboard' | 'Events' | 'Categories' | 'Team Registrations' | 'Payments' | 'Online Videos' | 'Offline Registrations' | 'Results' | 'Users' | 'Settings' | 'Activity Logs' | 'Notifications' | 'Profile'
+    'Dashboard' | 'Events' | 'Categories' | 'Team Registrations' | 'Payments' | 'Online Videos' | 'Offline Registrations' | 'Results' | 'Overall Standings' | 'Users' | 'Settings' | 'Activity Logs' | 'Notifications' | 'Profile'
   >('Dashboard');
 
   // Mobile Drawer State
@@ -1868,6 +1869,7 @@ export default function AdminDashboardPage() {
               { id: 'Online Videos', icon: Video, label: 'Online Video Submissions' },
               { id: 'Offline Registrations', icon: MapPin, label: 'Offline Registrations' },
               { id: 'Results', icon: Trophy, label: 'Results' },
+              { id: 'Overall Standings', icon: Medal, label: 'Overall Standings' },
               { id: 'Users', icon: UserIcon, label: 'Users' },
               { id: 'Settings', icon: Settings, label: 'Settings' },
             ].map((item) => (
@@ -3078,10 +3080,14 @@ export default function AdminDashboardPage() {
 
                     <SavedResultCards
                       key={`saved_${targetEvId}_${selectedResultCategory._id}_${selectedResultSubcategory}`}
+                      category={selectedResultCategory.name}
                       division={selectedResultSubcategory}
                       cards={foundCards}
+                      drafts={divisionCards.filter((card) => !card.published)}
                       loading={savedCards.loading}
                       onOpen={openSavedCard}
+                      onPublished={savedCards.markPublished}
+                      onNotice={showNotice}
                     />
 
                     <PoolControls
@@ -3257,6 +3263,10 @@ export default function AdminDashboardPage() {
           )}
 
           {/* TAB 9: USERS */}
+          {activeNav === 'Overall Standings' && (
+            <OverallStandingsTab events={events} matches={(team) => search.fields([team.displayName, team.teamName, team.city])} onNotice={showNotice} />
+          )}
+
           {activeNav === 'Users' && (
             <div className="space-y-6 animate-in fade-in">
               <div className="bg-white p-6 rounded-2xl border shadow-2xs">

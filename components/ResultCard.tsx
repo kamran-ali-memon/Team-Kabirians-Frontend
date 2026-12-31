@@ -132,7 +132,7 @@ export default function ResultCard({ data, onClose }: { data: ResultCardData; on
           {field('Club / Team', data.teamName)}
           {field('Category', data.categoryName)}
           {field('Division / Sub-Category', data.subCategory)}
-          {field('Pool', pool ? `Pool ${pool}` : 'Not pooled')}
+          {field('Poll', pool ? `Poll ${pool}` : 'No poll')}
         </div>
 
         {/* RESULT */}

@@ -5,7 +5,8 @@ import { createPortal } from 'react-dom';
 import { isAxiosError } from 'axios';
 import { AlertTriangle, Download, Globe, Lock, Printer, RefreshCw, X } from 'lucide-react';
 import api from '@/lib/api';
-import ResultCardCanvas, { CARD_SIZE } from '@/components/ResultCardCanvas';
+import ResultCardCanvas from '@/components/ResultCardCanvas';
+import { EXPORT_NODE_SIZE, cardToPng, downloadBlob, fileSlug } from '@/lib/cardExport';
 import {
   CARD_POSITIONS,
   cardTitle,
@@ -13,19 +14,17 @@ import {
   type ResultCardContent,
   type SavedResultCard,
 } from '@/lib/resultCards';
-import { COUNTRIES, countryName, detectCountry } from '@/utils/countryFlag';
+import { COUNTRIES, countryName, detectCity, detectCountry } from '@/utils/countryFlag';
 import type { ResultCardSeed } from '../_utils/resultCardSeed';
+import { NO_PROFILES, cityOfTeam, loadTeamProfiles, profileOf, type TeamProfiles } from '../_utils/teamProfiles';
 
 const ROOT_ID = 'result-card-editor-root';
-// The PNG is rendered at half the design size, times 4 = 3176 x 3176 px (the high-res template 1:1).
-const EXPORT_NODE_SIZE = CARD_SIZE / 2;
-const EXPORT_SCALE = 4;
 
 interface EditorRow {
   name: string;
   team: string;
   city: string;
-  /** Country field of the registration, used by flag detection. */
+  /** Country of the registration, else the flag saved for the team; used by flag detection. */
   country: string;
   /** Flag picked by hand; '' = detect automatically. */
   countryOverride: string;
@@ -43,21 +42,36 @@ const EMPTY_ROW: EditorRow = {
   isInternational: false,
 };
 
-const rowsFromSeed = (seed: ResultCardSeed): EditorRow[] =>
-  CARD_POSITIONS.map((position) => ({ ...EMPTY_ROW, ...seed.winners[position] }));
+/** Winners of the awarded medals. The saved city of a team replaces a city that was only read from its name. */
+const rowsFromSeed = (seed: ResultCardSeed, profiles: TeamProfiles): EditorRow[] =>
+  CARD_POSITIONS.map((position) => {
+    const row: EditorRow = { ...EMPTY_ROW, ...seed.winners[position] };
+    const profile = profileOf(profiles, row.team);
+    if (!profile) return row;
+    const isDetected = !row.city || row.city === detectCity({ team: row.team, country: row.country });
+    return {
+      ...row,
+      city: (isDetected && profile.teamCity) || row.city,
+      country: row.country || profile.countryCode,
+    };
+  });
 
-const rowsFromSaved = (saved: SavedResultCard): EditorRow[] =>
+/** Rows of a saved card. What was saved stays; only an empty city is filled in. */
+const rowsFromSaved = (saved: SavedResultCard, profiles: TeamProfiles): EditorRow[] =>
   CARD_POSITIONS.map((position) => {
     const row = saved.rows.find((r) => r.position === position);
     if (!row) return EMPTY_ROW;
-    const { name, team = '', city = '', countryCode, athleteId = '' } = row;
+    const { name, team = '', countryCode, athleteId = '' } = row;
+    const city = row.city || cityOfTeam(profiles, team);
+    const country = profileOf(profiles, team)?.countryCode || '';
     return {
       ...EMPTY_ROW,
       name,
       team,
       city,
+      country,
       athleteId,
-      countryOverride: detectCountry({ team, city }).code === countryCode ? '' : countryCode,
+      countryOverride: detectCountry({ country, team, city }).code === countryCode ? '' : countryCode,
     };
   });
 
@@ -89,7 +103,8 @@ export default function ResultCardEditor({
   onClose: () => void;
   onNotice: (message: string, type: 'success' | 'error') => void;
 }) {
-  const [rows, setRows] = useState<EditorRow[]>(() => rowsFromSeed(seed));
+  const [rows, setRows] = useState<EditorRow[]>(() => rowsFromSeed(seed, NO_PROFILES));
+  const [profiles, setProfiles] = useState<TeamProfiles>(NO_PROFILES);
   const [declaredBy, setDeclaredBy] = useState('');
   const [saved, setSaved] = useState<SavedResultCard | null>(null);
   const [loadState, setLoadState] = useState<'loading' | 'ready' | 'error'>('loading');
@@ -100,14 +115,19 @@ export default function ResultCardEditor({
 
   const loadSaved = useCallback(async () => {
     try {
-      const res = await api.get('/admin/result-cards', { params: { eventId: seed.eventId }, skipCache: true });
+      const [res, teams] = await Promise.all([
+        api.get('/admin/result-cards', { params: { eventId: seed.eventId }, skipCache: true }),
+        // Without the saved cities the card still works: they are then read from the team names.
+        loadTeamProfiles().catch(() => NO_PROFILES),
+      ]);
+      setProfiles(teams);
       const cards: SavedResultCard[] = res.data?.data || [];
       const match = cards.find((card) => isSavedCardOf(card, seed));
       if (match) {
         setSaved(match);
-        setRows(rowsFromSaved(match));
+        setRows(rowsFromSaved(match, teams));
         setDeclaredBy(match.declaredBy || '');
-      }
+      } else setRows(rowsFromSeed(seed, teams));
       setLoadState('ready');
     } catch {
       setLoadState('error');
@@ -148,6 +168,18 @@ export default function ResultCardEditor({
     setRows((prev) => prev.map((row, i) => (i === index ? { ...row, ...patch } : row)));
   };
 
+  /** Changes the team; its city and flag follow unless the city was typed by hand. */
+  const editTeam = (index: number, team: string) => {
+    const row = rows[index];
+    const followsTeam = !row.city || row.city === cityOfTeam(profiles, row.team);
+    const isSavedFlag = !row.country || row.country === profileOf(profiles, row.team)?.countryCode;
+    editRow(index, {
+      team,
+      ...(followsTeam && { city: cityOfTeam(profiles, team) }),
+      ...(isSavedFlag && { country: profileOf(profiles, team)?.countryCode || '' }),
+    });
+  };
+
   /** Moves an entry to another position; whoever holds that position takes this one. */
   const moveRow = (index: number, position: CardPosition) => {
     const target = CARD_POSITIONS.indexOf(position);
@@ -157,7 +189,7 @@ export default function ResultCardEditor({
 
   const reloadWinners = () => {
     setDirty(true);
-    setRows(rowsFromSeed(seed));
+    setRows(rowsFromSeed(seed, profiles));
   };
 
   const save = async (published: boolean) => {
@@ -189,18 +221,7 @@ export default function ResultCardEditor({
     if (!exportRef.current) return;
     setBusy('download');
     try {
-      const { toBlob } = await import('html-to-image');
-      const options = { pixelRatio: EXPORT_SCALE, width: EXPORT_NODE_SIZE, height: EXPORT_NODE_SIZE };
-      // Safari paints embedded images only from the second render on.
-      if (/^((?!chrome|android).)*safari/i.test(navigator.userAgent)) await toBlob(exportRef.current, options);
-      const blob = await toBlob(exportRef.current, options);
-      if (!blob) throw new Error('Empty image');
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `result-${cardTitle(card).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}.png`;
-      link.click();
-      window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      downloadBlob(await cardToPng(exportRef.current), `result-${fileSlug(cardTitle(card))}.png`);
     } catch {
       onNotice('Could not create the image. Try Print / PDF instead.', 'error');
     } finally {
@@ -408,7 +429,7 @@ export default function ResultCardEditor({
                         placeholder="Team / club"
                         maxLength={100}
                         value={row.team}
-                        onChange={(e) => editRow(i, { team: e.target.value })}
+                        onChange={(e) => editTeam(i, e.target.value)}
                         className={INPUT}
                       />
                       <input

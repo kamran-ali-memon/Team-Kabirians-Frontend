@@ -3137,6 +3137,217 @@ html:has(.tk) body {
   }
 }
 
+/* Overall championship podium and medal table */
+.tk .cp {
+  background:
+    radial-gradient(48% 420px at 50% 170px, #2a46b8 0, transparent 100%), linear-gradient(#081a66, #050a1c 62%);
+  color: #fff;
+}
+.tk .cp .intro {
+  text-align: center;
+}
+.tk .cp .intro .lead {
+  margin: 12px auto 0;
+}
+.tk .cp ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.tk .cp-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: clamp(8px, 1.4vw, 18px);
+  max-width: 1040px;
+  margin: clamp(28px, 4vw, 48px) auto 0 !important;
+}
+.tk .cp-steps li {
+  --m: #ffd257;
+  --h: 230px;
+}
+.tk .cp-steps .cp-1 {
+  order: 2;
+}
+.tk .cp-steps .cp-2 {
+  --m: #d5dce8;
+  --h: 176px;
+  order: 1;
+}
+.tk .cp-steps .cp-3 {
+  --m: #e39a62;
+  --h: 140px;
+  order: 3;
+}
+.tk .cp-steps :is(.cp-4, .cp-5) {
+  --m: #8ea0dc;
+  --h: 0;
+}
+.tk .cp-steps .cp-who {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 0 6px 20px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.tk .cp-steps .cp-photo {
+  width: min(100%, 210px);
+  aspect-ratio: 5 / 6;
+  display: grid;
+  place-items: center;
+  margin-bottom: 8px;
+  overflow: hidden;
+  background: #16235a;
+  border: 5px solid var(--m);
+  border-radius: 10px;
+}
+.tk .cp-steps .cp-1 .cp-photo {
+  width: min(100%, 260px);
+}
+.tk .cp-steps .cp-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.tk .cp-steps .cp-photo span {
+  font-size: 3.4rem;
+  font-weight: 800;
+  color: var(--m);
+}
+.tk .cp-steps h3 {
+  font-size: clamp(1.05rem, 1.7vw, 1.45rem);
+}
+.tk .cp-steps .cp-coach {
+  font-weight: 700;
+  color: var(--m);
+}
+.tk .cp .cp-from {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #c3cdf0;
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+.tk .cp .cp-from img {
+  width: 26px;
+  height: 18px;
+  object-fit: cover;
+  border-radius: 2px;
+}
+.tk .cp-steps .cp-step {
+  min-height: var(--h);
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  padding: 16px clamp(8px, 1.4vw, 18px) 18px;
+  text-align: center;
+  color: #0a1234;
+  background: var(--m);
+  border-radius: 8px 8px 0 0;
+}
+.tk .cp-steps .cp-step > strong {
+  font-size: clamp(2rem, 4vw, 3.2rem);
+  font-weight: 800;
+  line-height: 1;
+}
+.tk .cp-steps dl {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  margin: 0;
+}
+.tk .cp-steps dl div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+}
+.tk .cp-steps dt {
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.tk .cp-steps dd {
+  margin: 0;
+  font-size: 1.45rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.tk .cp-steps.cp-next {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  max-width: 760px;
+}
+.tk .cp-steps.cp-next li {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.tk .cp-steps.cp-next .cp-photo {
+  width: min(100%, 150px);
+}
+.tk .cp .cp-tabletitle {
+  margin: clamp(44px, 6vw, 72px) 0 16px;
+  font-size: 1.6rem;
+}
+.tk .cp .cp-scroll {
+  overflow-x: auto;
+}
+.tk .cp table {
+  width: 100%;
+  min-width: 660px;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.tk .cp :is(th, td) {
+  padding: 13px 14px;
+  text-align: center;
+  border-bottom: 1px solid #ffffff24;
+}
+.tk .cp thead th {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: #c3cdf0;
+}
+.tk .cp :is(thead th:nth-child(2), tbody th) {
+  text-align: left;
+}
+.tk .cp tbody th {
+  font-weight: 700;
+}
+.tk .cp tbody .cp-from {
+  display: flex;
+  margin-top: 3px;
+}
+.tk .cp tbody td:first-child {
+  font-weight: 800;
+}
+.tk .cp .r1 td:first-child {
+  color: #ffd257;
+}
+.tk .cp .r2 td:first-child {
+  color: #d5dce8;
+}
+.tk .cp .r3 td:first-child {
+  color: #e39a62;
+}
+@media (max-width: 700px) {
+  .tk .cp-steps,
+  .tk .cp-steps.cp-next {
+    grid-template-columns: 1fr;
+    gap: 34px;
+    max-width: 420px;
+  }
+  .tk .cp-steps li {
+    order: 0 !important;
+  }
+  .tk .cp-steps .cp-step {
+    min-height: 0;
+    border-radius: 8px;
+  }
+}
+
 /* On paper: the text only */
 @media print {
   .tk .nav,

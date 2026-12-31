@@ -73,5 +73,13 @@ export function useSavedResultCards(eventId: string | null, editorOpen: boolean)
     loading: eventId !== null && !isLoaded && !failed,
     failed,
     retry: useCallback(() => setAttempt((n) => n + 1), []),
+    /** Shows cards as live at once, after the server has published them. */
+    markPublished: useCallback(
+      (ids: string[]) =>
+        setLoaded(
+          (prev) => prev && { ...prev, cards: prev.cards.map((card) => (ids.includes(card._id) ? { ...card, published: true } : card)) }
+        ),
+      []
+    ),
   };
 }

@@ -8,7 +8,7 @@ const COUNTRY_DATA: Array<[string, string, string[]?]> = [
   ['pk', 'Pakistan', ['pak']],
   ['tr', 'Türkiye', ['turkey', 'istanbul', 'ankara', 'spor kulubu']],
   ['ir', 'Iran', ['tehran']],
-  ['sa', 'Saudi Arabia', ['saudi', 'ksa', 'riyadh', 'jeddah', 'dammam']],
+  ['sa', 'Saudi Arabia', ['saudi', 'ksa', 'riyadh', 'jeddah', 'dammam', 'jubail']],
   ['iq', 'Iraq', ['baghdad']],
   ['ma', 'Morocco', ['casablanca']],
   ['ca', 'Canada', ['toronto']],
@@ -111,7 +111,7 @@ const PK_CITIES: Array<[string, string[]?]> = [
   ['Kabirwala', ['kbw']],
   ['Mian Channu', ['mianchannu', 'mian channun']],
   ['Mianwali', ['minawali']],
-  ['Sargodha'],
+  ['Sargodha', ['sarghoda']],
   ['Sialkot'],
   ['Bahawalpur'],
   ['Bahawalnagar'],
@@ -124,7 +124,8 @@ const PK_CITIES: Array<[string, string[]?]> = [
   ['Muzaffarabad'],
   ['Muzaffargarh'],
   ['Gujrat'],
-  ['Kasur', ['kasoor']],
+  ['Kasur', ['kasoor', 'qasoor', 'qasur']],
+  ['Mandi Bahauddin'],
   ['Khushab'],
   ['Burewala'],
   ['Mailsi'],
@@ -188,6 +189,13 @@ const hasWord = (haystack: string, word: string) => haystack.includes(normalize(
 
 const findCity = (text: string) =>
   PK_CITIES.find(([name, spellings = []]) => [name, ...spellings].some((w) => hasWord(text, w)))?.[0];
+
+/** The usual spelling of a city written on its own ("Qasoor" -> "Kasur"); any other text is only trimmed. */
+export const canonicalCity = (value: unknown): string => {
+  const text = String(value ?? '').replace(/\s+/g, ' ').trim();
+  const known = PK_CITIES.find(([name, spellings = []]) => [name, ...spellings].some((w) => normalize(w) === normalize(text)));
+  return known?.[0] ?? text;
+};
 
 const findCountry = (text: string) =>
   COUNTRY_DATA.find(([, name, words = []]) => [name, ...words].some((w) => hasWord(text, w)))?.[0];

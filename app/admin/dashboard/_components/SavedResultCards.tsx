@@ -1,8 +1,14 @@
 'use client';
 
-import { useState } from 'react';
-import { Award, ChevronRight, RefreshCw } from 'lucide-react';
-import { CARD_POSITIONS, cardDivision, type SavedResultCard } from '@/lib/resultCards';
+import { useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
+import { isAxiosError } from 'axios';
+import { Award, ChevronRight, FileDown, Globe, RefreshCw } from 'lucide-react';
+import ResultCardCanvas from '@/components/ResultCardCanvas';
+import api from '@/lib/api';
+import { EXPORT_NODE_SIZE, cardsToPdf, downloadBlob, fileSlug } from '@/lib/cardExport';
+import { CARD_POSITIONS, cardDivision, cardPoll, type SavedResultCard } from '@/lib/resultCards';
+import ConfirmDialog from './ConfirmDialog';
 
 type Show = 'all' | 'draft' | 'live';
 
@@ -50,18 +56,33 @@ export function SavedCardsError({ hasCards, onRetry }: { hasCards: boolean; onRe
 
 /** The saved result cards of one open division folder. */
 export default function SavedResultCards({
+  category,
   division,
   cards,
+  drafts,
   loading,
   onOpen,
+  onPublished,
+  onNotice,
 }: {
+  /** Name of the open category. */
+  category: string;
   /** Name of the open folder. */
   division: string;
+  /** Cards to list; fewer than the folder holds while searching. */
   cards: SavedResultCard[];
+  /** Every draft of the folder, whatever the search. */
+  drafts: SavedResultCard[];
   loading: boolean;
   onOpen: (card: SavedResultCard) => void;
+  onPublished: (cardIds: string[]) => void;
+  onNotice: (message: string, type: 'success' | 'error') => void;
 }) {
   const [show, setShow] = useState<Show>('all');
+  const [confirming, setConfirming] = useState(false);
+  const [publishing, setPublishing] = useState(false);
+  const [pdf, setPdf] = useState<{ cards: SavedResultCard[]; done: number } | null>(null);
+  const pdfRef = useRef<HTMLDivElement>(null);
 
   if (loading) {
     return (
@@ -73,6 +94,37 @@ export default function SavedResultCards({
   if (cards.length === 0) return null;
 
   const shown = cards.filter((card) => isShown(card, show)).sort(compareCards);
+  const folder = [category, division].join(' · ');
+  const publishable = drafts.filter((card) => card.rows.length > 0);
+  const partial = publishable.filter((card) => card.rows.length < CARD_POSITIONS.length).length;
+
+  const publishDrafts = async () => {
+    setPublishing(true);
+    try {
+      const res = await api.post('/admin/result-cards/bulk-publish', { cardIds: publishable.map((card) => card._id) });
+      onPublished(res.data?.data?.publishedIds || []);
+      onNotice(res.data?.message || 'Result cards published.', 'success');
+      setConfirming(false);
+    } catch (err) {
+      onNotice((isAxiosError(err) && err.response?.data?.message) || 'Could not publish the result cards.', 'error');
+    } finally {
+      setPublishing(false);
+    }
+  };
+
+  const downloadPdf = async () => {
+    // Drawn off screen first, then turned into pages.
+    flushSync(() => setPdf({ cards: shown, done: 0 }));
+    try {
+      const nodes = [...(pdfRef.current?.children ?? [])] as HTMLElement[];
+      const file = await cardsToPdf(nodes, (done) => setPdf((prev) => prev && { ...prev, done }));
+      downloadBlob(file, `results-${fileSlug(folder)}.pdf`);
+    } catch {
+      onNotice('Could not create the PDF. Please try again.', 'error');
+    } finally {
+      setPdf(null);
+    }
+  };
 
   return (
     <section aria-label="Saved result cards" className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
@@ -101,6 +153,63 @@ export default function SavedResultCards({
         </div>
       </div>
 
+      <div className="flex flex-wrap items-center gap-2">
+        {publishable.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setConfirming(true)}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2.5 text-xs font-black text-white transition hover:bg-emerald-800"
+          >
+            <Globe className="h-3.5 w-3.5" />
+            Publish All Drafts ({publishable.length})
+          </button>
+        )}
+        {shown.length > 0 && (
+          <button
+            type="button"
+            onClick={downloadPdf}
+            disabled={pdf !== null}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs font-bold text-slate-800 transition hover:bg-slate-50 disabled:opacity-60"
+          >
+            <FileDown className="h-4 w-4" />
+            <span aria-live="polite">
+              {pdf
+                ? `Creating PDF… ${pdf.done} of ${pdf.cards.length}`
+                : shown.length === 1
+                ? 'Download PDF'
+                : `All polls in one PDF (${shown.length})`}
+            </span>
+          </button>
+        )}
+      </div>
+
+      {confirming && (
+        <ConfirmDialog
+          title={`Publish ${publishable.length === 1 ? 'the draft card' : `all ${publishable.length} draft cards`} for ${folder}?`}
+          confirmLabel={`Publish ${publishable.length} ${publishable.length === 1 ? 'card' : 'cards'}`}
+          busy={publishing}
+          onConfirm={publishDrafts}
+          onCancel={() => setConfirming(false)}
+        >
+          <p>Everyone can see these winners on the website right away.</p>
+          {partial > 0 && (
+            <p className="text-amber-800">
+              {partial} {partial === 1 ? 'card has' : 'cards have'} fewer than {CARD_POSITIONS.length} winners.
+            </p>
+          )}
+        </ConfirmDialog>
+      )}
+
+      {pdf && (
+        <div ref={pdfRef} aria-hidden="true" className="pointer-events-none fixed top-0 left-[-9999px]">
+          {pdf.cards.map((card) => (
+            <div key={card._id} style={{ width: EXPORT_NODE_SIZE, height: EXPORT_NODE_SIZE }}>
+              <ResultCardCanvas card={card} highRes />
+            </div>
+          ))}
+        </div>
+      )}
+
       {shown.length === 0 ? (
         <p className="text-xs font-semibold text-slate-500">No cards here.</p>
       ) : (
@@ -120,7 +229,7 @@ export default function SavedResultCards({
                   <span className="min-w-0">
                     <span className="flex flex-wrap items-center gap-1.5">
                       <span className="text-xs font-black text-slate-900">
-                        {[otherDivision, card.pool ? `Pool ${card.pool}` : 'No pool'].filter(Boolean).join(' · ')}
+                        {[otherDivision, cardPoll(card.pool) || 'No poll'].filter(Boolean).join(' · ')}
                       </span>
                       <span className={`rounded-full border px-2 py-0.5 text-[10px] font-black ${card.published ? LIVE : DRAFT}`}>
                         {card.published ? 'Live' : 'Draft'}

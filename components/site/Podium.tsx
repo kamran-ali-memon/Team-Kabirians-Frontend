@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import Link from 'next/link';
+import Championship from '@/components/site/Championship';
 import PublishedResultCards, { usePublishedResultCards } from '@/components/PublishedResultCards';
 import { withStage } from '@/lib/site/crew';
 import { formatDay, sentenceCase, sortResults, type ResultEvent } from '@/lib/site/events';
@@ -73,6 +74,7 @@ export default function Podium() {
 
   return (
     <>
+      <Championship />
       <div className="pod">
         <div className="lit" ref={host} role="img" aria-label="An empty medal podium under three stage lights" />
         <div className="in">
