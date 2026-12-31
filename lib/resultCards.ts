@@ -46,3 +46,14 @@ export const cardTitle = (card: Pick<ResultCardContent, 'categoryName' | 'subCat
     .filter(Boolean)
     .join(' • ')
     .toUpperCase();
+
+/** The line printed on the card, worded as in the design: "MALE SPEED PUNCHING UNDER 7 POOL 1" */
+export const cardHeading = (card: Pick<ResultCardContent, 'categoryName' | 'subCategory' | 'pool'>): string =>
+  [
+    card.categoryName.trim().replace(/^(.*?)\s*\((male|female)\)$/i, '$2 $1').replace(/[()]/g, ''),
+    cardDivision(card.subCategory),
+    card.pool ? `Pool ${card.pool}` : '',
+  ]
+    .filter(Boolean)
+    .join(' ')
+    .toUpperCase();

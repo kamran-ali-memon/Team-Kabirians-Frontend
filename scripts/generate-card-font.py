@@ -40,14 +40,28 @@ class CompactPen(BasePen):
         self.out.append("Z")
 
 
+def lining_digits(font):
+    """Syne's default digits hang below the line; the card uses the ones as tall as capitals."""
+    table = font["GSUB"].table if "GSUB" in font else None
+    swaps = {}
+    for record in table.FeatureList.FeatureRecord if table else []:
+        if record.FeatureTag == "lnum":
+            for index in record.Feature.LookupListIndex:
+                for sub in table.LookupList.Lookup[index].SubTable:
+                    swaps.update(getattr(getattr(sub, "ExtSubTable", sub), "mapping", {}))
+    return swaps
+
+
 for subset in ("latin", "latin-ext"):
     font = TTFont(f"{sys.argv[1]}/syne-{subset}-700-normal.woff2")
     assert font["head"].unitsPerEm == 1000
     glyph_set = font.getGlyphSet()
+    swaps = lining_digits(font)
     for code, name in sorted(font.getBestCmap().items()):
         char = chr(code)
         if char in glyphs or char != char.upper() or not char.isprintable() or 0x300 <= code <= 0x36F:
             continue
+        name = swaps.get(name, name)
         pen = CompactPen(glyph_set)
         glyph_set[name].draw(pen)
         glyphs[char] = [round(glyph_set[name].width), "".join(pen.out)]
@@ -63,7 +77,7 @@ for subset in ("latin", "latin-ext"):
                 buffer = hb.Buffer()
                 buffer.add_str(left + right)
                 buffer.guess_segment_properties()
-                hb.shape(hb_font, buffer, {"kern": True, "liga": False})
+                hb.shape(hb_font, buffer, {"kern": True, "liga": False, "lnum": True})
                 kern = buffer.glyph_positions[0].x_advance - glyphs[left][0]
                 if len(buffer.glyph_infos) == 2 and abs(kern) >= 3:
                     kerns[left + right] = kern
