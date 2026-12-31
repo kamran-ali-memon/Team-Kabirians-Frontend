@@ -3083,10 +3083,10 @@ export default function AdminDashboardPage() {
                       category={selectedResultCategory.name}
                       division={selectedResultSubcategory}
                       cards={foundCards}
-                      drafts={divisionCards.filter((card) => !card.published)}
+                      folderCards={divisionCards}
                       loading={savedCards.loading}
                       onOpen={openSavedCard}
-                      onPublished={savedCards.markPublished}
+                      onChanged={savedCards.markPublished}
                       onNotice={showNotice}
                     />
 

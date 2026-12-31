@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import Link from 'next/link';
-import Championship from '@/components/site/Championship';
+import Championship, { useAnnouncedStandings } from '@/components/site/Championship';
 import PublishedResultCards, { usePublishedResultCards } from '@/components/PublishedResultCards';
 import { withStage } from '@/lib/site/crew';
 import { formatDay, sentenceCase, sortResults, type ResultEvent } from '@/lib/site/events';
@@ -65,22 +65,39 @@ function Latest() {
   );
 }
 
-/** Results by event beside an empty 3D podium, then the published winner cards once there are any. */
-export default function Podium() {
+/** Results by event beside an empty 3D podium, shown until an overall podium is announced. */
+function EmptyPodium() {
   const host = useRef<HTMLDivElement>(null);
-  const { cards, status } = usePublishedResultCards();
-
   useEffect(() => withStage((s) => s.podium(host.current!)), []);
+  return (
+    <div className="pod">
+      <div className="lit" ref={host} role="img" aria-label="An empty medal podium under three stage lights" />
+      <div className="in">
+        <Latest />
+      </div>
+    </div>
+  );
+}
+
+/** The overall podium or, before its announcement, the empty one; then the published winner cards once there are any. */
+export default function Podium() {
+  const announced = useAnnouncedStandings();
+  const { cards, status } = usePublishedResultCards();
 
   return (
     <>
-      <Championship />
-      <div className="pod">
-        <div className="lit" ref={host} role="img" aria-label="An empty medal podium under three stage lights" />
-        <div className="in">
-          <Latest />
-        </div>
-      </div>
+      {announced ? (
+        <>
+          <Championship data={announced} showEvent />
+          <div className="band dark">
+            <div className="in cp-news">
+              <Latest />
+            </div>
+          </div>
+        </>
+      ) : (
+        <EmptyPodium />
+      )}
       {(cards.length > 0 || status === 'error') && (
         <div className="band floor">
           <div className="in">

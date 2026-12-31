@@ -208,7 +208,12 @@ export default function ResultCardEditor({
       setSaved(res.data?.data || null);
       setDirty(false);
       setConfirmClose(false);
-      onNotice(res.data?.message || 'Result card saved.', 'success');
+      onNotice(
+        !published && saved?.published
+          ? 'Result card moved to private. The website no longer shows it.'
+          : res.data?.message || 'Result card saved.',
+        'success'
+      );
     } catch (err) {
       const reason = isAxiosError(err) ? err.response?.data?.message : '';
       onNotice(reason || 'Could not save the result card.', 'error');
@@ -487,7 +492,7 @@ export default function ResultCardEditor({
                 className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs font-bold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
               >
                 <Lock className="h-3.5 w-3.5" />
-                {busy === 'draft' ? 'Saving…' : isPublished ? 'Remove from website' : 'Save as draft'}
+                {busy === 'draft' ? 'Saving…' : isPublished ? 'Move to Private / Unpublish' : 'Save as draft'}
               </button>
               <button
                 type="button"

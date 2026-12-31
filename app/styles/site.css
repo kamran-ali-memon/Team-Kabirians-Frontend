@@ -3139,88 +3139,19 @@ html:has(.tk) body {
 
 /* Overall championship podium and medal table */
 .tk .cp {
-  background:
-    radial-gradient(48% 420px at 50% 170px, #2a46b8 0, transparent 100%), linear-gradient(#081a66, #050a1c 62%);
+  padding-inline: 0;
+  background: linear-gradient(#050a1c, #030714);
   color: #fff;
+  overflow: clip;
+}
+.tk .cp > .in {
+  padding-inline: var(--g);
 }
 .tk .cp .intro {
   text-align: center;
 }
 .tk .cp .intro .lead {
   margin: 12px auto 0;
-}
-.tk .cp ol {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.tk .cp-steps {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  align-items: end;
-  gap: clamp(8px, 1.4vw, 18px);
-  max-width: 1040px;
-  margin: clamp(28px, 4vw, 48px) auto 0 !important;
-}
-.tk .cp-steps li {
-  --m: #ffd257;
-  --h: 230px;
-}
-.tk .cp-steps .cp-1 {
-  order: 2;
-}
-.tk .cp-steps .cp-2 {
-  --m: #d5dce8;
-  --h: 176px;
-  order: 1;
-}
-.tk .cp-steps .cp-3 {
-  --m: #e39a62;
-  --h: 140px;
-  order: 3;
-}
-.tk .cp-steps :is(.cp-4, .cp-5) {
-  --m: #8ea0dc;
-  --h: 0;
-}
-.tk .cp-steps .cp-who {
-  display: grid;
-  justify-items: center;
-  gap: 8px;
-  padding: 0 6px 20px;
-  text-align: center;
-  overflow-wrap: anywhere;
-}
-.tk .cp-steps .cp-photo {
-  width: min(100%, 210px);
-  aspect-ratio: 5 / 6;
-  display: grid;
-  place-items: center;
-  margin-bottom: 8px;
-  overflow: hidden;
-  background: #16235a;
-  border: 5px solid var(--m);
-  border-radius: 10px;
-}
-.tk .cp-steps .cp-1 .cp-photo {
-  width: min(100%, 260px);
-}
-.tk .cp-steps .cp-photo img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.tk .cp-steps .cp-photo span {
-  font-size: 3.4rem;
-  font-weight: 800;
-  color: var(--m);
-}
-.tk .cp-steps h3 {
-  font-size: clamp(1.05rem, 1.7vw, 1.45rem);
-}
-.tk .cp-steps .cp-coach {
-  font-weight: 700;
-  color: var(--m);
 }
 .tk .cp .cp-from {
   display: inline-flex;
@@ -3236,56 +3167,161 @@ html:has(.tk) body {
   object-fit: cover;
   border-radius: 2px;
 }
-.tk .cp-steps .cp-step {
-  min-height: var(--h);
-  display: grid;
-  align-content: start;
-  gap: 14px;
-  padding: 16px clamp(8px, 1.4vw, 18px) 18px;
-  text-align: center;
-  color: #0a1234;
-  background: var(--m);
-  border-radius: 8px 8px 0 0;
+/* The winners stand on the blocks of the 3D podium: stage.js keeps --w, --x and --y (width of a block, middle
+   and height of its top) up to date. Until then these are estimates, and each winner brings a plain block. */
+.tk .lit.won {
+  container-type: size;
+  height: max(560px, min(62vw, 780px, 100svh - 72px));
+  min-height: 0;
 }
-.tk .cp-steps .cp-step > strong {
-  font-size: clamp(2rem, 4vw, 3.2rem);
-  font-weight: 800;
-  line-height: 1;
+.tk .lit.won::after {
+  background: linear-gradient(#050a1c, transparent 14% 88%, #040817);
 }
-.tk .cp-steps dl {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 4px;
+.tk .lit.won ol {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
   margin: 0;
+  padding: 0;
+  list-style: none;
 }
-.tk .cp-steps dl div {
+.tk .cp-win {
+  --m: #ffd257;
+  --w: min(32.5cqh, 29cqw);
+  --x: 50cqw;
+  --y: calc(var(--w) * 1.3);
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: var(--w);
+  transform: translate(calc(var(--x) - 50%), calc(var(--y) * -1));
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 0 2px 12px;
+  text-align: center;
+  text-shadow: 0 1px 8px #030714;
+}
+.tk .cp-win.cp-2 {
+  --m: #d5dce8;
+  --x: calc(50cqw - var(--w) * 1.04);
+  --y: calc(var(--w) * 0.96);
+}
+.tk .cp-win.cp-3 {
+  --m: #e39a62;
+  --x: calc(50cqw + var(--w) * 1.04);
+  --y: calc(var(--w) * 0.75);
+}
+.tk .cp-win::after {
+  content: "1";
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: var(--y);
+  display: grid;
+  place-items: center;
+  font-size: calc(var(--w) * 0.5);
+  font-weight: 900;
+  background: linear-gradient(#24356f, #040817);
+  border-top: 5px solid var(--m);
+}
+.tk .cp-win.cp-2::after {
+  content: "2";
+}
+.tk .cp-win.cp-3::after {
+  content: "3";
+}
+.tk .lit.built .cp-win::after {
+  display: none;
+}
+.tk .cp-photo {
+  width: calc(var(--w) * 0.52);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #16235a;
+  border: 4px solid var(--m);
+  border-radius: 50%;
+}
+.tk .cp-1 .cp-photo {
+  width: calc(var(--w) * 0.62);
+}
+.tk .cp-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.tk .cp-photo span {
+  font-size: calc(var(--w) * 0.17);
+  font-weight: 800;
+  color: var(--m);
+}
+.tk .cp-win h3 {
+  overflow-wrap: anywhere;
+  font-size: clamp(0.8rem, calc(var(--w) * 0.08), 1.25rem);
+  line-height: 1.15;
+}
+.tk .cp-win .cp-coach {
+  font-size: clamp(0.75rem, calc(var(--w) * 0.062), 0.95rem);
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--m);
+}
+.tk .cp-win .cp-from {
+  font-size: clamp(0.75rem, calc(var(--w) * 0.06), 0.92rem);
+  gap: 6px;
+}
+.tk .cp-win dl {
+  display: flex;
+  justify-content: center;
+  gap: calc(var(--w) * 0.045);
+  margin: 4px 0 0;
+}
+.tk .cp-win dl div {
   display: flex;
   flex-direction: column-reverse;
-  justify-content: flex-end;
+  align-items: center;
+  gap: 3px;
 }
-.tk .cp-steps dt {
-  font-size: 0.8rem;
+.tk .cp-win dt {
+  font-size: 0.78rem;
   font-weight: 600;
   line-height: 1.2;
 }
-.tk .cp-steps dd {
+.tk .cp-win dd {
+  display: grid;
+  place-items: center;
+  width: clamp(25px, calc(var(--w) * 0.17), 42px);
+  aspect-ratio: 1;
   margin: 0;
-  font-size: 1.45rem;
+  font-size: clamp(0.78rem, calc(var(--w) * 0.08), 1.15rem);
   font-weight: 800;
-  line-height: 1.2;
+  color: #0a1234;
+  text-shadow: none;
+  background: var(--b);
+  border-radius: 50%;
 }
-.tk .cp-steps.cp-next {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: stretch;
-  max-width: 760px;
+.tk .cp-win .gold {
+  --b: #ffd257;
 }
-.tk .cp-steps.cp-next li {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
+.tk .cp-win .silver {
+  --b: #d5dce8;
 }
-.tk .cp-steps.cp-next .cp-photo {
-  width: min(100%, 150px);
+.tk .cp-win .bronze {
+  --b: #e39a62;
+}
+.tk .cp-win .total {
+  --b: #fff;
+}
+.tk .cp-win .total dd {
+  border-radius: 6px;
+}
+.tk .cp-news {
+  display: grid;
+  justify-items: start;
+  gap: 18px;
 }
 .tk .cp .cp-tabletitle {
   margin: clamp(44px, 6vw, 72px) 0 16px;
@@ -3332,19 +3368,18 @@ html:has(.tk) body {
 .tk .cp .r3 td:first-child {
   color: #e39a62;
 }
-@media (max-width: 700px) {
-  .tk .cp-steps,
-  .tk .cp-steps.cp-next {
-    grid-template-columns: 1fr;
-    gap: 34px;
-    max-width: 420px;
+@media (max-width: 620px) {
+  /* narrow blocks: two rows of badges */
+  .tk .cp-win dl {
+    display: grid;
+    grid-template-columns: repeat(2, 42px);
+    gap: 5px 4px;
   }
-  .tk .cp-steps li {
-    order: 0 !important;
+  .tk .cp-win dl div {
+    gap: 1px;
   }
-  .tk .cp-steps .cp-step {
-    min-height: 0;
-    border-radius: 8px;
+  .tk .cp-win dt {
+    font-size: 0.72rem;
   }
 }
 

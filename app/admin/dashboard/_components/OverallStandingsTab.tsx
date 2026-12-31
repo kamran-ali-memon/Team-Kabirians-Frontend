@@ -28,7 +28,6 @@ interface Override {
 }
 interface Settings {
   rankBy: RankBy;
-  size: 3 | 5;
   overrides: Override[];
   published: boolean;
 }
@@ -422,16 +421,6 @@ export default function OverallStandingsTab({
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3">
-              <select
-                aria-label="Teams on the podium"
-                value={settings.size}
-                disabled={busy}
-                onChange={(e) => saveSettings({ size: Number(e.target.value) as Settings['size'] }, 'Podium size saved.')}
-                className={SELECT}
-              >
-                <option value={3}>Top 3 teams</option>
-                <option value={5}>Top 5 teams</option>
-              </select>
               <button
                 type="button"
                 role="switch"

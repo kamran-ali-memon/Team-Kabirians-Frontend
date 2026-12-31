@@ -3,7 +3,7 @@
 import { useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { isAxiosError } from 'axios';
-import { Award, ChevronRight, FileDown, Globe, RefreshCw } from 'lucide-react';
+import { Award, ChevronRight, FileDown, Globe, Lock, RefreshCw } from 'lucide-react';
 import ResultCardCanvas from '@/components/ResultCardCanvas';
 import api from '@/lib/api';
 import { EXPORT_NODE_SIZE, cardsToPdf, downloadBlob, fileSlug } from '@/lib/cardExport';
@@ -11,6 +11,7 @@ import { CARD_POSITIONS, cardDivision, cardPoll, type SavedResultCard } from '@/
 import ConfirmDialog from './ConfirmDialog';
 
 type Show = 'all' | 'draft' | 'live';
+type Action = 'publish' | 'unpublish';
 
 const DRAFT = 'border-amber-200 bg-amber-50 text-amber-800';
 const LIVE = 'border-emerald-200 bg-emerald-50 text-emerald-700';
@@ -59,10 +60,10 @@ export default function SavedResultCards({
   category,
   division,
   cards,
-  drafts,
+  folderCards,
   loading,
   onOpen,
-  onPublished,
+  onChanged,
   onNotice,
 }: {
   /** Name of the open category. */
@@ -71,16 +72,16 @@ export default function SavedResultCards({
   division: string;
   /** Cards to list; fewer than the folder holds while searching. */
   cards: SavedResultCard[];
-  /** Every draft of the folder, whatever the search. */
-  drafts: SavedResultCard[];
+  /** Every card of the folder, whatever the search. */
+  folderCards: SavedResultCard[];
   loading: boolean;
   onOpen: (card: SavedResultCard) => void;
-  onPublished: (cardIds: string[]) => void;
+  onChanged: (cardIds: string[], published: boolean) => void;
   onNotice: (message: string, type: 'success' | 'error') => void;
 }) {
   const [show, setShow] = useState<Show>('all');
-  const [confirming, setConfirming] = useState(false);
-  const [publishing, setPublishing] = useState(false);
+  const [confirming, setConfirming] = useState<Action | null>(null);
+  const [busy, setBusy] = useState(false);
   const [pdf, setPdf] = useState<{ cards: SavedResultCard[]; done: number } | null>(null);
   const pdfRef = useRef<HTMLDivElement>(null);
 
@@ -95,20 +96,22 @@ export default function SavedResultCards({
 
   const shown = cards.filter((card) => isShown(card, show)).sort(compareCards);
   const folder = [category, division].join(' · ');
-  const publishable = drafts.filter((card) => card.rows.length > 0);
+  const live = folderCards.filter((card) => card.published);
+  const publishable = folderCards.filter((card) => !card.published && card.rows.length > 0);
   const partial = publishable.filter((card) => card.rows.length < CARD_POSITIONS.length).length;
 
-  const publishDrafts = async () => {
-    setPublishing(true);
+  const run = async (action: Action, targets: SavedResultCard[]) => {
+    setBusy(true);
     try {
-      const res = await api.post('/admin/result-cards/bulk-publish', { cardIds: publishable.map((card) => card._id) });
-      onPublished(res.data?.data?.publishedIds || []);
-      onNotice(res.data?.message || 'Result cards published.', 'success');
-      setConfirming(false);
+      const res = await api.post(`/admin/result-cards/bulk-${action}`, { cardIds: targets.map((card) => card._id) });
+      const { publishedIds, unpublishedIds } = res.data.data as { publishedIds?: string[]; unpublishedIds?: string[] };
+      onChanged(publishedIds ?? unpublishedIds ?? [], action === 'publish');
+      onNotice(res.data.message, 'success');
+      setConfirming(null);
     } catch (err) {
-      onNotice((isAxiosError(err) && err.response?.data?.message) || 'Could not publish the result cards.', 'error');
+      onNotice((isAxiosError(err) && err.response?.data?.message) || `Could not ${action} the result cards.`, 'error');
     } finally {
-      setPublishing(false);
+      setBusy(false);
     }
   };
 
@@ -157,11 +160,21 @@ export default function SavedResultCards({
         {publishable.length > 0 && (
           <button
             type="button"
-            onClick={() => setConfirming(true)}
+            onClick={() => setConfirming('publish')}
             className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2.5 text-xs font-black text-white transition hover:bg-emerald-800"
           >
             <Globe className="h-3.5 w-3.5" />
             Publish All Drafts ({publishable.length})
+          </button>
+        )}
+        {live.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setConfirming('unpublish')}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-xs font-black text-amber-900 transition hover:bg-amber-100"
+          >
+            <Lock className="h-3.5 w-3.5" />
+            Move All to Private ({live.length})
           </button>
         )}
         {shown.length > 0 && (
@@ -183,13 +196,13 @@ export default function SavedResultCards({
         )}
       </div>
 
-      {confirming && (
+      {confirming === 'publish' && (
         <ConfirmDialog
           title={`Publish ${publishable.length === 1 ? 'the draft card' : `all ${publishable.length} draft cards`} for ${folder}?`}
           confirmLabel={`Publish ${publishable.length} ${publishable.length === 1 ? 'card' : 'cards'}`}
-          busy={publishing}
-          onConfirm={publishDrafts}
-          onCancel={() => setConfirming(false)}
+          busy={busy}
+          onConfirm={() => run('publish', publishable)}
+          onCancel={() => setConfirming(null)}
         >
           <p>Everyone can see these winners on the website right away.</p>
           {partial > 0 && (
@@ -197,6 +210,18 @@ export default function SavedResultCards({
               {partial} {partial === 1 ? 'card has' : 'cards have'} fewer than {CARD_POSITIONS.length} winners.
             </p>
           )}
+        </ConfirmDialog>
+      )}
+
+      {confirming === 'unpublish' && (
+        <ConfirmDialog
+          title={`Move ${live.length === 1 ? 'the live card' : `all ${live.length} live cards`} for ${folder} back to Private/Draft?`}
+          confirmLabel={`Move ${live.length} to private`}
+          busy={busy}
+          onConfirm={() => run('unpublish', live)}
+          onCancel={() => setConfirming(null)}
+        >
+          <p>The website stops showing these winners right away, and no longer counts their medals in the overall standings. You can publish them again at any time.</p>
         </ConfirmDialog>
       )}
 
@@ -220,7 +245,7 @@ export default function SavedResultCards({
             const own = cardDivision(card.subCategory);
             const otherDivision = own.toLowerCase() === cardDivision(division).toLowerCase() ? '' : own;
             return (
-              <li key={card._id} className="min-w-0">
+              <li key={card._id} className="flex min-w-0 flex-col gap-1">
                 <button
                   type="button"
                   onClick={() => onOpen(card)}
@@ -246,6 +271,18 @@ export default function SavedResultCards({
                   </span>
                   <ChevronRight className="h-4 w-4 shrink-0 text-slate-400 group-hover:text-amber-700" />
                 </button>
+                {card.published && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => run('unpublish', [card])}
+                    aria-label={`Move ${cardPoll(card.pool) || 'this card'} to private`}
+                    className="inline-flex cursor-pointer items-center gap-1 self-start rounded-lg px-2 py-1 text-[11px] font-bold text-slate-600 transition hover:bg-amber-50 hover:text-amber-900 disabled:opacity-50"
+                  >
+                    <Lock className="h-3 w-3" />
+                    Move to private
+                  </button>
+                )}
               </li>
             );
           })}

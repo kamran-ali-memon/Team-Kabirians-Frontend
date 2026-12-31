@@ -73,11 +73,11 @@ export function useSavedResultCards(eventId: string | null, editorOpen: boolean)
     loading: eventId !== null && !isLoaded && !failed,
     failed,
     retry: useCallback(() => setAttempt((n) => n + 1), []),
-    /** Shows cards as live at once, after the server has published them. */
+    /** Shows cards as live or private at once, after the server has changed them. */
     markPublished: useCallback(
-      (ids: string[]) =>
+      (ids: string[], published: boolean) =>
         setLoaded(
-          (prev) => prev && { ...prev, cards: prev.cards.map((card) => (ids.includes(card._id) ? { ...card, published: true } : card)) }
+          (prev) => prev && { ...prev, cards: prev.cards.map((card) => (ids.includes(card._id) ? { ...card, published } : card)) }
         ),
       []
     ),

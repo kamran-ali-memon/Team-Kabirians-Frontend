@@ -1,14 +1,15 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import publicApi from '@/lib/publicApi';
 import { MEDAL_COLUMNS, coachPhoto, ordinal, type AnnouncedStandings, type PodiumTeam, type TeamStanding } from '@/lib/standings';
+import { withStage } from '@/lib/site/crew';
 import { countryName, flagUrl } from '@/utils/countryFlag';
 
 const REFRESH_MS = 60_000;
 
 /** The announced standings of an event (without eventId: the latest announcement), or null. */
-function useAnnouncedStandings(eventId?: string) {
+export function useAnnouncedStandings(eventId?: string) {
   const [data, setData] = useState<AnnouncedStandings | null>(null);
   useEffect(() => {
     let active = true;
@@ -50,70 +51,79 @@ const initials = (name: string) =>
     .join('')
     .toUpperCase();
 
-function Place({ team }: { team: PodiumTeam }) {
+function Winner({ team }: { team: PodiumTeam }) {
+  const medals = [
+    { key: 'gold', label: 'Gold', count: team.gold },
+    { key: 'silver', label: 'Silver', count: team.silver },
+    { key: 'bronze', label: 'Bronze', count: team.bronze1 + team.bronze2 },
+    { key: 'total', label: 'Total', count: team.total },
+  ];
   return (
-    <li className={`cp-${team.place}`}>
-      <div className="cp-who">
-        <div className="cp-photo">
-          {team.coachPhotoUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={coachPhoto(team.coachPhotoUrl, 600, 720)}
-              alt={team.coachName ? `Coach ${team.coachName}` : `Coach of ${team.teamName}`}
-              width={600}
-              height={720}
-            />
-          ) : (
-            <span aria-hidden="true">{initials(team.coachName || team.teamName)}</span>
-          )}
-        </div>
-        <h3>{team.teamName}</h3>
-        {team.coachName && <p className="cp-coach">Coach {team.coachName}</p>}
-        <From team={team} />
+    <li className={`cp-win cp-${team.place}`} data-place={team.place}>
+      <div className="cp-photo">
+        {team.coachPhotoUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={coachPhoto(team.coachPhotoUrl, 400, 400)}
+            alt={team.coachName ? `Coach ${team.coachName}` : `Coach of ${team.teamName}`}
+            width={400}
+            height={400}
+          />
+        ) : (
+          <span aria-hidden="true">{initials(team.coachName || team.teamName)}</span>
+        )}
       </div>
-      <div className="cp-step">
-        <strong>{ordinal(team.place)}</strong>
-        <dl>
-          {MEDAL_COLUMNS.map(({ key, label }) => (
-            <div key={key} className={key}>
-              <dt>{label}</dt>
-              <dd>{team[key]}</dd>
-            </div>
-          ))}
-        </dl>
-      </div>
+      <h3>{team.teamName}</h3>
+      {team.coachName && <p className="cp-coach">Coach {team.coachName}</p>}
+      <From team={team} />
+      <dl>
+        {medals.map(({ key, label, count }) => (
+          <div key={key} className={key}>
+            <dt>{label}</dt>
+            <dd>{count}</dd>
+          </div>
+        ))}
+      </dl>
     </li>
   );
 }
 
-/** The overall championship podium and full medal table. Shows nothing until the organiser announces them. */
-export default function Championship({ eventId }: { eventId?: string }) {
-  const data = useAnnouncedStandings(eventId);
-  if (!data) return null;
+/** The top three teams standing on the 3D podium; on plain blocks until that is there, or where it cannot run. */
+function WinnersPodium({ teams }: { teams: PodiumTeam[] }) {
+  const host = useRef<HTMLDivElement>(null);
+  const places = teams.length;
+
+  useEffect(() => {
+    const box = host.current;
+    if (!box) return;
+    return withStage((stage) => stage.podium(box, [...box.querySelectorAll<HTMLElement>('[data-place]')]));
+  }, [places]);
+
+  return (
+    <div className="lit won" ref={host}>
+      <ol>
+        {teams.map((team) => (
+          <Winner key={team.place} team={team} />
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+/** The announced overall podium and the full medal table. */
+export default function Championship({ data, showEvent = false }: { data: AnnouncedStandings; showEvent?: boolean }) {
   const byPoints = data.rankBy === 'points';
-  const steps = data.podium.filter((team) => team.place <= 3);
-  const runnersUp = data.podium.filter((team) => team.place > 3);
 
   return (
     <section className="band cp" aria-label="Overall championship podium">
       <div className="in">
         <div className="intro">
           <h2>Overall champions</h2>
-          {!eventId && <p className="lead">{data.event.title}</p>}
+          {showEvent && <p className="lead">{data.event.title}</p>}
         </div>
-        <ol className="cp-steps">
-          {steps.map((team) => (
-            <Place key={team.place} team={team} />
-          ))}
-        </ol>
-        {runnersUp.length > 0 && (
-          <ol className="cp-steps cp-next">
-            {runnersUp.map((team) => (
-              <Place key={team.place} team={team} />
-            ))}
-          </ol>
-        )}
-
+      </div>
+      <WinnersPodium teams={data.podium.filter((team) => team.place <= 3)} />
+      <div className="in">
         <h3 className="cp-tabletitle">Full team standings</h3>
         <div className="cp-scroll" tabIndex={0} role="region" aria-label="Full team standings">
           <table>
